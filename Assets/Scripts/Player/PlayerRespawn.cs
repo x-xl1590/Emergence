@@ -1,0 +1,225 @@
+using System.Collections;
+using System.Collections.Generic;
+using Perception.AI;
+using Perception.Senses;
+using Perception.World;
+using UnityEngine;
+
+namespace Perception.Player
+{
+    /// <summary>当前房间的死亡复位流程；不重载场景、不重播开场、不重置已拾取感官。</summary>
+    [DisallowMultipleComponent]
+    public sealed class PlayerRespawn : MonoBehaviour
+    {
+        [SerializeField] private Health _health;
+        [SerializeField] private PlayerController _player;
+        [SerializeField] private ActorMotor2D _motor;
+        [SerializeField] private Rigidbody2D _body;
+        [SerializeField] private SenseController _senses;
+        [SerializeField] private PlayerCameraFollow _cameraFollow;
+        [Tooltip("拖入场景中的重生点。移动该空对象即可调整复活位置，旋转只使用 Z 轴。")]
+        [SerializeField] private Transform _respawnPoint;
+        [Tooltip("死亡时冻结并复位的房间怪物；新放置的怪物需要加入此列表。")]
+        [SerializeField] private EnemyBrain[] _enemies = new EnemyBrain[0];
+        [SerializeField] private WallContactPresenter[] _wallFeedback = new WallContactPresenter[0];
+        [SerializeField, Min(0f)] private float _deathDelay = 0.65f;
+        [SerializeField, Min(0f)] private float _protectionSeconds = 1f;
+        private EnemyPose[] _enemyPoses;
+        private bool _playerWasEnabled;
+        private bool _playerWasSimulated;
+        private GUIStyle _messageStyle;
+        private Collider2D[] _playerColliders;
+        private readonly List<Collider2D> _arrivalOverlaps = new List<Collider2D>(16);
+        private readonly List<LevelEnd> _arrivalEnds = new List<LevelEnd>();
+        private int _lastTransferFrame = -1;
+        public bool IsRespawning { get; private set; }
+        public Transform CurrentRespawnPoint => _respawnPoint;
+
+        private struct EnemyPose
+        {
+            public EnemyBrain Brain;
+            public Rigidbody2D Body;
+            public Vector3 Position;
+            public Quaternion Rotation;
+            public bool WasEnabled;
+            public bool WasSimulated;
+        }
+
+        private void Awake()
+        {
+            if (_health == null || _player == null || _motor == null || _body == null ||
+                _senses == null || _cameraFollow == null || _respawnPoint == null)
+            {
+                Debug.LogError("PlayerRespawn 缺少玩家、生命、镜头或重生点引用。", this);
+                enabled = false;
+                return;
+            }
+            _playerColliders = _body.GetComponentsInChildren<Collider2D>(true);
+            _enemyPoses = new EnemyPose[_enemies.Length];
+            for (int i = 0; i < _enemies.Length; i++)
+            {
+                var enemy = _enemies[i];
+                if (enemy == null) continue;
+                _enemyPoses[i] = new EnemyPose
+                {
+                    Brain = enemy,
+                    Body = enemy.GetComponent<Rigidbody2D>(),
+                    Position = enemy.transform.position,
+                    Rotation = enemy.transform.rotation
+                };
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (_health != null) _health.Died += OnDied;
+        }
+
+        private void OnDisable()
+        {
+            if (_health != null) _health.Died -= OnDied;
+            StopAllCoroutines();
+            // 中途禁用流程组件也必须解除冻结，不能把玩家永久留在死亡状态。
+            if (IsRespawning) CompleteRespawn();
+        }
+
+        /// <summary>同场景过关或返回：起点同时成为新的死亡重生点，保留生命与感官状态。</summary>
+        public bool TryTransfer(PlayerController player, Transform destination, LevelEnd source)
+        {
+            if (!isActiveAndEnabled || IsRespawning || player != _player || !_player.isActiveAndEnabled ||
+                _health.IsDead || !_body.simulated || destination == null || source == null ||
+                destination.gameObject.scene != _player.gameObject.scene || destination.IsChildOf(_player.transform) ||
+                _lastTransferFrame == Time.frameCount || _arrivalEnds.Contains(source)) return false;
+
+            // 先关闭重入窗口；同一物理步可能仍派发旧位置的其他碰撞回调。
+            _lastTransferFrame = Time.frameCount;
+            _respawnPoint = destination;
+            if (_player.TryGetComponent(out InteractionController interaction)) interaction.EndConversation();
+            if (_player.TryGetComponent(out HearingPresenter hearing)) hearing.Clear();
+            foreach (var wall in _wallFeedback) if (wall != null) wall.ClearContact();
+            _motor.Stop();
+            _body.simulated = false;
+            Teleport(_body, destination.position, destination.rotation);
+            _body.simulated = true;
+            Physics2D.SyncTransforms();
+            if (_player.TryGetComponent(out TouchInteractor touch)) touch.Refresh();
+            RememberArrivalEnds();
+            _cameraFollow.SnapToTarget();
+            return true;
+        }
+
+        private void FixedUpdate()
+        {
+            if (_body == null || !_body.simulated) return;
+            for (int i = _arrivalEnds.Count - 1; i >= 0; i--)
+                if (_arrivalEnds[i] == null || !OverlapsPlayer(_arrivalEnds[i].Trigger)) _arrivalEnds.RemoveAt(i);
+        }
+
+        private bool OverlapsPlayer(Collider2D area)
+        {
+            if (area == null || !area.enabled || !area.gameObject.activeInHierarchy) return false;
+            foreach (var collider in _playerColliders)
+                if (collider != null && collider.enabled && !collider.isTrigger && collider.gameObject.activeInHierarchy &&
+                    collider.Distance(area).isOverlapped) return true;
+            return false;
+        }
+
+        private void RememberArrivalEnds()
+        {
+            _arrivalEnds.Clear();
+            // 落点若在返回触发区内，必须真正离开后再次进入才允许返回，避免两端来回弹跳。
+            var filter = new ContactFilter2D { useTriggers = true };
+            foreach (var collider in _playerColliders)
+            {
+                if (collider == null || !collider.enabled || collider.isTrigger || !collider.gameObject.activeInHierarchy) continue;
+                collider.OverlapCollider(filter, _arrivalOverlaps);
+                foreach (var overlap in _arrivalOverlaps)
+                    if (overlap.TryGetComponent(out LevelEnd end) && !_arrivalEnds.Contains(end)) _arrivalEnds.Add(end);
+            }
+        }
+
+        private void OnDied()
+        {
+            if (IsRespawning || !isActiveAndEnabled) return;
+            IsRespawning = true;
+            _playerWasEnabled = _player.enabled;
+            _playerWasSimulated = _body.simulated;
+            _player.enabled = false;
+            _motor.Stop();
+            _body.simulated = false;
+            foreach (SenseKind kind in new[] { SenseKind.Vision, SenseKind.Hearing, SenseKind.Touch, SenseKind.Smell })
+                if (_senses.IsUnlocked(kind)) _senses.TrySetEnabled(kind, false);
+            foreach (var wall in _wallFeedback) if (wall != null) wall.ClearContact();
+            for (int i = 0; i < _enemyPoses.Length; i++)
+            {
+                var pose = _enemyPoses[i];
+                if (pose.Brain == null || pose.Body == null) continue;
+                pose.WasEnabled = pose.Brain.enabled;
+                pose.WasSimulated = pose.Body.simulated;
+                pose.Brain.enabled = false;
+                pose.Body.velocity = Vector2.zero;
+                pose.Body.angularVelocity = 0f;
+                pose.Body.simulated = false;
+                _enemyPoses[i] = pose;
+            }
+            StartCoroutine(WaitAndRespawn());
+        }
+
+        private IEnumerator WaitAndRespawn()
+        {
+            if (_deathDelay > 0f) yield return new WaitForSeconds(_deathDelay);
+            CompleteRespawn();
+        }
+
+        private void CompleteRespawn()
+        {
+            // 暂停模拟期间同步刚体和图形位置，避免插值和镜头沿死亡路径滑回出生点。
+            if (_body != null && _respawnPoint != null)
+            {
+                _motor.Stop();
+                Teleport(_body, _respawnPoint.position, _respawnPoint.rotation);
+            }
+            if (_enemyPoses != null)
+            {
+                foreach (var pose in _enemyPoses)
+                {
+                    if (pose.Brain == null || pose.Body == null) continue;
+                    Teleport(pose.Body, pose.Position, pose.Rotation);
+                    pose.Body.simulated = pose.WasSimulated;
+                    pose.Brain.enabled = pose.WasEnabled;
+                }
+            }
+            if (_health != null) _health.Revive(_protectionSeconds);
+            if (_body != null) _body.simulated = _playerWasSimulated;
+            Physics2D.SyncTransforms();
+            if (_body != null && _body.simulated) RememberArrivalEnds();
+            if (_cameraFollow != null) _cameraFollow.SnapToTarget();
+            IsRespawning = false;
+            if (_player != null) _player.enabled = _playerWasEnabled;
+        }
+
+        private static void Teleport(Rigidbody2D body, Vector3 position, Quaternion rotation)
+        {
+            body.velocity = Vector2.zero;
+            body.angularVelocity = 0f;
+            body.position = position;
+            body.rotation = rotation.eulerAngles.z;
+            body.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, rotation.eulerAngles.z));
+        }
+
+        private void OnGUI()
+        {
+            if (!IsRespawning) return;
+            if (_messageStyle == null)
+                _messageStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 24 };
+            GUI.Box(new Rect(Screen.width * 0.5f - 160f, Screen.height * 0.5f - 35f, 320f, 70f), "失去联系 · 正在重生", _messageStyle);
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (_respawnPoint == null) return;
+            Gizmos.color = Color.green;
+            Gizmos.DrawWireSphere(_respawnPoint.position, 0.3f);
+        }
+    }
+}
