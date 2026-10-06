@@ -12,9 +12,15 @@ namespace Perception.Senses
         public event Action Broken;
         private Renderer[] _renderers;
         private bool[] _originalEnabled;
+        private bool _warnedMissingObserver;
 
         private void OnEnable()
         {
+            if (_observer == null && !_warnedMissingObserver)
+            {
+                Debug.LogWarning("VisionLink 缺少 Observer：请将场景中 Player 的 VisionSensor 拖入，否则怪物会一直隐藏且不会追踪。也可使用 Perception/补齐怪物玩家引用。", this);
+                _warnedMissingObserver = true;
+            }
             if (_renderers == null)
             {
                 _renderers = GetComponentsInChildren<Renderer>(true);

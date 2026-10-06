@@ -11,6 +11,7 @@ namespace Perception.World
 
         private Rigidbody2D _body;
         private Vector2 _moveIntent;
+        public float MoveSpeed => _moveSpeed;
 
         private void Reset()
         {

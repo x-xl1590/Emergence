@@ -4,6 +4,14 @@
 
 ## 1. 当前分工
 
+### 主场景镜头与移动参数（2026-10-06）
+
+`PerceptionWatcher.unity` 按开启视觉后的玩家图片高度调参：当前图片为 32×32 像素、128 PPU，Player 与图片缩放均为 1，且图片没有透明留白，因此身体高度为 0.25 世界单位。Main Camera 的 Orthographic Size 从 3.7 调为 2，纵向可视 4 单位（16 个身高），玩家占屏幕高度 6.25%；Player 的 ActorMotor2D / Move Speed 从 3 调为 1 世界单位/秒（每秒 4 个身高），无障碍移动一个纵向视野距离约需 4 秒。
+
+只修改场景序列化参数，现有类图、组件职责及引用不变。ActorMotor2D 仍在 FixedUpdate 驱动物理移动，PlayerCameraFollow 仍在 LateUpdate 跟随；OpeningSequenceController 初始化时读取摄像机 Size，正常结束或跳过开场后恢复到新的 Size 2。开场长距离演出的距离、时长和峰值缩放不变。
+
+无视觉菱形与开场菱形的半径均从 0.2 调为 0.125，基准高度统一为 0.25 单位（不计线宽、柔光与呼吸变化），在新视野中约占屏幕高度 6.25%；线宽同步从 0.024 等比缩为 0.015，保留原有轮廓比例。开场的 Layout Height 保持 10，交接时 HandOffDiamond 会将这组参数传给玩家，正常播放和跳过开场均使用相同大小。玩家 Transform、碰撞体、瓦片与交互物尺度不变。怪物与弹丸参数不变，需要在 Unity Play Mode 试玩较慢移速下的躲避节奏，并检查开场交接、视觉切换和推箱手感。
+
 当前采用 Unity 组件组合，没有统一的 BaseEntity、全局事件总线或大型 GameManager。以下是职责划分，不是独立程序集：
 
 | 目录 | 职责 | 当前实现 |
@@ -412,3 +420,84 @@ PlayerRespawn --> LevelEnd : 记录落点重叠出口 离开后解锁
 主场景保留原 Player Respawn Point，新增 World/Level End（BoxCollider2D Trigger + LevelEnd），初始目标引用现有起点，待用户移动或复制起点/出口形成多关布局。反向出口指向上一关起点即可往返，无需独立回程类。重复事件用当帧门控和落点重叠出口列表防循环；FixedUpdate 只检查这份小列表，不全场景搜索。
 
 Editor 新增 LevelTransferSetup（增量接线）和 LevelTransferChecks（实际物理触发、往返及死亡流程验证）。具体摆放步骤和生命周期边界见 [LevelTransfer.md](LevelTransfer.md)。
+
+**2026-10-06 注视者引用修复**：VisionLink → VisionSensor 的依赖关系不变。当前场景中从预制体新放入的怪物未设置 Observer，导致图片持续隐藏且无法追逐，已补齐场景引用。VisionLink.OnEnable 增加一次性缺失引用提示。新增 Editor 类 WatcherBindingChecks 提供“Perception → 补齐怪物玩家引用”和隔离场景验证：只补空引用，保留显式配置；不重建地图、不改预制体速度，不新增运行时架构组件。
+
+**2026-10-06 循环歌声恢复**：既有 `SingingNpc → SoundEmitter → SoundField → HearingSensor → HearingPresenter` 关系不变，无新增运行时组件。SoundField.MoveSource 返回事件是否存在；SoundEmitter.LateUpdate 在循环开启、声场可用且事件缺失时补发，解决声场晚启用或被清空后的永久静默。已有事件保留播放序号及开始时间，交谈停止和一次性声音不自动补发。新增 Editor 测试类 NpcHearingStartupChecks，独立负责主场景真实音频及启动顺序回归，场景引用无需变更。
+
+**2026-10-06 NPC 复制引用检查**：主场景四个 SingingNpc 各自持有 SoundEmitter，共享场景 SoundField；交互控制器通过附近碰撞体寻找 NPC，不维护固定 NPC 列表。WorldVisualGroup 显式登记四个 NPC 的 Body，补齐三个复制体的缺失引用。无新增类，架构依赖不变；后续复制仍需手动登记新 Body，预制体新实例需配置场景声场，见 HearingSystem.md 的复制说明。
+
+## 14. 区域型听觉陷阱
+
+```mermaid
+classDiagram
+HearingNoiseArea --> BoxCollider2D : Trigger 范围
+HearingNoiseLoad --> HearingNoiseArea : 活动区域 重叠取最强
+HearingNoiseLoad --> SenseController : 听觉许可
+HearingNoiseLoad --> Health : 满负荷致死 订阅 Revived
+Health --> PlayerRespawn : 原有 Died 事件
+HearingNoisePresenter --> HearingNoiseLoad : 红色声纹 临界预警
+HearingNoisePresenter --> HearingNoiseArea : 噪声 Clip
+HearingNoisePresenter --> SenseController : 关闭时立即静音
+HearingPresenter --> HearingNoiseLoad : 普通音频接收增益
+```
+
+新增三个运行时组件：World/HearingNoiseArea 定义世界区域，不持有玩家；Player/HearingNoiseLoad 管玩家单份负荷与伤害许可；Player/HearingNoisePresenter 管封顶音频和红弧，独立于世界显隐。这种拆分允许复制不同范围、时长与素材的区域，不重复玩家状态，也不污染 SoundField 的点声源模型。HearingPresenter 只增加噪声遮蔽系数，保留方向和播放进度；Health 增加 Revived 通知，PlayerRespawn 不增加听觉专用分支。
+
+OnEnable/OnDisable 管区域注册和事件订阅；负荷在 Update 根据当前碰撞体重叠更新，传送不会依赖滞后的 Trigger Exit；LateUpdate 更新缓存的 AudioSource 和 16 段 LineRenderer。红弧不加入 WorldVisualGroup，无视觉仍显示。默认 8 秒累积、75% 预警、6 秒恢复，重叠取强，重生清零。
+
+主场景 Player 新挂 HearingNoiseLoad、HearingNoisePresenter，引用玩家自身感官、生命和 OpeningLine 材质；既有 HearingPresenter 引用负荷。根对象 Hearing Noise Area 配 BoxCollider2D Trigger 和 HearingNoiseArea，初始 8×6 区域覆盖已有歌者，Clip 空，供用户继续调整关卡布局。Editor/HearingNoiseSetup 提供增量接线菜单，Editor/HearingNoiseChecks 提供隔离主场景集成测试；参数与边界详见 [HearingNoise.md](HearingNoise.md)。
+
+## 15. 巡逻型注视者
+
+```mermaid
+classDiagram
+EnemyBrain --> VisionLink : 优先查询视觉目标
+EnemyBrain --> PatrolRoute : 失联查询巡逻偏移
+PatrolRoute --> Transform : 往返点位 保留当前目标索引
+EnemyBrain --> ActorMotor2D : 唯一移动意图入口
+PlayerRespawn --> EnemyBrain : 冻结 复位 重新启用
+VisionLink --> VisionSensor : 原视觉和显隐规则
+ContactAttack --> Health : 原接触攻击规则
+```
+
+新增 AI/PatrolRoute 只管理点位与往返进度，不依赖玩家或感官。EnemyBrain 新增可选 `_patrol` 与 Patrol 状态，在原 FixedUpdate 中统一仲裁追逐和巡逻，避免多个脚本争抢刚体；未配置路线的旧怪物仍失联待机。ActorMotor2D 仅新增只读 MoveSpeed，供接近目标时限制步长。追逐与 Broken 事件不改巡逻索引，OnEnable 重置索引以配合原重生流程。
+
+新增 PatrollingWatcher 组合预制体：原 Watcher 嵌套实例加 PatrolRoute，两个初始点位放在并列 Patrol Points 下，不随怪物移动。主场景新增该组合实例，VisionLink.Observer 已指向玩家，EnemyBrain 已追加到原 PlayerRespawn.Enemies；未替换既有怪物。Editor/PatrolWatcherSetup 增量创建资源与接线，Editor/PatrolWatcherChecks 验证物理巡逻和追逐切换。具体参数和无寻路边界见 [PatrollingWatcher.md](PatrollingWatcher.md)。
+
+## 16. 嗅觉与气味轨迹
+
+```mermaid
+classDiagram
+ScentTrailEmitter --> Rigidbody2D : 实际移动距离
+ScentTrailEmitter --> ScentTrail : 记录位置 方向 时间
+ScentTrailEmitter --> Health : 重生重设采样起点
+ScentTrailEmitter --> PlayerController : 流程控制许可
+PlayerRespawn --> ScentTrailEmitter : 传送 BreakTrail
+SmellPresenter --> ScentTrail : 读取未过期样本
+SmellPresenter --> SenseController : 嗅觉显示许可
+SmellPresenter --> ParticleSystem : 世界坐标淡烟
+SensePickup --> SenseController : 解锁并开启 Smell
+```
+
+新增 World/ScentTrail 保存限量限时的 Sample（位置、方向、时间、编号），不依赖感官开关。Player/ScentTrailEmitter 按路程写入，Player/SmellPresenter 只将有效记录表现为淡烟；两者分离让隐藏期间世界仍留迹，也为未来嗅觉敌人保留可读取数据，不提前实现追踪 AI。
+
+ScentTrail.Update 清理过期数据；Emitter.LateUpdate 用缓存刚体位置采样；Presenter.LateUpdate 更新固定缓存粒子数组。嗅觉关闭事件立即隐藏粒子，重新开启依原创建时间重建，不刷新寿命。PlayerRespawn.Teleport 显式断线，Health.Revived 重设起点，死亡不删除旧气味。现有输入已支持按 4，不改动输入链。
+
+主场景新增 Player Scent Trail（ScentTrail）、Smell Pickup（SensePickup + DiamondVisual + Trigger）；Player 增加 Emitter 与 Presenter 并明确引用世界记录、玩家感官和 ScentSmoke 材质。程序烟雾 Shader/Material 位于 Assets/Art/Scent，运行时创建的粒子不加入世界视觉隐藏组。编辑器 SmellSetup 增量接线、SmellChecks 验证拾取与轨迹生命周期。嗅觉怪物、NPC 轨迹和暴露风险未实现，详细参数见 [SmellSystem.md](SmellSystem.md)。
+
+## 17. 矩形边界循环
+
+```mermaid
+classDiagram
+RectangularWrapArea --> BoxCollider2D : 尺寸 中心
+RectangularWrapArea --> PlayerController : 指定玩家
+RectangularWrapArea --> Rigidbody2D : 中心越界判断
+RectangularWrapArea --> PlayerRespawn : TryRelocate PositionRevision
+PlayerRespawn --> PlayerCameraFollow : 镜头同步
+PlayerRespawn --> ScentTrailEmitter : 断开气味采样
+```
+
+新增 World/RectangularWrapArea 只管矩形局部坐标的双轴循环映射，不包含迷宫墙体、输入或重生规则。PlayerRespawn 新增保留速度与检查点的 TryRelocate，沿用既有传送基础设施与防重复门控；PositionRevision 让区域过滤过关与重生这种显式移动。原 LevelEnd.TryTransfer 继续更新检查点，不改变原规则。
+
+主场景新增未启用的 RectangularWrapArea 预制体实例，BoxCollider2D 为 12×8 Trigger，Player 与 Level Flow/PlayerRespawn 引用已配置。用户摆放边界后启用；不改地图、其他角色或已有物体位置。Editor/WrapAreaSetup 提供增量菜单与预制体生成，Editor/WrapAreaChecks 验证双向映射及传送边界。详细使用见 [RectangularWrapArea.md](RectangularWrapArea.md)。

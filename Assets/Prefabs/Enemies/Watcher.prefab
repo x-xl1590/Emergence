@@ -112,7 +112,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3d4e7a8b0c144ef8734dd1c4576f2ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _moveSpeed: 2.2
+  _moveSpeed: 1
 --- !u!114 &3549462008512555881
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _damage: 1
+  _instantKill: 1
 --- !u!1 &7894766047833768159
 GameObject:
   m_ObjectHideFlags: 0

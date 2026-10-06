@@ -12,6 +12,7 @@ namespace Perception.World
         private bool _initialized;
         private float _protectedUntil;
         public event Action Died;
+        public event Action Revived;
         public int CurrentHealth { get { Initialize(); return _currentHealth; } }
         public int MaxHealth => Mathf.Max(1, _maxHealth);
         public bool IsDead => CurrentHealth <= 0;
@@ -41,6 +42,7 @@ namespace Perception.World
             Initialize();
             _currentHealth = Mathf.Max(1, _maxHealth);
             _protectedUntil = Time.time + Mathf.Max(0f, protectionSeconds);
+            Revived?.Invoke();
         }
     }
 }

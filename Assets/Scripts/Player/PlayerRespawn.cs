@@ -34,6 +34,7 @@ namespace Perception.Player
         private int _lastTransferFrame = -1;
         public bool IsRespawning { get; private set; }
         public Transform CurrentRespawnPoint => _respawnPoint;
+        public int PositionRevision { get; private set; }
 
         private struct EnemyPose
         {
@@ -100,7 +101,32 @@ namespace Perception.Player
             _motor.Stop();
             _body.simulated = false;
             Teleport(_body, destination.position, destination.rotation);
+            PositionRevision++;
             _body.simulated = true;
+            Physics2D.SyncTransforms();
+            if (_player.TryGetComponent(out TouchInteractor touch)) touch.Refresh();
+            RememberArrivalEnds();
+            _cameraFollow.SnapToTarget();
+            return true;
+        }
+
+        /// <summary>区域循环等普通位移：保留移动方向、生命、感官和重生点。</summary>
+        public bool TryRelocate(PlayerController player, Vector2 destination)
+        {
+            if (!isActiveAndEnabled || IsRespawning || player != _player || !_player.isActiveAndEnabled ||
+                _health.IsDead || !_body.simulated || _lastTransferFrame == Time.frameCount) return false;
+            _lastTransferFrame = Time.frameCount;
+            Vector2 velocity = _body.velocity;
+            float angularVelocity = _body.angularVelocity;
+            if (_player.TryGetComponent(out InteractionController interaction)) interaction.EndConversation();
+            if (_player.TryGetComponent(out HearingPresenter hearing)) hearing.Clear();
+            foreach (var wall in _wallFeedback) if (wall != null) wall.ClearContact();
+            _body.simulated = false;
+            Teleport(_body, new Vector3(destination.x, destination.y, _body.transform.position.z), _body.transform.rotation);
+            PositionRevision++;
+            _body.simulated = true;
+            _body.velocity = velocity;
+            _body.angularVelocity = angularVelocity;
             Physics2D.SyncTransforms();
             if (_player.TryGetComponent(out TouchInteractor touch)) touch.Refresh();
             RememberArrivalEnds();
@@ -178,6 +204,7 @@ namespace Perception.Player
             {
                 _motor.Stop();
                 Teleport(_body, _respawnPoint.position, _respawnPoint.rotation);
+                PositionRevision++;
             }
             if (_enemyPoses != null)
             {
@@ -205,6 +232,8 @@ namespace Perception.Player
             body.position = position;
             body.rotation = rotation.eulerAngles.z;
             body.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, rotation.eulerAngles.z));
+            // 即使传送距离很短，也不能把位移误记为玩家走过的气味路径。
+            if (body.TryGetComponent(out ScentTrailEmitter scent)) scent.BreakTrail();
         }
 
         private void OnGUI()

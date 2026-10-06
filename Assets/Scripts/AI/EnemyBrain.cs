@@ -4,15 +4,17 @@ using UnityEngine;
 
 namespace Perception.AI
 {
-    /// <summary>首版注视者决策：有效视觉联系时直线追逐，失去联系即停止，不记忆隐藏位置。</summary>
+    /// <summary>视觉联系优先追逐；失联后执行可选巡逻，否则待机，不记忆隐藏的玩家位置。</summary>
     [DefaultExecutionOrder(-100)]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(ActorMotor2D), typeof(VisionLink))]
     public sealed class EnemyBrain : MonoBehaviour
     {
-        public enum State { Idle, Chase }
+        public enum State { Idle, Chase, Patrol }
         [SerializeField] private ActorMotor2D _motor;
         [SerializeField] private VisionLink _vision;
+        [Tooltip("可选。不配置则沿用原注视者失联待机的行为。")]
+        [SerializeField] private PatrolRoute _patrol;
         [Tooltip("与目标保持的中心距离。使用接触攻击时应小于双方碰撞半径之和，才能真正接触玩家。")]
         [SerializeField, Min(0f)] private float _stopDistance = 0.65f;
         public State CurrentState { get; private set; }
@@ -21,11 +23,13 @@ namespace Perception.AI
         {
             if (_motor == null) _motor = GetComponent<ActorMotor2D>();
             if (_vision == null) _vision = GetComponent<VisionLink>();
+            if (_patrol == null) _patrol = GetComponent<PatrolRoute>();
         }
 
         private void OnEnable()
         {
             if (_vision != null) _vision.Broken += StopChasing;
+            if (_patrol != null) _patrol.ResetProgress();
             StopChasing();
         }
 
@@ -41,6 +45,13 @@ namespace Perception.AI
             if (_motor == null || _vision == null || !_vision.TryGetTarget(out Vector2 target))
             {
                 StopChasing();
+                if (_motor != null && _patrol != null && _patrol.TryGetOffset(transform.position, out Vector2 offset))
+                {
+                    CurrentState = State.Patrol;
+                    // 接近点位时缩短本步位移，避免速度较高时反复越过目标。
+                    float stepDistance = Mathf.Max(0.001f, _motor.MoveSpeed * Time.fixedDeltaTime);
+                    _motor.SetMoveIntent(Vector2.ClampMagnitude(offset / stepDistance, 1f));
+                }
                 return;
             }
             CurrentState = State.Chase;

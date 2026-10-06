@@ -21,10 +21,11 @@ namespace Perception.World
                 Mathf.Clamp01(loudness), Time.time, Mathf.Max(0.01f, duration), loop, clip));
         }
 
-        public void MoveSource(int sourceId, Vector2 position)
+        public bool MoveSource(int sourceId, Vector2 position)
         {
             for (int i = 0; i < _events.Count; i++)
-                if (_events[i].SourceId == sourceId) { _events[i] = _events[i].At(position); return; }
+                if (_events[i].SourceId == sourceId) { _events[i] = _events[i].At(position); return true; }
+            return false;
         }
 
         public void Stop(int sourceId)

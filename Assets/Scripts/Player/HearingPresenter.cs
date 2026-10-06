@@ -10,6 +10,9 @@ namespace Perception.Player
     public sealed class HearingPresenter : MonoBehaviour
     {
         [SerializeField] private HearingSensor _sensor;
+        [SerializeField] private HearingNoiseLoad _noiseLoad;
+        [Tooltip("满噪声负荷时保留的普通声音音量比例；不改变声源位置或方向提示。")]
+        [SerializeField, Range(0.1f, 1f)] private float _minimumNoiseGain = 0.3f;
         [SerializeField] private Camera _viewCamera;
         [SerializeField] private Material _lineMaterial;
         [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
@@ -32,6 +35,7 @@ namespace Perception.Player
         private void OnEnable()
         {
             if (_sensor == null) _sensor = GetComponent<HearingSensor>();
+            if (_noiseLoad == null) _noiseLoad = GetComponent<HearingNoiseLoad>();
             if (_viewCamera == null) _viewCamera = Camera.main;
             if (_voices == null)
             {
@@ -91,7 +95,9 @@ namespace Perception.Player
             float envelope = sound.Loop ? 1f : Mathf.Clamp01(1f - age / sound.Duration);
             Vector2 screenRight = _viewCamera != null ? (Vector2)_viewCamera.transform.right : Vector2.right;
             voice.Audio.panStereo = Mathf.Clamp(Vector2.Dot(heard.Direction, screenRight.normalized), -1f, 1f);
-            voice.Audio.volume = heard.Strength * envelope * _volume;
+            float noiseGain = _noiseLoad != null && _noiseLoad.IsExposed ?
+                Mathf.Lerp(1f, _minimumNoiseGain, _noiseLoad.Load) : 1f;
+            voice.Audio.volume = heard.Strength * envelope * _volume * noiseGain;
             if (voice.SourceId != sound.SourceId || voice.Sequence != sound.Sequence)
             {
                 voice.Audio.Stop();

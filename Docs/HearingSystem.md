@@ -8,7 +8,7 @@
 - 压力板从未按到按下、门从关到开时各自产生一次声音。持续踩板不重复播放；释放/关门本轮不发声。门初始化防夹时的临时开放不发声。
 - NPC 默认持续唱歌；玩家已解锁且开启听觉、距离不超过 1.2、按 E 才开始交谈。首版交互需与 NPC 同侧，使用 VisionBlocker 检查近距离通路；这不影响隔墙听歌。
 - E 继续，末句后结束，Esc 提前结束。交谈时玩家停止移动，NPC 停歌；结束后恢复。关闭听觉、离开距离、NPC 禁用或玩家死亡同样退出。世界与怪物继续运行。
-- 暂不增加听觉怪物、主动呼喊、脚步声、分支对话或任务系统。现阶段建立信息与交互收益，声音暴露风险尚未接入，不能视为已完成听觉涌现闭环。
+- 暂不增加听觉怪物、主动呼喊、脚步声、分支对话或任务系统。已接入区域型听觉陷阱，让持续接收声音本身承担负荷风险，见 [HearingNoise.md](HearingNoise.md)；发声吸引怪物仍未实现。
 
 ## 当前场景与 Inspector
 
@@ -18,12 +18,21 @@
 | --- | --- |
 | World / Hearing Pickup → SensePickup | Sense 为 Hearing，Enable On Pickup 开启；拾取物是淡青色菱形 |
 | World / Singing NPC → SingingNpc | Display Name、Dialogue（按数组顺序显示） |
-| Singing NPC、Pressure Plate、Door → SoundEmitter | Clip 暂时全部为空；Radius 默认 8 世界单位、Loudness、Duration；Origin 可指向视觉对象中心 |
+| Singing NPC、Pressure Plate、Door → SoundEmitter | Clip 可配置音频，也可留空；Radius 默认 8 世界单位、Loudness、Duration；Origin 可指向视觉对象中心 |
 | Player → HearingPresenter | Volume、Show Directions、Indicator Radius、Color；Line Material 已引用开场线条材质 |
 | Player → InteractionController | Talk Range 默认 1.2；Interaction Blockers 引用 VisionBlocker |
 | Sound Field → SoundField | Capacity 默认最多 64 个有效事件；同一声源的新事件替换旧事件 |
 
 NPC 的 Body 当前使用占位图片，替换 SpriteRenderer.sprite 即可；只有 Body 渲染器加入 WorldVisualGroup。关闭视觉隐藏 NPC 图片，不关闭它的 Collider、脚本或歌声。无视觉时仍可循听觉与 NPC 对话。
+
+### 复制 NPC
+
+- 在同一场景 Hierarchy 复制完整 Singing NPC 根对象，可保留 SoundEmitter.Field 与 Clip；每个实例使用独立声源 ID、位置和对话状态，不需要给玩家配置 NPC 列表。
+- 每次新增或复制后，将新 NPC 的 Body（SpriteRenderer）加入 World → WorldVisualGroup → Renderers 数组。这个列表属于外部对象，复制 NPC 不会自动扩展它。现有听觉接入菜单也不会补登记已有 NPC。
+- 从 Project 拖入 Singing NPC.prefab 时，需指定场景 Sound Field，并填写 Clip。当前预制体这两项为空；预制体资产不能保存场景声场引用。Origin 可留空，表示使用 NPC 自身位置。
+- 可分别修改 SingingNpc 的 Display Name、Dialogue 和 SoundEmitter 的 Clip、Radius、Loudness；保留根对象的非 Trigger 碰撞体供 E 交互检测。
+
+2026-10-06 检查：主场景四个 NPC 的 Field 均与玩家 HearingSensor 指向同一有效 Sound Field，Clip 均引用 bg.ogg，交互碰撞体齐全。已补齐三个复制体缺失的 Body 显隐引用；隔离 Unity 检查四个 NPC 隐藏/显示均通过。仅修改场景显隐列表及必要的图片引用，不新增脚本或修改 NPC 位置、音频和对话。
 
 新增机关后选择菜单 **Perception → 接入听觉与歌唱 NPC**，为当前场景已有压力板和门补上 SoundEmitter / MechanismSoundRelay。重复执行不重复创建拾取物、NPC 或声场，不清空已有 Clip；菜单不自动保存，完成后正常保存场景。新建其他地图时每个场景配置自己的 Sound Field。
 
@@ -38,6 +47,16 @@ NPC 的 Body 当前使用占位图片，替换 SpriteRenderer.sprite 即可；�
 目前对话框使用 IMGUI 作为轻量原型，不新增 Canvas 或对话框架。后续若制作美术 UI，可将 InteractionController 的 OnGUI 提取为独立呈现组件；不改变 NPC 和声场规则。
 
 ## 验证入口与手动体验
+
+### 循环歌声启动恢复（2026-10-06）
+
+NPC 在 OnEnable 请求循环歌声。如果当时 SoundField 尚未启用，Emit 会忽略该请求，但旧版 SoundEmitter 已记为正在循环，之后只更新不存在的事件位置，导致音频与短弧均缺失；结束对话重新发布事件才恢复。隔离测试确定性复现了这一顺序问题，普通场景启动未自然复现。
+
+现在 SoundField.MoveSource 返回是否找到事件，SoundEmitter 在 LateUpdate 中发现事件缺失且声场已启用时补发循环。已有事件只更新位置，保留播放序号与起始时间；Stop 和交谈会取消循环，不会被自动恢复。一次性机关音效不补发。类依赖和 Inspector 接线不变，无需调整音频导入设置。
+
+新增 `Assets/Tests/Editor/NpcHearingStartupChecks.cs`，仅供隔离工程批处理，使用场景实际 Clip 检查首次开启听觉、交谈停歌恢复、听觉切换、声场晚启用及重启。播放状态自动检查不能代替耳机听感验收。
+
+Unity 2022.3.62f3 隔离验证：修复前延迟启用测试出现 `loop=True registered=False playing=False`；修复后 `registered=True playing=True`，并输出 `NPC_HEARING_STARTUP_PASS`。已有 `HearingChecks` 回归输出 `HEARING_PASS`。本次未修改主场景或音频资产，未进行目标平台构建。
 
 `Perception.EditorTests.HearingChecks.RunBatch` 只供隔离工程运行：包含场景接线、真实拾取、远近和左右、穿墙无衰减、空音频提示、反复切换、事件过期、压力板与门独立发声、对话中死亡及复活状态。机关的多来源与防夹由现有 `PressurePlateChecks.RunBatch` 回归检查。
 

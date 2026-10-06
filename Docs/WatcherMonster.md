@@ -72,7 +72,7 @@ WorldVisualGroup --> SpriteRenderer : 包括怪物图像
 
 新增 VisionBlocker 用户层（当前索引 8）；仅新场景的 Walls 使用该层，Physics2D 碰撞矩阵不变。触发器不遮挡视觉；玩家、怪物和拾取物不放在此层。以后需要挡视线的门或墙也可使用该层。
 
-隐藏只作用于 Renderer，不关闭怪物对象、Collider 或 AI。当前已加入接触攻击、生命与固定点重生，暂不依赖触觉；巡逻和绕墙寻路尚未实现。追逐为直线移动，物理仍阻止穿墙。窄缝可能出现中心连线畅通而身体无法通过的情况，之后有实际关卡需求时再加入导航。
+隐藏只作用于 Renderer，不关闭怪物对象、Collider 或 AI。当前已加入接触攻击、生命与固定点重生，暂不依赖触觉；新增可选巡逻型见 [PatrollingWatcher.md](PatrollingWatcher.md)，原怪物继续失联待机。绕墙寻路尚未实现，追逐和巡逻均为直线移动，物理仍阻止穿墙。
 
 当前类图和实现范围以 `CurrentArchitecture.md` 为准。
 
@@ -105,3 +105,11 @@ WorldVisualGroup --> SpriteRenderer : 包括怪物图像
 `RespawnSetup` 是编辑器接线工具，重复执行会保留已配置的重生点；交互菜单标记场景为待保存，批处理仅在隔离工程保存。`DeathRespawnChecks.RunBatch` 在隔离工程直接验证当前主场景，不依赖已删除的旧场景。
 
 2026-10-04 已在隔离 Unity 2022.3.62f3 的真实 Play Mode 通过接触致死、死亡去重、感官保留并关闭、玩家与怪物复位、镜头同步、复活保护及连续两次死亡复活检查。采用无图形批处理，死亡提示画面和实际操作手感仍需人工试玩，未验证最终平台构建。
+
+## 2026-10-06：新增怪物实例缺少观察者引用
+
+从 Project 拖入 Watcher 预制体时，场景实例的 VisionLink.Observer 需要指向 Player 的 VisionSensor。预制体资产不能保存到场景玩家的引用，因此预制体上的 Observer 为空是正常的，必须在场景实例上接线。缺少引用时，VisionLink 会隐藏自身 Renderer，TryGetTarget 也一直返回 false；开启视觉既看不到怪物，也不会触发追逐。
+
+当前场景已补齐空 Observer 引用，保留已有非空引用及用户的速度、位置和美术设置。之后可选中场景怪物手动拖入 Player，或执行 **Perception → 补齐怪物玩家引用**。工具只在场景有唯一带 VisionSensor 的 Player 时自动补齐空引用，支持 Undo，不自动保存；完成后保存场景。不要将场景引用 Apply 回预制体资产。
+
+VisionLink 在 OnEnable 遇到缺失引用时只提示一次，便于发现新放入的怪物尚未接线；不进行逐帧搜索，不自动改换目标。WatcherBindingChecks 使用当前场景的隔离副本验证引用、显隐与真实追逐，不调用重建房间的旧生成器。
