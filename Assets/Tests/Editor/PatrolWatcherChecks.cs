@@ -26,6 +26,10 @@ namespace Perception.EditorTests
         {
             if (!Application.isBatchMode) throw new InvalidOperationException("仅供隔离工程。");
             EditorSceneManager.OpenScene("Assets/Scenes/PerceptionWatcher.unity");
+            // 故意清空手动列表，验证新摆放的怪物也会被开局自动登记；不保存场景。
+            var respawnData = new SerializedObject(Object.FindObjectOfType<PlayerRespawn>());
+            respawnData.FindProperty("_enemies").arraySize = 0;
+            respawnData.ApplyModifiedPropertiesWithoutUndo();
             var data = new SerializedObject(Object.FindObjectOfType<Perception.World.LevelFlow>());
             data.FindProperty("_skipOpening").boolValue = true;
             data.ApplyModifiedPropertiesWithoutUndo();

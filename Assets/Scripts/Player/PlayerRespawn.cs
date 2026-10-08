@@ -19,7 +19,7 @@ namespace Perception.Player
         [SerializeField] private PlayerCameraFollow _cameraFollow;
         [Tooltip("拖入场景中的重生点。移动该空对象即可调整复活位置，旋转只使用 Z 轴。")]
         [SerializeField] private Transform _respawnPoint;
-        [Tooltip("死亡时冻结并复位的房间怪物；新放置的怪物需要加入此列表。")]
+        [Tooltip("保留已有怪物引用；开局还会自动收集同场景旧版怪物，无需为复制的怪物逐个接线。")]
         [SerializeField] private EnemyBrain[] _enemies = new EnemyBrain[0];
         [SerializeField] private WallContactPresenter[] _wallFeedback = new WallContactPresenter[0];
         [SerializeField, Min(0f)] private float _deathDelay = 0.65f;
@@ -56,19 +56,24 @@ namespace Perception.Player
                 return;
             }
             _playerColliders = _body.GetComponentsInChildren<Collider2D>(true);
-            _enemyPoses = new EnemyPose[_enemies.Length];
-            for (int i = 0; i < _enemies.Length; i++)
+            // 开局只收集一次，包含暂时未启用的房间；不在每帧或每次死亡时搜索场景。
+            var enemies = new HashSet<EnemyBrain>(_enemies);
+            foreach (var enemy in FindObjectsOfType<EnemyBrain>(true))
+                if (enemy.gameObject.scene == gameObject.scene) enemies.Add(enemy);
+            var poses = new List<EnemyPose>(enemies.Count);
+            foreach (var enemy in enemies)
             {
-                var enemy = _enemies[i];
-                if (enemy == null) continue;
-                _enemyPoses[i] = new EnemyPose
+                // 暗视觉怪物监听 Health 自行复位，避免两个流程重复修改同一刚体。
+                if (enemy == null || enemy.TryGetComponent<DarknessWatcher>(out _)) continue;
+                poses.Add(new EnemyPose
                 {
                     Brain = enemy,
                     Body = enemy.GetComponent<Rigidbody2D>(),
                     Position = enemy.transform.position,
                     Rotation = enemy.transform.rotation
-                };
+                });
             }
+            _enemyPoses = poses.ToArray();
         }
 
         private void OnEnable()

@@ -1,4 +1,5 @@
 using Perception.Player;
+using Perception.Senses;
 using UnityEngine;
 
 namespace Perception.World
@@ -18,6 +19,7 @@ namespace Perception.World
         [SerializeField] private Color _gold = new Color(0.79f, 0.76f, 0.62f, 0.9f);
         private Vector3[] _points = new Vector3[6];
         private WallOutline _outline;
+        private SenseController _senses;
         private Vector2 _contact;
         private Vector2 _displayContact;
         private Vector2 _contactVelocity;
@@ -28,6 +30,7 @@ namespace Perception.World
         private void Awake()
         {
             _outline = GetComponent<WallOutline>();
+            if (_probe != null) _senses = _probe.GetComponent<SenseController>();
             if (_line != null) _line.enabled = false;
         }
 
@@ -53,7 +56,7 @@ namespace Perception.World
 
         public void ReportContact(Vector2 point)
         {
-            if (!_allowed) return;
+            if (!_allowed || (_senses != null && _senses.IsEnabled(SenseKind.Vision))) return;
             bool freshContact = Time.time - _lastTouch >= _fadeSeconds;
             if (freshContact) _firstTouch = Time.time;
             if (freshContact || (point - _contact).sqrMagnitude > _contactSnapDistance * _contactSnapDistance)
@@ -76,6 +79,8 @@ namespace Perception.World
         private void LateUpdate()
         {
             if (_line == null || _outline == null) return;
+            // 直接读取玩家视觉，避免未登记到视觉表现列表的墙体仍然画线。
+            if (_senses != null && _senses.IsEnabled(SenseKind.Vision)) { ClearContact(); return; }
             float age = Time.time - _lastTouch;
             _line.enabled = _allowed && age < _fadeSeconds;
             if (!_line.enabled) return;

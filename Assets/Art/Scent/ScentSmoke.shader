@@ -25,12 +25,12 @@ Shader "Perception/Scent Smoke"
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 p = input.uv * 2.0 - 1.0;
-                // 柔软的不对称烟团，无需额外图片；边缘归零以隐藏粒子四边形。
-                float cloud = exp(-dot(p, p) * 4.5);
-                float2 lobe = p - float2(0.28, 0.18);
-                cloud += 0.45 * exp(-dot(lobe, lobe) * 10.0);
-                float edge = 1.0 - smoothstep(0.6, 1.0, length(p));
-                return half4(input.color.rgb, input.color.a * saturate(cloud) * edge);
+                // 拉长的薄雾纹理，打散圆形轮廓；边缘连续归零，不使用硬边烟团。
+                p.y += sin(p.x * 4.0 + _Time.y * 0.18) * 0.12;
+                float cloud = exp(-(p.x * p.x * 2.4 + p.y * p.y * 4.2));
+                float wisps = 0.72 + 0.18 * sin(p.x * 7.0 + p.y * 3.0) + 0.1 * sin(p.y * 11.0 - p.x * 2.0);
+                float edge = (1.0 - smoothstep(0.55, 1.0, abs(p.x))) * (1.0 - smoothstep(0.4, 1.0, abs(p.y)));
+                return half4(input.color.rgb, input.color.a * cloud * wisps * edge);
             }
             ENDHLSL
         }

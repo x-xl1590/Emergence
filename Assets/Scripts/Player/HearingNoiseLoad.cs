@@ -36,6 +36,7 @@ namespace Perception.Player
         }
         private void Update()
         {
+            if (Time.timeScale <= 0f) return;
             CurrentArea = null;
             if (_health == null || _health.IsDead) return;
             foreach (var area in HearingNoiseArea.Active)

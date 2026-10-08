@@ -32,6 +32,7 @@ namespace Perception.World
         private void OnEnable() => _nextEmission = Time.time + Sample(_intervalRange, 0.02f);
         private void Update()
         {
+            if (Time.timeScale <= 0f) return;
             _live.RemoveAll(item => item == null);
             if (Time.time < _nextEmission) return;
             _nextEmission = Time.time + Sample(_intervalRange, 0.02f);

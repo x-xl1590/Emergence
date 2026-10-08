@@ -5,7 +5,7 @@ namespace Perception.Senses
 {
     /// <summary>注视者的双向联系，并根据观察者视觉开关管理自身图像；不禁用碰撞和攻击。</summary>
     [DisallowMultipleComponent]
-    public sealed class VisionLink : MonoBehaviour
+    public sealed class VisionLink : MonoBehaviour, Perception.AI.IChaseTarget
     {
         [Tooltip("指定玩家的 VisionSensor；预制体实例放入场景后接线。")]
         [SerializeField] private VisionSensor _observer;

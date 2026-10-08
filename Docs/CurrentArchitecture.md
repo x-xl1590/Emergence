@@ -4,6 +4,24 @@
 
 ## 1. 当前分工
 
+### 感官符号演出独立测试（2026-10-07）
+
+按用户本轮要求新增 `SymbolPresentationTest.unity`，尚未接入唯一正式主场景 `PerceptionWatcher.unity`。实际新增表现组件关系如下；正式感官、拾取、玩家流程不变，接线和参数见 [SymbolPresentation.md](SymbolPresentation.md)。
+
+```mermaid
+classDiagram
+SymbolPresentationSandbox --> OpeningSequenceState : 复用飞行状态
+SymbolPresentationSandbox --> OpeningSuspendedDiamond : 设置测试开场画面
+SymbolPresentationSandbox --> OpeningSymbolSequence : Evaluate飞行时间
+SymbolPresentationSandbox --> SenseUnlockPresentation : 测试解锁与操作锁
+OpeningSymbolSequence --> SymbolStrokeReveal : 四符号错峰绘制
+SenseUnlockPresentation --> SymbolStrokeReveal : 居中绘制与淡出
+SymbolStrokeReveal --> SpriteRenderer : 时间贴图与属性块
+SymbolPresentationSceneBuilder ..> SymbolPresentationSandbox : 创建独立测试接线
+```
+
+`SymbolStrokeReveal` 位于 UI，只控制一个符号；`OpeningSymbolSequence` 位于 Opening，只编排飞行期间的四个符号；`SenseUnlockPresentation` 位于 UI，只编排解锁表现并提供 Started/Completed 事件。三者分离是为了让同一画线效果服务两个演出，不把感官规则和玩家控制混入表现。`SymbolPresentationSandbox` 仅为测试入口，后续不加入正式场景。Awake 初始化可见度，Update 推进演出，OnDisable 释放解锁演出完成通知。
+
 ### 主场景镜头与移动参数（2026-10-06）
 
 `PerceptionWatcher.unity` 按开启视觉后的玩家图片高度调参：当前图片为 32×32 像素、128 PPU，Player 与图片缩放均为 1，且图片没有透明留白，因此身体高度为 0.25 世界单位。Main Camera 的 Orthographic Size 从 3.7 调为 2，纵向可视 4 单位（16 个身高），玩家占屏幕高度 6.25%；Player 的 ActorMotor2D / Move Speed 从 3 调为 1 世界单位/秒（每秒 4 个身高），无障碍移动一个纵向视野距离约需 4 秒。
@@ -501,3 +519,74 @@ PlayerRespawn --> ScentTrailEmitter : 断开气味采样
 新增 World/RectangularWrapArea 只管矩形局部坐标的双轴循环映射，不包含迷宫墙体、输入或重生规则。PlayerRespawn 新增保留速度与检查点的 TryRelocate，沿用既有传送基础设施与防重复门控；PositionRevision 让区域过滤过关与重生这种显式移动。原 LevelEnd.TryTransfer 继续更新检查点，不改变原规则。
 
 主场景新增未启用的 RectangularWrapArea 预制体实例，BoxCollider2D 为 12×8 Trigger，Player 与 Level Flow/PlayerRespawn 引用已配置。用户摆放边界后启用；不改地图、其他角色或已有物体位置。Editor/WrapAreaSetup 提供增量菜单与预制体生成，Editor/WrapAreaChecks 验证双向映射及传送边界。详细使用见 [RectangularWrapArea.md](RectangularWrapArea.md)。
+
+## 固定气味标记与薄雾提示（2026-10-07）
+
+```mermaid
+classDiagram
+ScentMarker --> Vector2 : 点或局部路径
+ScentMarkerEditor --> ScentMarker : Scene 拖点 编辑器专用
+SmellPresenter --> ScentMarker : 永久气味薄雾
+SmellPresenter --> ScentTrail : 玩家历史气味
+SmellPresenter --> SenseController : 淡入淡出许可
+SmellPresenter --> Camera : 画面范围过滤
+SmellHintPresenter --> ScentMarker : 最近点和文字
+SmellHintPresenter --> SenseController : 嗅觉许可
+SmellHintPresenter --> Camera : 排除画面外线索
+```
+
+新增 World/ScentMarker 保存永久点/折线、颜色和文字，通过 OnEnable/OnDisable 注册，不进入玩家气味寿命列表；UI/SmellHintPresenter 独立负责最近一条淡文字，不依赖 PlayerController 或 InteractionController，不捕获输入。已有 Player/SmellPresenter 统一粒子样式与视口过滤，添加开关渐隐和最新轨迹显示格去重；世界气味记录不删除，用户轨迹寿命与容量不变。
+
+World/Editor/ScentMarkerEditor 提供局部路径点的 Scene 编辑和 Undo。Editor/ScentMarkerSetup 增量接线：Player 新挂 SmellHintPresenter，绑定 SenseController 和 Camera；SmellPresenter 绑定同一摄像机；主场景 Scent Marker Examples 放两个可移动预制体示例。ScentPoint / ScentPath 预制体不含玩家场景引用、碰撞或触发逻辑，复制即可使用。Editor/ScentMarkerChecks 验证显隐、范围、最近提示、移动不受影响和轨迹重叠控制。规则与参数见 [ScentMarkers.md](ScentMarkers.md)。
+
+### 玩家气味拐角表现修正（2026-10-07）
+
+沿用上图职责与依赖，无新增运行时组件。Player/SmellPresenter 在 LateUpdate 重建玩家轨迹时使用紧凑烟团并限制方向漂移，解决长雾片沿旧方向伸出拐角的问题；永久 ScentMarker 保持原样式。ScentTrail 和 ScentTrailEmitter 不修改数据或采样规则，传送仍断线。既有场景引用和 Inspector 参数继续有效。
+
+2026-10-08：WallContactPresenter 在 Awake 从现有玩家 WallContactProbe 缓存 SenseController，接触触发与 LateUpdate 均检查视觉；开启视觉时不激活画线并清除旧线。新增依赖 WallContactPresenter → SenseController，不新增组件或场景接线。本次按要求未运行测试。
+
+## 暗视觉怪物（2026-10-08，已实现）
+
+```mermaid
+classDiagram
+IChaseTarget <|.. VisionLink
+IChaseTarget <|.. DarknessWatcher
+EnemyBrain --> IChaseTarget : 可选目标来源
+EnemyBrain --> ActorMotor2D : 复用追逐移动
+DarknessWatcher --> BoxCollider2D : 固定矩形
+DarknessWatcher --> VisionSensor : Range与忽略遮挡检测
+DarknessWatcher --> Health : 致死与死亡复位
+DarknessWatcherPresenter --> DarknessWatcher : 订阅激活变化
+DarknessWatcherPresenter --> SoundEmitter : 切换循环音频
+DarknessWatcherPresenter --> SpriteRenderer : 切换图片
+VisionLink --> Renderer : 视觉显隐
+SoundEmitter --> SoundField : 可选声纹颜色
+SoundField --> SoundEvent : 保留颜色快照
+HearingPresenter --> SoundEvent : 显示红色声纹
+```
+
+新增 AI/IChaseTarget 是两个实际目标来源的共用接口。AI/DarknessWatcher 独立处理固定区域内的激活保持、视觉/接触致死与死亡复位；AI/DarknessWatcherPresenter 独立管理两套素材，避免状态类混入音频和渲染。EnemyBrain 仍统一生成移动意图，未配置新目标来源的旧怪物不变。VisionSensor.CanSee 默认继续检查墙体，仅新怪物显式忽略遮挡。
+
+预制体 DarknessWatcher 根对象为固定 BoxCollider2D Trigger，子对象复用既有 Rigidbody2D、ActorMotor2D、EnemyBrain、VisionLink。新怪物移除无条件 ContactAttack；通过玩家 Health.Died 自行复位，无需加入原重生列表。Editor/DarknessWatcherSetup 生成预制体并提供选中实例接线菜单，不自动改场景。参数与摆放步骤见 [DarknessWatcher.md](DarknessWatcher.md)。
+
+### 旧版怪物自动死亡复位（2026-10-08）
+
+PlayerRespawn.Awake 一次性收集同场景 EnemyBrain（含未启用对象），与旧 Enemies 引用去重并缓存初始位置/旋转；死亡冻结，复活恢复姿态与原启用状态。巡逻路线沿用 EnemyBrain.OnEnable 重置到第一个目标。无需逐个登记复制出的旧怪物；运行中才实例化的怪物暂不自动注册。DarknessWatcher 继续监听 Health 自行复位，PlayerRespawn 跳过它以免双重处理。依赖边界不变，无新增组件或场景修改。
+
+## 密码门（2026-10-08，已实现）
+
+```mermaid
+classDiagram
+InteractionController --> PasswordTerminal : 最近可达终端 无感官限制
+InteractionController --> PasswordPanel : E 打开
+PasswordPanel --> PasswordTerminal : 滚动数字 校验
+PasswordPanel --> Health : 死亡关闭
+PasswordPanel --> Time : 暂停并恢复游戏时间
+PasswordTerminal --> Door : UnlockPermanently
+Door --> MechanismSoundRelay : OpenChanged
+VisionPresenter --> WorldVisualGroup : 隐藏门与终端图片
+```
+
+新增 World/PasswordTerminal 专注密码、本局输入与解锁，UI/PasswordPanel 专注四位滚动输入和暂停恢复，避免把规则、表现与交互入口合并。Player/InteractionController 统一仲裁 NPC 与终端的 E 输入，Door 新增本局永久开门状态，不改变原压力板信号和防夹。开启面板时游戏时间和音频暂停；UI 输入不依赖游戏时间；关闭/死亡/禁用时恢复进入前状态。Update 中的暗视觉致死、听觉负荷和弹幕发射显式尊重暂停。
+
+PasswordDoor 预制体内部配置终端与门；Editor/PasswordDoorSetup 提供“添加密码门”和“接线选中密码门”，补充 Player/PasswordPanel、现有世界视觉组及声场引用。主场景摆放由用户通过菜单完成，无新增游戏场景。配置与验证见 [PasswordDoor.md](PasswordDoor.md)。

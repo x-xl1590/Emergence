@@ -46,7 +46,7 @@ namespace Perception.Senses
             VisionStateChanged?.Invoke(HasVision);
         }
 
-        public bool CanSee(Transform target)
+        public bool CanSee(Transform target, bool ignoreObstacles = false)
         {
             if (!isActiveAndEnabled || _senses == null || !_senses.isActiveAndEnabled ||
                 !_senses.IsEnabled(SenseKind.Vision) || target == null || !target.gameObject.activeInHierarchy)
@@ -54,6 +54,7 @@ namespace Perception.Senses
             Vector2 origin = transform.position;
             Vector2 destination = target.position;
             if ((destination - origin).sqrMagnitude > _range * _range) return false;
+            if (ignoreObstacles) return true;
             // 只需要知道是否存在一个阻挡物，复用单元素缓冲区；触发器不遮挡视觉。
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(_blockerMask);

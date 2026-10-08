@@ -53,6 +53,8 @@ namespace Perception.EditorTests
                         _senses = _player.GetComponent<SenseController>();
                         _trail = Object.FindObjectOfType<ScentTrail>();
                         _smoke = _player.transform.Find("Scent Smoke").GetComponent<ParticleSystem>();
+                        // 本检查专注玩家临时轨迹，永久标记由 ScentMarkerChecks 单独验证。
+                        foreach (var marker in Object.FindObjectsOfType<ScentMarker>()) marker.enabled = false;
                         Check(!_senses.TrySetEnabled(SenseKind.Smell, true), "未获得不能开启嗅觉");
                         Move(new Vector2(1000, 1000));
                         _emitter.BreakTrail();
@@ -84,12 +86,13 @@ namespace Perception.EditorTests
                         Check(_senses.IsUnlocked(SenseKind.Smell) && _senses.IsEnabled(SenseKind.Smell), "真实拾取自动开启");
                         Check(!_senses.IsEnabled(SenseKind.Vision) && _smoke.particleCount > 0 && _smoke.GetComponent<ParticleSystemRenderer>().enabled, "无视觉时重现旧轨迹");
                         _senses.TrySetEnabled(SenseKind.Smell, false);
-                        Check(_smoke.particleCount == 0 && _trail.Samples.Count == _count, "关闭立即隐藏而不清除数据");
+                        Check(_trail.Samples.Count == _count, "关闭不清除数据");
                         Move(new Vector2(1001, 1001));
-                        Wait(0.15f);
+                        Wait(0.4f);
                         break;
                     case 4:
                         if (!Ready()) return;
+                        Check(_smoke.particleCount == 0, "关闭后完成淡出");
                         Check(_trail.Samples.Count > _count && _trail.Samples[_trail.Samples.Count - 1].Direction.y > 0.99f, "关闭嗅觉继续记录转向");
                         _senses.TrySetEnabled(SenseKind.Smell, true);
                         _count = _trail.Samples.Count;
@@ -102,6 +105,7 @@ namespace Perception.EditorTests
                     case 5:
                         if (!Ready()) return;
                         Check(_trail.Samples.Count == _count, "一米传送不画连接线");
+                        CheckCompactMist();
                         Move(new Vector2(1020, 1000));
                         Wait(0.15f);
                         break;
@@ -146,12 +150,30 @@ namespace Perception.EditorTests
                 EditorApplication.Exit(1);
             }
         }
+        private static void CheckCompactMist()
+        {
+            var particles = new ParticleSystem.Particle[_smoke.particleCount];
+            int count = _smoke.GetParticles(particles);
+            Check(count > 0, "转弯旧轨迹仍可见");
+            var presenter = new SerializedObject(_player.GetComponent<SmellPresenter>());
+            float width = presenter.FindProperty("_width").floatValue * presenter.FindProperty("_mistSpread").floatValue;
+            foreach (var particle in particles)
+            {
+                Vector3 size = particle.startSize3D;
+                Check(Mathf.Max(size.x, size.y) / Mathf.Min(size.x, size.y) < 1.5f, "拐角不能残留长条烟片");
+                float nearest = float.PositiveInfinity;
+                foreach (var sample in _trail.Samples)
+                    nearest = Mathf.Min(nearest, Vector2.Distance(particle.position, sample.Position));
+                Check(nearest <= width * 0.13f + 0.001f, "烟团漂移不能远离真实路径形成突出尖刺");
+            }
+        }
         private static void Move(Vector2 position)
         {
             _body.position = position;
             _body.transform.position = position;
             _body.velocity = Vector2.zero;
             Physics2D.SyncTransforms();
+            Object.FindObjectOfType<PlayerCameraFollow>().SnapToTarget();
         }
         private static void Wait(float seconds) { _until = Time.time + seconds; _stage++; }
         private static bool Ready() => Time.time >= _until;

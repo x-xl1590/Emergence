@@ -1,0 +1,254 @@
+{
+  "version": "1.0.0",
+  "createdAt": "2026-10-06",
+  "source": {
+    "file": "C:/Users/HECAI6~1/AppData/Local/Temp/codex-clipboard-ba5dd8f3-20f0-424e-94a9-7dc195746cc4.png",
+    "localCopy": "source-icons.png",
+    "width": 1600,
+    "height": 1600,
+    "hasAlpha": true
+  },
+  "process": {
+    "crop": "Each circle has the same 363 × 363 visible bounds. A symmetric 19 px margin gives a 401 × 401 source crop. No redrawing, rotation, or generative fill.",
+    "alpha": "Source is already transparent: pure background pixels are RGBA(0,0,0,0). Keep original alpha and RGB unchanged in transparent source crops. Black originals flatten the same crops onto #000. Normalized icons use Lanczos3 resampling only; no black-color keying or edge thresholding.",
+    "normalization": "401 × 401 crops -> 460 × 460 artwork centered at offset (26,26) on 512 × 512 transparent canvas. All circles have equal diameter and center.",
+    "stateGraphics": "Deterministic SVG outer rings and badges over the source artwork; non-color cues separate all states. Grayscale tint uses original alpha. No gameplay resources or timers added."
+  },
+  "mappingConfirmedByUser": true,
+  "slotOrder": [
+    "vision",
+    "hearing",
+    "smell",
+    "touch",
+    "spirit"
+  ],
+  "items": [
+    {
+      "id": "vision",
+      "label": "视觉",
+      "mapping": "上排左",
+      "sourceCrop": {
+        "left": 113,
+        "top": 118,
+        "width": 401,
+        "height": 401
+      },
+      "originals": {
+        "black": "originals/vision-black.png",
+        "transparent": "originals/vision-transparent.png"
+      },
+      "normalized": "icons/vision.png",
+      "normalizedSize": [
+        512,
+        512
+      ],
+      "artworkSize": [
+        460,
+        460
+      ],
+      "artworkOffset": [
+        26,
+        26
+      ],
+      "states": {
+        "off": "states/vision_off.png",
+        "on": "states/vision_on.png",
+        "pressed": "states/vision_pressed.png",
+        "focused": "states/vision_focused.png",
+        "locked": "states/vision_locked.png",
+        "unavailable": "states/vision_unavailable.png"
+      }
+    },
+    {
+      "id": "hearing",
+      "label": "听觉",
+      "mapping": "上排中",
+      "sourceCrop": {
+        "left": 640,
+        "top": 129,
+        "width": 401,
+        "height": 401
+      },
+      "originals": {
+        "black": "originals/hearing-black.png",
+        "transparent": "originals/hearing-transparent.png"
+      },
+      "normalized": "icons/hearing.png",
+      "normalizedSize": [
+        512,
+        512
+      ],
+      "artworkSize": [
+        460,
+        460
+      ],
+      "artworkOffset": [
+        26,
+        26
+      ],
+      "states": {
+        "off": "states/hearing_off.png",
+        "on": "states/hearing_on.png",
+        "pressed": "states/hearing_pressed.png",
+        "focused": "states/hearing_focused.png",
+        "locked": "states/hearing_locked.png",
+        "unavailable": "states/hearing_unavailable.png"
+      }
+    },
+    {
+      "id": "smell",
+      "label": "嗅觉",
+      "mapping": "上排右",
+      "sourceCrop": {
+        "left": 1138,
+        "top": 139,
+        "width": 401,
+        "height": 401
+      },
+      "originals": {
+        "black": "originals/smell-black.png",
+        "transparent": "originals/smell-transparent.png"
+      },
+      "normalized": "icons/smell.png",
+      "normalizedSize": [
+        512,
+        512
+      ],
+      "artworkSize": [
+        460,
+        460
+      ],
+      "artworkOffset": [
+        26,
+        26
+      ],
+      "states": {
+        "off": "states/smell_off.png",
+        "on": "states/smell_on.png",
+        "pressed": "states/smell_pressed.png",
+        "focused": "states/smell_focused.png",
+        "locked": "states/smell_locked.png",
+        "unavailable": "states/smell_unavailable.png"
+      }
+    },
+    {
+      "id": "touch",
+      "label": "触觉",
+      "mapping": "下排右 · 双手",
+      "sourceCrop": {
+        "left": 636,
+        "top": 645,
+        "width": 401,
+        "height": 401
+      },
+      "originals": {
+        "black": "originals/touch-black.png",
+        "transparent": "originals/touch-transparent.png"
+      },
+      "normalized": "icons/touch.png",
+      "normalizedSize": [
+        512,
+        512
+      ],
+      "artworkSize": [
+        460,
+        460
+      ],
+      "artworkOffset": [
+        26,
+        26
+      ],
+      "states": {
+        "off": "states/touch_off.png",
+        "on": "states/touch_on.png",
+        "pressed": "states/touch_pressed.png",
+        "focused": "states/touch_focused.png",
+        "locked": "states/touch_locked.png",
+        "unavailable": "states/touch_unavailable.png"
+      }
+    },
+    {
+      "id": "spirit",
+      "label": "精神",
+      "mapping": "下排左 · 几何",
+      "sourceCrop": {
+        "left": 109,
+        "top": 634,
+        "width": 401,
+        "height": 401
+      },
+      "originals": {
+        "black": "originals/spirit-black.png",
+        "transparent": "originals/spirit-transparent.png"
+      },
+      "normalized": "icons/spirit.png",
+      "normalizedSize": [
+        512,
+        512
+      ],
+      "artworkSize": [
+        460,
+        460
+      ],
+      "artworkOffset": [
+        26,
+        26
+      ],
+      "states": {
+        "off": "states/spirit_off.png",
+        "on": "states/spirit_on.png",
+        "pressed": "states/spirit_pressed.png",
+        "focused": "states/spirit_focused.png",
+        "locked": "states/spirit_locked.png",
+        "unavailable": "states/spirit_unavailable.png"
+      }
+    }
+  ],
+  "uiStates": [
+    {
+      "id": "off",
+      "name": "关闭",
+      "detail": "灰线＋斜杠",
+      "persistent": true,
+      "role": "Sense toggle"
+    },
+    {
+      "id": "on",
+      "name": "开启",
+      "detail": "选中外环＋勾",
+      "persistent": true,
+      "role": "Sense toggle"
+    },
+    {
+      "id": "pressed",
+      "name": "按下",
+      "detail": "缩入＋高亮",
+      "persistent": false,
+      "role": "Transient press feedback"
+    },
+    {
+      "id": "focused",
+      "name": "焦点",
+      "detail": "虚线焦点环",
+      "persistent": false,
+      "role": "Transient focus overlay; does not imply enabled"
+    },
+    {
+      "id": "locked",
+      "name": "未解锁",
+      "detail": "灰线＋锁角标",
+      "persistent": false,
+      "role": "Non-interactable condition"
+    },
+    {
+      "id": "unavailable",
+      "name": "暂不可用",
+      "detail": "禁止角标",
+      "persistent": false,
+      "role": "Non-interactable condition"
+    }
+  ],
+  "focusComposition": "focused PNG is an illustrative enabled-color focus example. Runtime should render the dashed ring over the currently active off/on visual; keyboard focus never changes toggle value.",
+  "preview": "icon-states.png",
+  "generator": "generate-assets.cjs"
+}

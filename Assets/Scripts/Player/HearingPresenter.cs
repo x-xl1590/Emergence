@@ -125,7 +125,7 @@ namespace Perception.Player
                 float a = angle + Mathf.Lerp(-halfAngle, halfAngle, i / (float)(ArcPoints - 1));
                 voice.Line.SetPosition(i, center + new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, -0.02f));
             }
-            Color tint = _color;
+            Color tint = sound.IndicatorColor ?? _color;
             tint.a *= Mathf.Sqrt(heard.Strength) * envelope * (0.72f + 0.28f * Mathf.Sin(phase * Mathf.PI));
             voice.Line.startColor = tint;
             voice.Line.endColor = tint;

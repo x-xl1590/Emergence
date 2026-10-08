@@ -11,17 +11,19 @@ namespace Perception.World
         public readonly float Radius, Loudness, StartedAt, Duration;
         public readonly bool Loop;
         public readonly AudioClip Clip;
+        public readonly Color? IndicatorColor;
 
         public SoundEvent(int sourceId, long sequence, Vector2 position, float radius, float loudness,
-            float startedAt, float duration, bool loop, AudioClip clip)
+            float startedAt, float duration, bool loop, AudioClip clip, Color? indicatorColor = null)
         {
             SourceId = sourceId; Sequence = sequence; Position = position;
             Radius = radius; Loudness = loudness; StartedAt = startedAt; Duration = duration;
             Loop = loop; Clip = clip;
+            IndicatorColor = indicatorColor;
         }
 
         public bool IsAlive(float now) => Loop || now - StartedAt < Duration;
         public SoundEvent At(Vector2 position) => new SoundEvent(SourceId, Sequence, position,
-            Radius, Loudness, StartedAt, Duration, Loop, Clip);
+            Radius, Loudness, StartedAt, Duration, Loop, Clip, IndicatorColor);
     }
 }

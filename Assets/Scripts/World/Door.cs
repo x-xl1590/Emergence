@@ -14,6 +14,7 @@ namespace Perception.World
         [SerializeField] private SpriteRenderer _visual;
         private readonly HashSet<PressurePlate> _sources = new HashSet<PressurePlate>();
         public bool IsOpen { get; private set; }
+        public bool IsPermanentlyUnlocked { get; private set; }
         public event System.Action<bool> OpenChanged;
         private bool _hasSimulated;
 
@@ -45,8 +46,15 @@ namespace Perception.World
             _sources.RemoveWhere(source => source == null || !source.isActiveAndEnabled);
             // 关闭着的门不能因为有人靠近而自动打开；防夹只延长已经打开的状态。
             bool keepOpen = IsOpen && _clearance.HasActor();
-            ApplyOpen(_sources.Count > 0 || keepOpen, _hasSimulated);
+            ApplyOpen(IsPermanentlyUnlocked || _sources.Count > 0 || keepOpen, _hasSimulated);
             _hasSimulated = true;
+        }
+
+        /// <summary>本局永久打开；不写入资产，不随死亡或组件重新启用而重置。</summary>
+        public void UnlockPermanently()
+        {
+            IsPermanentlyUnlocked = true;
+            ApplyOpen(true, true);
         }
 
         private void ApplyOpen(bool open, bool notify = false)

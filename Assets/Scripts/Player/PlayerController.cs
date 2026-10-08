@@ -48,6 +48,7 @@ namespace Perception.Player
                 ApplyToggle(frame.ToggleSenses, SenseKind.Smell);
             }
             if (_interaction != null) _interaction.HandleInput(frame.InteractPressed, frame.CancelPressed);
+            if (Time.timeScale <= 0f) { _motor.Stop(); return; }
             _motor.SetMoveIntent(_interaction != null && _interaction.IsTalking ? Vector2.zero : frame.Move);
         }
 
