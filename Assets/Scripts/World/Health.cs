@@ -29,7 +29,8 @@ namespace Perception.World
 
         public bool TryApplyDamage(int amount, float protectionSeconds = 0f)
         {
-            if (!isActiveAndEnabled || amount <= 0 || IsDead || IsInvulnerable) return false;
+            // 同一物理步内暂停之后仍可能派发剩余碰撞回调；暂停期间不结算伤害。
+            if (Time.timeScale <= 0f || !isActiveAndEnabled || amount <= 0 || IsDead || IsInvulnerable) return false;
             _currentHealth = Mathf.Max(0, _currentHealth - amount);
             if (_currentHealth > 0) _protectedUntil = Time.time + Mathf.Max(0f, protectionSeconds);
             // 先进入死亡状态再通知，重复碰撞不会重复触发死亡流程。

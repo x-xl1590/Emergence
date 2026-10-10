@@ -10,11 +10,25 @@ namespace Perception.World
         [Tooltip("达到此高度算一次挣扎，不是真实绳索物理。")]
         [SerializeField, Min(0.1f)] private float _constraintHeight = 1.5f;
         [SerializeField, Min(0.1f)] private float _riseSpeed = 1.6f;
-        [Tooltip("断线后的移动距离，同时决定开场原点与出生点的距离；上一版约 13.7，本版默认 150。")]
+        [Tooltip("仅旧版路径使用。开启 Use Reference Flight 后使用已确认的 180 单位轨迹。")]
         [SerializeField, Min(20f)] private float _travelDistance = 150f;
+        [Tooltip("仅旧版路径使用；参考演出为 52 秒，结束后以衔接速度继续靠墙。")]
         [SerializeField, Min(4f)] private float _flightDuration = 28f;
-        [Tooltip("正交镜头最远视野半高，不是摄像机 Z 位置。")]
+        [Tooltip("仅旧版路径使用。参考演出最远正交视野半高为 26；不是摄像机 Z 位置。")]
         [SerializeField, Min(6f)] private float _peakZoom = 95f;
+        [Header("正式参考演出")]
+        [SerializeField] private bool _useReferenceFlight;
+        [SerializeField] private OpeningSymbolSequence _symbols;
+        [SerializeField] private FlightGuideVisual _guides;
+        private float _referenceTime;
+        private float _departureZoom;
+        private float _departureCamera;
+        private float _exitSpeed;
+        private bool _referenceStarted;
+        public bool UsesReferenceFlight => _useReferenceFlight;
+        public float ReferenceTime => _referenceTime;
+        public float ExitSpeed => _useReferenceFlight ? _exitSpeed : 0f;
+        public void SetExitSpeed(float speed) => _exitSpeed = Mathf.Clamp(speed, 0f, 4f);
 
         public OpeningSequenceState State { get; private set; }
         private Vector3 _cameraStart;
@@ -25,17 +39,19 @@ namespace Perception.World
         private bool _hasSpawnTarget;
         private Vector3 _spawnTarget;
 
-        public bool IsReadyForHandoff => _initialized && !_released &&
-            State.CurrentPhase == OpeningSequenceState.Phase.Settled &&
+        public bool IsReadyForHandoff => _initialized && !_released && (_useReferenceFlight
+            ? _referenceStarted && _referenceTime >= ReferenceFlightPose.Duration
+            : State.CurrentPhase == OpeningSequenceState.Phase.Settled &&
             Mathf.Abs(State.Zoom - _normalZoom) < 0.025f &&
-            Mathf.Abs(State.CameraHeight - State.Height) < 0.025f;
+            Mathf.Abs(State.CameraHeight - State.Height) < 0.025f);
 
         /// <summary>交接并返回菱形当前世界坐标。开启出生点对齐后它就是玩家出生点，调用方不必据此搬动玩家。</summary>
         public Vector3 ReleaseTo(DiamondVisual visual)
         {
-            if (!IsReadyForHandoff) throw new System.InvalidOperationException("开场镜头尚未停稳，不能移交控制。");
+            if (!IsReadyForHandoff) throw new System.InvalidOperationException("开场尚未到达交接点，不能移交控制。");
             _released = true;
             _visuals.HandOffDiamond(visual);
+            HideDecorations();
             return _visuals.CurrentWorldPosition;
         }
 
@@ -56,11 +72,12 @@ namespace Perception.World
             if (!_initialized) Initialize();
             // 直接应用终点构图，保留正常流程的房间位置与镜头偏移，不模拟整段动画。
             _released = true;
-            float height = State.TravelDistance;
+            float height = _useReferenceFlight ? 180f : State.TravelDistance;
             _viewCamera.orthographicSize = _normalZoom;
             _viewCamera.transform.position = _cameraStart + Vector3.up * height;
             _visuals.SetSequencePose(Vector2.up * height, 0f, 0f, 1f, 1f);
             _visuals.HandOffDiamond(visual);
+            HideDecorations();
             return _visuals.CurrentWorldPosition;
         }
 
@@ -79,12 +96,21 @@ namespace Perception.World
             }
 
             _cameraStart = _viewCamera.transform.position;
+            if (_useReferenceFlight)
+            {
+                _cameraStart.x = _visuals.OriginWorldPosition.x;
+                _cameraStart.y = _visuals.OriginWorldPosition.y;
+            }
             _normalZoom = _viewCamera.orthographicSize;
             State = new OpeningSequenceState(_normalZoom, _constraintHeight, _riseSpeed, 2.5f,
                 _travelDistance, _flightDuration, _peakZoom);
             AlignToSpawnTarget();
             _initialized = true;
             _released = false;
+            _referenceStarted = false;
+            _referenceTime = 0f;
+            if (_symbols != null) { _symbols.gameObject.SetActive(true); _symbols.Evaluate(-1f); }
+            if (_guides != null) { _guides.gameObject.SetActive(true); _guides.Evaluate(-1f); }
             _visuals.ResetSequence();
         }
 
@@ -93,7 +119,7 @@ namespace Perception.World
         {
             if (!_hasSpawnTarget || _visuals == null) return;
             // 以终点为准反推偏移：演出内部的构图、镜头与菱形的相对关系完全不变，只整体移动。
-            Vector3 delta = _spawnTarget - _visuals.SequenceWorldPosition(Vector2.up * State.TravelDistance);
+            Vector3 delta = _spawnTarget - _visuals.SequenceWorldPosition(Vector2.up * (_useReferenceFlight ? 180f : State.TravelDistance));
             if (delta == Vector3.zero) return;
             _visuals.ShiftHost(delta);
             _cameraStart += delta;
@@ -102,11 +128,34 @@ namespace Perception.World
         private void Update()
         {
             if (!_initialized || _released) return;
+            if (_useReferenceFlight && _referenceStarted)
+            {
+                _referenceTime = Mathf.Min(ReferenceFlightPose.Duration, _referenceTime + Time.deltaTime);
+                var pose = new ReferenceFlightPose(_referenceTime, _departureZoom, _normalZoom, _departureCamera, _exitSpeed);
+                _viewCamera.orthographicSize = pose.Zoom;
+                _viewCamera.transform.position = _cameraStart + Vector3.up * pose.CameraHeight;
+                _visuals.SetSequencePose(Vector2.up * pose.Height, 0f, 0f, 1f, 1f);
+                if (_symbols != null) _symbols.Evaluate(_referenceTime);
+                if (_guides != null) _guides.Evaluate(_referenceTime);
+                return;
+            }
             State.Step(Time.deltaTime, Input.GetKey(KeyCode.W));
+            if (_useReferenceFlight && State.CurrentPhase == OpeningSequenceState.Phase.Ascending)
+            {
+                _referenceStarted = true;
+                _departureZoom = State.Zoom;
+                _departureCamera = State.CameraHeight;
+            }
             _viewCamera.orthographicSize = State.Zoom;
             _viewCamera.transform.position = _cameraStart + Vector3.up * State.CameraHeight;
             _visuals.SetSequencePose(Vector2.up * State.Height, State.Tension, State.Flash,
                 State.BreakProgress, State.RingVisibility);
+        }
+
+        private void HideDecorations()
+        {
+            if (_symbols != null) _symbols.gameObject.SetActive(false);
+            if (_guides != null) _guides.gameObject.SetActive(false);
         }
 
         private void OnDisable()

@@ -8,7 +8,7 @@ namespace Perception.World
     public sealed class PressurePlate : MonoBehaviour
     {
         [SerializeField] private ActorOverlapArea _area;
-        [Tooltip("受本压力板控制的门；多个压力板连接同一扇门时，任一个按下即可开门。")]
+        [Tooltip("可选。直接控制门时任一个按下即可开门；作为双压力板装置的输入时留空，避免绕过蓄力。")]
         [SerializeField] private Door _door;
         [SerializeField] private SpriteRenderer _visual;
         [SerializeField] private Color _releasedColor = new Color(0.45f, 0.34f, 0.16f);
@@ -19,7 +19,6 @@ namespace Perception.World
         private void Awake()
         {
             if (_area == null) _area = GetComponent<ActorOverlapArea>();
-            if (_door == null) Debug.LogWarning("压力板尚未指定 Door，检测有效但不会控制门。", this);
         }
 
         private void FixedUpdate()
@@ -34,9 +33,11 @@ namespace Perception.World
 
         private void OnDisable()
         {
+            bool wasPressed = IsPressed;
             IsPressed = false;
             if (_door != null) _door.SetSignal(this, false);
             if (_visual != null) _visual.color = _releasedColor;
+            if (wasPressed) PressedChanged?.Invoke(false);
         }
     }
 }

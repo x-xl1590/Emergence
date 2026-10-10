@@ -9,11 +9,11 @@ namespace Perception.Player
         private Vector3 _offset;
         private Vector3 _velocity;
 
-        public void BeginFollowing(Transform target)
+        public void BeginFollowing(Transform target, Vector3 initialVelocity = default)
         {
             _target = target;
             _offset = transform.position - target.position;
-            _velocity = Vector3.zero;
+            _velocity = initialVelocity;
         }
 
         private void LateUpdate()

@@ -47,6 +47,13 @@ namespace Perception.World
             if (_body != null) _body.velocity = Vector2.zero;
         }
 
+        /// <summary>演出交接时立即继承速度，之后继续由 FixedUpdate 驱动物理。</summary>
+        public void BeginMoving(Vector2 direction)
+        {
+            SetMoveIntent(direction);
+            if (_body != null) _body.velocity = _moveIntent * _moveSpeed;
+        }
+
         private void FixedUpdate()
         {
             // velocity 已是每秒速度，不再乘 fixedDeltaTime；碰撞交由 Physics2D 解算。

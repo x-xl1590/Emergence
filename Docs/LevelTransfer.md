@@ -47,3 +47,7 @@ PlayerRespawn --> LevelEnd : 落点触发区离开后解锁
 编辑器工具 `LevelTransferSetup` 提供 **Perception → 接入关卡结束点**，当前场景已有 LevelEnd 时只选中它，不重复添加；手动菜单支持 Undo、不自动保存。测试入口 `LevelTransferChecks.RunBatch` 仅用于隔离工程，覆盖真实碰撞触发、双向往返、状态保留、速度镜头同步、死亡返回新起点和重叠出口防循环；原死亡流程由 DeathRespawnChecks 回归。
 
 2026-10-04：Unity 2022.3.62f3 隔离工程编译、LevelTransferChecks 和 DeathRespawnChecks 均通过。主场景回写前核对哈希与既有序列化对象，仅 World 的子对象列表增加出口，原有配置和 Transform 保留。尚未进行目标平台构建；出口与下一关起点的最终摆放由用户完成。
+
+## 仅更新重生点的区域
+
+2026-10-09：新增 RespawnPointTrigger。挂在空对象上，调整自动添加的 BoxCollider2D 并勾选 Is Trigger；Respawn 引用现有 PlayerRespawn，Destination 指定新重生点 Transform。首次有效进入只更新重生点，不移动玩家。每个区域本局只成功触发一次，死亡后仍保持已触发状态；重新加载场景恢复。不要同时挂 LevelEnd，否则它仍会执行传送。本次按要求未测试。

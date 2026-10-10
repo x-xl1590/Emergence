@@ -4,7 +4,43 @@
 
 ## 1. 当前分工
 
+### 主场景演出接入（2026-10-09）
+
+已授权将参考开场和四感官解锁接入 `PerceptionWatcher.unity`。开场仍由 LevelFlow 在 Awake 传入玩家出生点，反推 180 单位轨迹的原点；符号与引导线作为开场宿主子级一起移动。正式参考轨迹出口速度匹配自动靠墙速度，ActorMotor2D 和 PlayerCameraFollow 接收非零初始速度，碰墙后才停下。旧测试场景仍保留 0 出口速度。
+
+新增 `World/SenseUnlockFlow` 挂在 Player，持有一次拾取的暂停和待提交结果，引用同一 SenseController、Health、ActorMotor2D 和独立 UI/SenseUnlockPresentation。拾取触发后暂停世界/音频；UI 用非缩放时间淡入背景、画符号，RevealWorld 时提交感官，背景淡回后恢复暂停。事件在 OnEnable/OnDisable 配对管理；中断回滚未提交拾取。此组件独立以避免把流程与感官状态/渲染混合。详见 [OpeningIntegration.md](OpeningIntegration.md)。
+
+```mermaid
+classDiagram
+LevelFlow --> OpeningSequenceController : 出生点与出口速度
+OpeningSequenceController --> ReferenceFlightPose : 52秒轨迹
+OpeningSequenceController --> OpeningSymbolSequence
+OpeningSequenceController --> FlightGuideVisual
+LevelFlow --> ActorMotor2D : 继承速度后物理靠墙
+LevelFlow --> PlayerCameraFollow : 继承镜头速度
+SensePickup --> SenseUnlockFlow : 请求解锁演出
+SenseUnlockFlow --> SenseUnlockPresentation : 播放并订阅完成事件
+SenseUnlockFlow --> SenseController : 演出完成才提交
+SenseUnlockFlow --> Health : 订阅死亡清理
+SenseUnlockFlow --> ActorMotor2D : 暂停前停止移动
+SenseUnlockPresentation --> SymbolStrokeReveal
+```
+
 ### 感官符号演出独立测试（2026-10-07）
+
+镜头修订第二轮：FlightGuideVisual 增加后段三层同心圆的弧长绘制，仍只负责表现；OpeningSuspendedDiamond 增加可选背景填充网格，用屏幕 UV 匹配背景暗角并遮挡引导线，生命周期与原动态图形一致。仅 SymbolFlightReferenceTest 开启，旧场景默认关闭。未新增类或修改正式流程。
+
+2026-10-09 镜头修订：新增 `SymbolFlightReferenceTest.unity`，保留用户已修改的旧测试场景与正式主场景。Sandbox 的可选参考模式复用 OpeningSequenceState 的四次挣扎，断线后由新 `ReferenceFlightPose` 计算 52 秒自动向上轨迹：先完全离环，再拉远、巡航、收近，最终恢复相机原 Size；不触发碰墙或游戏交接。新 `FlightGuideVisual` 只画世界空间的纵向与椭圆连线。两者均位于 Opening，分别隔离可验证的轨迹计算和图形资源生命周期。`ReferenceFlightSceneBuilder` 负责新场景接线，`ReferenceFlightChecks` 负责阶段边界验证。
+
+```mermaid
+classDiagram
+SymbolPresentationSandbox --> ReferenceFlightPose : 修订模式计算飞行与镜头
+SymbolPresentationSandbox --> FlightGuideVisual : 设置联系线显现
+SymbolPresentationSandbox --> OpeningSequenceState : 断线前四次挣扎
+FlightGuideVisual --> LineRenderer : 世界空间纵线与椭圆
+ReferenceFlightSceneBuilder ..> SymbolPresentationSandbox : 仅建立修订测试场景
+ReferenceFlightChecks ..> ReferenceFlightPose : 离环及连续性验证
+```
 
 按用户本轮要求新增 `SymbolPresentationTest.unity`，尚未接入唯一正式主场景 `PerceptionWatcher.unity`。实际新增表现组件关系如下；正式感官、拾取、玩家流程不变，接线和参数见 [SymbolPresentation.md](SymbolPresentation.md)。
 
@@ -590,3 +626,29 @@ VisionPresenter --> WorldVisualGroup : 隐藏门与终端图片
 新增 World/PasswordTerminal 专注密码、本局输入与解锁，UI/PasswordPanel 专注四位滚动输入和暂停恢复，避免把规则、表现与交互入口合并。Player/InteractionController 统一仲裁 NPC 与终端的 E 输入，Door 新增本局永久开门状态，不改变原压力板信号和防夹。开启面板时游戏时间和音频暂停；UI 输入不依赖游戏时间；关闭/死亡/禁用时恢复进入前状态。Update 中的暗视觉致死、听觉负荷和弹幕发射显式尊重暂停。
 
 PasswordDoor 预制体内部配置终端与门；Editor/PasswordDoorSetup 提供“添加密码门”和“接线选中密码门”，补充 Player/PasswordPanel、现有世界视觉组及声场引用。主场景摆放由用户通过菜单完成，无新增游戏场景。配置与验证见 [PasswordDoor.md](PasswordDoor.md)。
+
+## 一次性重生点区域（2026-10-09，已实现）
+
+```mermaid
+classDiagram
+RespawnPointTrigger --> PlayerRespawn : TrySetRespawnPoint
+LevelEnd --> PlayerRespawn : TryTransfer
+```
+
+新增 World/RespawnPointTrigger 只负责首次有效玩家进入检测与本局触发标记；依赖 BoxCollider2D Trigger、现有 PlayerRespawn 和目标 Transform。PlayerRespawn.TrySetRespawnPoint 只更新原重生点引用，TryTransfer 也复用该入口，传送逻辑保持原流程。成功后再次进入不会覆盖其他区域后来设置的重生点；死亡/禁用再启用不清除触发标记，重新加载场景重置。没有新传送或重生系统。
+
+用法：空对象挂 RespawnPointTrigger，勾选 BoxCollider2D.Is Trigger 并调整范围；Respawn 拖 Level Flow 的 PlayerRespawn，Destination 拖指定的新重生点。无需 Rigidbody2D（玩家已有），无需新增 Layer。进入不传送、不恢复生命、不切换感官。按用户要求，本次未运行测试或 Unity 编译。
+
+## 双压力板触觉蓄力（2026-10-09，已实现）
+
+```mermaid
+classDiagram
+DualPlateCharge --> PressurePlate : 两个输入必须同时按下
+DualPlateCharge --> SenseController : 读取触觉
+DualPlateCharge --> BoxCollider2D : 玩家区域重叠
+DualPlateCharge --> Health : 未完成死亡清零
+DualPlateCharge --> Door : 完成后永久解锁
+ChargeProgressPresenter --> DualPlateCharge : 只读激活与进度
+```
+
+新增 World/DualPlateCharge 聚合两个现有压力板，负责触觉/区域条件、进度与完成状态；UI/ChargeProgressPresenter 只负责激活时的进度显示，以免规则与 UI 混合。FixedUpdate 在压力板之后、门之前执行，沿用缩放时间。PressurePlate 的门引用明确为可选，并在禁用时通知失活。场景挂载、Inspector 接线与规则见 [DualPlateCharge.md](DualPlateCharge.md)。

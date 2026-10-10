@@ -35,6 +35,7 @@ namespace Perception.World
             }
             // 玩家和房间的编辑期位置就是正式布局：告诉开场对齐到出生点，之后不再搬动任何对象。
             _opening.SetSpawnTarget(_player.transform.position);
+            _opening.SetExitSpeed(_motor.MoveSpeed * Mathf.Clamp01(_approachDirection.magnitude * _approachInput));
             _player.enabled = false;
             _player.gameObject.SetActive(false);
             _worldRoot.gameObject.SetActive(false);
@@ -64,8 +65,9 @@ namespace Perception.World
             if (CurrentPhase == Phase.Opening && _opening.IsReadyForHandoff)
             {
                 _opening.ReleaseTo(_diamond);
-                HandOverToGameplay();
-                _motor.SetMoveIntent(_approachDirection * _approachInput);
+                Vector2 intent = Vector2.ClampMagnitude(_approachDirection * _approachInput, 1f);
+                HandOverToGameplay(_opening.UsesReferenceFlight ? (Vector3)(intent * _motor.MoveSpeed) : Vector3.zero);
+                _motor.BeginMoving(intent);
                 CurrentPhase = Phase.ApproachWall;
                 _phaseTime = 0f;
             }
@@ -89,14 +91,14 @@ namespace Perception.World
         }
 
         /// <summary>接管瞬间的交接：启用房间与玩家，并当场锁定镜头跟随偏移。</summary>
-        private void HandOverToGameplay()
+        private void HandOverToGameplay(Vector3 velocity = default)
         {
             // 位置完全交给场景：房间与玩家保持编辑期布局，交接只负责启用。
             _worldRoot.gameObject.SetActive(true);
             _player.gameObject.SetActive(true);
             // 顺序要求：此刻镜头正停在开场终点构图，玩家还没有开始自动接近。
             // 偏移必须在这里锁定；若等到撞墙后（玩家已移动）才锁定，接近距离会被算进偏移，角色会一直偏在画面一侧。
-            _cameraFollow.BeginFollowing(_player.transform);
+            _cameraFollow.BeginFollowing(_player.transform, velocity);
         }
 
         private void StartPlaying()

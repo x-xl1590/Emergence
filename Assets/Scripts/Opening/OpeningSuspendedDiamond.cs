@@ -23,6 +23,16 @@ namespace Perception.World
         [Tooltip("以下尺寸以设计区域高度为 10 单位的基准表示。")]
         [SerializeField, Min(0.01f)] private float _diamondRadius = 0.20f;
         [SerializeField, Min(0.001f)] private float _diamondWidth = 0.024f;
+        [Tooltip("远景最小像素线宽；0 保留原表现。仅镜头修订测试场景启用。")]
+        [SerializeField, Min(0f)] private float _minimumDiamondPixelWidth;
+        [Tooltip("远景最小像素半径；0 保留原表现，不改变实际位置与约束。")]
+        [SerializeField, Min(0f)] private float _minimumDiamondPixelRadius;
+        [Tooltip("用背景颜色填充菱形内部，遮住后方引导线；旧场景默认关闭。")]
+        [SerializeField] private bool _fillDiamondBackground;
+        private Mesh _diamondFillMesh;
+        private Material _diamondFillMaterial;
+        private MeshRenderer _diamondFillRenderer;
+        private readonly Vector2[] _diamondFillUvs = new Vector2[4];
         [SerializeField, Min(0.001f)] private float _threadWidth = 0.025f;
         [SerializeField] private Color _diamondColor = new Color(0.79f, 0.76f, 0.62f, 0.90f);
         [Tooltip("联系的冷色基调。靠近菱形略暖，远端渐隐；五条线仅作抽象联系，不对应已解锁感官。")]
@@ -100,6 +110,7 @@ namespace Perception.World
             // 保留背景与远处圆环，仅移交主角图形，避免镜头或背景突然复位。
             if (_diamond != null) _diamond.enabled = false;
             if (_halo != null) _halo.enabled = false;
+            if (_diamondFillRenderer != null) _diamondFillRenderer.enabled = false;
         }
 
         public void ResetSequence()
@@ -228,6 +239,20 @@ namespace Perception.World
 
             _halo = CreateLine("Diamond Soft Edge", 4, 1, true);
             _diamond = CreateLine("Diamond Outline", 4, 2, true);
+            if (_fillDiamondBackground)
+            {
+                var fill = new GameObject("Diamond Background Fill", typeof(MeshFilter), typeof(MeshRenderer));
+                fill.hideFlags = HideFlags.HideAndDontSave;
+                fill.transform.SetParent(_visualRoot, false);
+                _diamondFillMesh = new Mesh { name = "Diamond Fill", hideFlags = HideFlags.HideAndDontSave };
+                _diamondFillMesh.vertices = new Vector3[4];
+                _diamondFillMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+                fill.GetComponent<MeshFilter>().sharedMesh = _diamondFillMesh;
+                _diamondFillMaterial = new Material(_backgroundMaterial) { renderQueue = 3000, hideFlags = HideFlags.HideAndDontSave };
+                _diamondFillRenderer = fill.GetComponent<MeshRenderer>();
+                _diamondFillRenderer.sharedMaterial = _diamondFillMaterial;
+                _diamondFillRenderer.sortingOrder = 0;
+            }
             for (int i = 0; i < _rings.Length; i++)
             {
                 _rings[i] = CreateLine("Outer Ring " + i, _ringPoints.Length, -2, true);
@@ -266,6 +291,9 @@ namespace Perception.World
 
             float breath = Mathf.Sin(time * Mathf.PI * 2f / Mathf.Max(0.1f, _breathPeriod));
             float radius = _diamondRadius * unit * (1f + breath * _breathAmount);
+            float pixelUnit = cameraHeight / Mathf.Max(1, _viewCamera.pixelHeight);
+            radius = Mathf.Max(radius, _minimumDiamondPixelRadius * pixelUnit);
+            float diamondWidth = Mathf.Max(_diamondWidth * unit, _minimumDiamondPixelWidth * pixelUnit);
             Vector3 origin = ViewPoint(_viewportPosition, width, height);
             Vector3 center = origin + (Vector3)_sequenceOffset;
             center += new Vector3(Mathf.Sin(time * 0.63f) * 0.55f, Mathf.Sin(time * 0.87f), 0f)
@@ -276,8 +304,17 @@ namespace Perception.World
             _diamondPoints[3] = center + Vector3.left * radius;
             _diamond.SetPositions(_diamondPoints);
             _halo.SetPositions(_diamondPoints);
-            SetAppearance(_diamond, _diamondWidth * unit, _diamondColor, fade * (0.88f + breath * 0.12f));
-            SetAppearance(_halo, _diamondWidth * unit * 3.5f, _diamondColor, fade * (0.055f + (breath + 1f) * 0.015f));
+            if (_diamondFillMesh != null)
+            {
+                // 使用屏幕位置对应的背景 UV，连暗角颜色也一致，避免出现一块异色菱形。
+                for (int i = 0; i < 4; i++)
+                    _diamondFillUvs[i] = _viewCamera.WorldToViewportPoint(_visualRoot.TransformPoint(_diamondPoints[i]));
+                _diamondFillMesh.vertices = _diamondPoints;
+                _diamondFillMesh.uv = _diamondFillUvs;
+                _diamondFillMesh.RecalculateBounds();
+            }
+            SetAppearance(_diamond, diamondWidth, _diamondColor, fade * (0.88f + breath * 0.12f));
+            SetAppearance(_halo, diamondWidth * 3.5f, _diamondColor, fade * (0.055f + (breath + 1f) * 0.015f));
             DrawEnvironment(origin, unit, fade);
 
             float elapsed = Mathf.Max(0f, time - _previousRenderTime);
@@ -387,6 +424,11 @@ namespace Perception.World
 
             _visualRoot = null;
             _backgroundMesh = null;
+            if (_diamondFillMesh != null) Release(_diamondFillMesh);
+            if (_diamondFillMaterial != null) Release(_diamondFillMaterial);
+            _diamondFillMesh = null;
+            _diamondFillMaterial = null;
+            _diamondFillRenderer = null;
         }
 
         private static void Release(Object value)

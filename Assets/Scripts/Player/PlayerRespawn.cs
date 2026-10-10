@@ -89,6 +89,17 @@ namespace Perception.Player
             if (IsRespawning) CompleteRespawn();
         }
 
+        /// <summary>仅更新重生点，不移动玩家，也不修改生命、感官或镜头。</summary>
+        public bool TrySetRespawnPoint(PlayerController player, Transform destination)
+        {
+            if (!isActiveAndEnabled || IsRespawning || player == null || player != _player ||
+                !player.isActiveAndEnabled || _health.IsDead || !_body.simulated || destination == null ||
+                destination.gameObject.scene != player.gameObject.scene || destination.IsChildOf(player.transform) ||
+                _lastTransferFrame == Time.frameCount) return false;
+            _respawnPoint = destination;
+            return true;
+        }
+
         /// <summary>同场景过关或返回：起点同时成为新的死亡重生点，保留生命与感官状态。</summary>
         public bool TryTransfer(PlayerController player, Transform destination, LevelEnd source)
         {
@@ -98,8 +109,8 @@ namespace Perception.Player
                 _lastTransferFrame == Time.frameCount || _arrivalEnds.Contains(source)) return false;
 
             // 先关闭重入窗口；同一物理步可能仍派发旧位置的其他碰撞回调。
+            if (!TrySetRespawnPoint(player, destination)) return false;
             _lastTransferFrame = Time.frameCount;
-            _respawnPoint = destination;
             if (_player.TryGetComponent(out InteractionController interaction)) interaction.EndConversation();
             if (_player.TryGetComponent(out HearingPresenter hearing)) hearing.Clear();
             foreach (var wall in _wallFeedback) if (wall != null) wall.ClearContact();
