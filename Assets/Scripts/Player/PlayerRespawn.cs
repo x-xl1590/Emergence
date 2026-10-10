@@ -27,7 +27,6 @@ namespace Perception.Player
         private EnemyPose[] _enemyPoses;
         private bool _playerWasEnabled;
         private bool _playerWasSimulated;
-        private GUIStyle _messageStyle;
         private Collider2D[] _playerColliders;
         private readonly List<Collider2D> _arrivalOverlaps = new List<Collider2D>(16);
         private readonly List<LevelEnd> _arrivalEnds = new List<LevelEnd>();
@@ -250,14 +249,6 @@ namespace Perception.Player
             body.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, rotation.eulerAngles.z));
             // 即使传送距离很短，也不能把位移误记为玩家走过的气味路径。
             if (body.TryGetComponent(out ScentTrailEmitter scent)) scent.BreakTrail();
-        }
-
-        private void OnGUI()
-        {
-            if (!IsRespawning) return;
-            if (_messageStyle == null)
-                _messageStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 24 };
-            GUI.Box(new Rect(Screen.width * 0.5f - 160f, Screen.height * 0.5f - 35f, 320f, 70f), "失去联系 · 正在重生", _messageStyle);
         }
 
         private void OnDrawGizmosSelected()

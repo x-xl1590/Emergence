@@ -1,5 +1,9 @@
 # 《感知 / Perception》项目规范
 
+- 右下角感官 UI 使用 UGUI Button 原生 Sprite Swap，视觉/听觉/触觉/嗅觉对应数字键 1～4；未解锁或暂不可用隐藏按钮，不显示 locked/unavailable 图片。点击与键盘共用 PlayerController.TryToggleSense，最终调用 SenseController.TryToggle；不能绕过开场、暂停和重生限制。固定槽位避免解锁后位置跳动，暂不添加精神能力。接线见 Docs/SenseHud.md。
+
+- 屏幕字幕已接入：Canvas + TMP 打字机，淡黄色居中偏上；不要求感官、不锁移动、不暂停世界。每个重生目标上的 RespawnHint 独立配置死亡文本，死亡读取当前检查点，空文本回退默认提示；文案由用户填写。普通字幕按触发顺序排队，前句消失后等待可调句间间隔；死亡抢占并清空队列，重生不等待字幕结束；开场按实际阶段或参考飞行秒数触发，区域可设本局一次。当前已接入用户导入的 NotoSansSC-Medium 静态字库，并以 NotoSansJP-Regular 补缺字，见 Docs/ScreenText.md。
+
 ## 项目定位
 
 - 本项目围绕 **涌现（Emergence）** 主题，参加 **21 天 Game Jam**。所有技术与内容选择优先服务于按时交付可玩的完整作品。

@@ -105,6 +105,12 @@ namespace Perception.UI
 
         private void SetBackdrop(float opacity)
         {
+            // 退出运行/禁用时只隐藏已有背景，不能在对象销毁过程中反而创建子对象。
+            if (opacity <= 0f)
+            {
+                if (_backdrop != null) _backdrop.enabled = false;
+                return;
+            }
             if (_backdropMaterial == null || _viewCamera == null) return;
             if (_backdrop == null)
             {

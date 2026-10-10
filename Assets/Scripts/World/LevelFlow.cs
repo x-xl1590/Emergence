@@ -73,7 +73,7 @@ namespace Perception.World
             }
             else if (CurrentPhase == Phase.ApproachWall && _phaseTime > 6f)
             {
-                Debug.LogError("自动接近没有碰到指定墙壁，请检查墙体位置与碰撞配置。已释放玩家控制以避免卡死。", this);
+                
                 StartPlaying();
             }
             else if (CurrentPhase == Phase.ContactPause && _phaseTime >= _impactPause)

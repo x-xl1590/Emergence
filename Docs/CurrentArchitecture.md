@@ -4,6 +4,46 @@
 
 ## 1. 当前分工
 
+### 右下角感官 UGUI（2026-10-10）
+
+背景调整：Button 根对象 Image 显示开场同底色圆盘，子对象 Icon/Image 显示感官图案；Button.targetGraphic 指向 Icon，继续使用原生 Sprite Swap。圆盘随按钮隐藏，未新增运行时组件，尺寸对齐状态图外圈。
+
+主场景新增独立 Sense HUD Canvas、四个固定槽位与标准 UGUI Button，复用 Art/ui_symbol 的四感官图片。按钮原生 Sprite Swap 管理悬停与按下；正常和选中图片随感官开启/关闭更新。未解锁或暂不可用隐藏子按钮，父槽位持续监听。没有精神能力占位，也不新增感官规则。接线与尺寸参数见 [SenseHud.md](SenseHud.md)。
+
+```mermaid
+classDiagram
+Button --> SenseToggleButton : 持久OnClick事件
+SenseToggleButton --> PlayerController : TryToggleSense与可用性
+SenseToggleButton --> SenseController : 读取状态并订阅Changed
+SenseToggleButton --> Button : 隐藏与正常图片同步
+PlayerController --> SenseController : 键盘与UI共用TryToggle
+```
+
+新增 UI/SenseToggleButton 是表现与输入之间的适配组件，不保存独立的感官开关状态；放在按钮父槽位上，避免自身隐藏后无法响应解锁。PlayerController 统一操作条件。事件订阅在 OnEnable/OnDisable 成对处理，LateUpdate 检查无事件的暂停和启用状态。Tests/Editor/SenseHudSetup 和 SenseHudChecks 分别负责主场景增量接线与专项验证。
+
+### 屏幕字幕（2026-10-10）
+
+后续字体与生命周期修复：主场景字幕使用用户导入的静态 NotoSansSC-Medium，NotoSansJP-Regular 作为缺字后备；当前“沌”由后备补齐。SenseUnlockPresentation.SetBackdrop 在透明度为零时只隐藏已有背景，不再于 OnDisable/场景退出阶段创建对象。无新增运行时类；ScreenTextFontChecks 是字体覆盖与背景隐藏行为的隔离编辑器检查。
+
+新增统一 Canvas + TMP 打字机字幕，不读取感官、不控制移动、不修改世界时间。主场景独立 `Screen Text` 根对象负责显示与死亡事件转接；当前引用的重生目标对象各有空的 RespawnHint。文案均由用户在 Inspector 填写，中文字体需在 Text 子对象配置。现有 PlayerRespawn 仅移除旧 OnGUI 死亡框，传送与重生机制不变，LevelFlow 用户修改保留。详细配置见 [ScreenText.md](ScreenText.md)。
+
+```mermaid
+classDiagram
+ScreenTextPresenter --> TMP_Text : 打字与淡出
+ScreenTextCue --> ScreenTextPresenter : 普通提示
+ScreenTextTrigger --> ScreenTextCue : 进入区域
+ScreenTextTrigger --> PlayerController : 识别玩家
+OpeningTextCues --> ScreenTextCue : 阶段或飞行秒数
+OpeningTextCues --> OpeningSequenceController : 读取实际演出进度
+OpeningTextCues --> LevelFlow : 读取交接状态
+DeathTextRelay --> Health : 订阅Died
+DeathTextRelay --> PlayerRespawn : 当前重生点
+DeathTextRelay --> RespawnHint : 读取点位文案
+DeathTextRelay --> ScreenTextPresenter : 抢占普通提示
+```
+
+Presenter 仅管理表现；Cue 保存可复用的文案入口；World/RespawnHint 是点位数据，World/ScreenTextTrigger 是区域规则；UI/DeathTextRelay 在 OnEnable/OnDisable 配对订阅死亡；Opening/OpeningTextCues 在 LevelFlow 之后的 LateUpdate 观察阶段，每条本局最多一次，跳过开场不触发。ScreenTextPresenter 内部按触发顺序排队普通提示，上一句淡出后等待 Message Gap Seconds（默认 0.8 秒）才开始下一句；不新增运行时类或依赖。死亡打断并清空队列，死亡提示期间拒绝普通提示，禁用组件同样清空。新增编辑器工具 ScreenTextSetup 和隔离检查 ScreenTextChecks 均位于 Tests/Editor。
+
 ### 主场景演出接入（2026-10-09）
 
 已授权将参考开场和四感官解锁接入 `PerceptionWatcher.unity`。开场仍由 LevelFlow 在 Awake 传入玩家出生点，反推 180 单位轨迹的原点；符号与引导线作为开场宿主子级一起移动。正式参考轨迹出口速度匹配自动靠墙速度，ActorMotor2D 和 PlayerCameraFollow 接收非零初始速度，碰墙后才停下。旧测试场景仍保留 0 出口速度。

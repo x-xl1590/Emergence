@@ -13,6 +13,12 @@ namespace Perception.Player
         [SerializeField] private SenseController _senses;
         [SerializeField] private InteractionController _interaction;
 
+        /// <summary>键盘与 UI 共用操作条件，避免 UI 绕过开场、重生或暂停限制。</summary>
+        public bool CanToggleSenses => isActiveAndEnabled && Time.timeScale > 0f &&
+            _input != null && _input.isActiveAndEnabled && _senses != null && _senses.isActiveAndEnabled;
+
+        public bool TryToggleSense(SenseKind kind) => CanToggleSenses && _senses.TryToggle(kind);
+
         private void Reset()
         {
             CacheReferences();
@@ -54,7 +60,7 @@ namespace Perception.Player
 
         private void ApplyToggle(SenseKind requested, SenseKind kind)
         {
-            if ((requested & kind) != 0) _senses.TryToggle(kind);
+            if ((requested & kind) != 0) TryToggleSense(kind);
         }
 
         private void OnApplicationFocus(bool hasFocus)
