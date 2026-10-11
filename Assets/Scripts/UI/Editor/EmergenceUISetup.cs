@@ -198,7 +198,8 @@ namespace Perception.EditorTools
         {
             var label = (TMP_Text)new SerializedObject(presenter).FindProperty("_label").objectReferenceValue;
             var oldRect = label.rectTransform;
-            // 改表现与位置，不替换 Presenter，不清空用户文案、队列或触发配置。
+            // 设置普通旁白的花框样式；下方组件让优先级 100 的死亡提示使用无框、正中淡金字。
+            // 只改呈现，不替换 Presenter，不修改文案、队列、触发、NPC 或重生流程。
             Anchor(oldRect, new Vector2(0.5f, 0.65f), new Vector2(0.5f, 0.5f), new Vector2(-140f, -20), new Vector2(910, 228));
             label.fontSize = 30f;
             label.color = Paper;

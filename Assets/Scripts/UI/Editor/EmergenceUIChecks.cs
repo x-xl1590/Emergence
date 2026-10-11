@@ -200,14 +200,83 @@ namespace Perception.EditorTools
             Check(presenter.IsShowing && Time.timeScale == 1f && player.CanToggleSenses && !label.raycastTarget,
                 "旁白框沿用字幕且不暂停/不抢输入");
             Capture("04_Narration", presenter);
+            CheckDeathNarration(presenter, frame, player, senses);
             menu.Open();
-            menu.ReturnToTitle();
             var title = (GameObject)new SerializedObject(menu).FindProperty("_titlePanel").objectReferenceValue;
-            Check(title.activeSelf && menu.IsOpen && Time.timeScale == 0f, "返回标题覆盖层可达");
+            // 标题卡仅临时显示以验收现成按钮外观，不把视觉模板当成已实现的标题流程。
+            title.SetActive(true);
             CheckMenuPointerStates(title.GetComponentsInChildren<Button>(true).First(b => b.name == "Start"));
+            title.SetActive(false);
+            int sceneHandle = UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
+            foreach (Action request in new Action[] { menu.Retry, menu.ReturnToTitle, menu.StartGame })
+            {
+                request();
+                Check(UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle == sceneHandle &&
+                    !title.activeSelf && menu.IsOpen && Time.timeScale == 0f && AudioListener.pause,
+                    request.Method.Name + " 未绑定时不改场景、不打开伪标题、不擅自解除暂停");
+            }
             menu.Resume();
             presenter.Clear();
         }
+
+        private static void CheckDeathNarration(ScreenTextPresenter presenter, EmergenceNarrationFrame frame,
+            PlayerController player, SenseController senses)
+        {
+            var label = (TMP_Text)new SerializedObject(presenter).FindProperty("_label").objectReferenceValue;
+            var border = (CanvasGroup)new SerializedObject(frame).FindProperty("_frame").objectReferenceValue;
+            var rect = label.rectTransform;
+            Vector2 anchorMin = rect.anchorMin, anchorMax = rect.anchorMax, pivot = rect.pivot;
+            Vector2 position = rect.anchoredPosition, size = rect.sizeDelta;
+            Color color = label.color;
+            TextAlignmentOptions alignment = label.alignment;
+            Action checkNormalStyle = () => Check(rect.anchorMin == anchorMin && rect.anchorMax == anchorMax &&
+                rect.pivot == pivot && rect.anchoredPosition == position && rect.sizeDelta == size &&
+                label.alignment == alignment && SameRgb(label.color, color), "恢复普通旁白原布局与颜色");
+
+            float previousScale = Time.timeScale;
+            bool previousAudioPause = AudioListener.pause;
+            SenseKind previousSenses = senses.Enabled;
+            // 临时测试文案不保存到场景，不触发伤害、死亡或重生，只验证原 priority 100 的呈现。
+            Check(presenter.Show("这里并非终点。", 100), "死亡提示沿用原优先级入口");
+            label.alpha = 0.42f;
+            frame.SendMessage("LateUpdate");
+            Check(presenter.CurrentPriority == 100 && border.alpha == 0f &&
+                SameRgb(label.color, new Color(0.86f, 0.82f, 0.61f)) && Mathf.Approximately(label.alpha, 0.42f),
+                "死亡提示无花框、淡金且保留播放器的淡出透明度");
+            Check(rect.anchorMin == Vector2.one * 0.5f && rect.anchorMax == Vector2.one * 0.5f &&
+                rect.pivot == Vector2.one * 0.5f && rect.anchoredPosition == Vector2.zero &&
+                rect.sizeDelta == new Vector2(1300f, 240f) && label.alignment == TextAlignmentOptions.Midline,
+                "死亡提示使用 1300×240 的正中居中版式");
+            Check(Time.timeScale == previousScale && AudioListener.pause == previousAudioPause &&
+                player.CanToggleSenses && !label.raycastTarget && !border.blocksRaycasts && !border.interactable,
+                "死亡提示样式不暂停、不遮挡点击、不接管玩家输入");
+            Check(player.TryToggleSense(SenseKind.Vision) && player.TryToggleSense(SenseKind.Vision) &&
+                senses.Enabled == previousSenses, "死亡提示期间原感官输入仍可用且测试后恢复状态");
+            label.alpha = 1f;
+            label.maxVisibleCharacters = int.MaxValue;
+            Capture("05_DeathHint", presenter);
+
+            label.alpha = 0.37f;
+            frame.enabled = false;
+            checkNormalStyle();
+            Check(border.alpha == 0f && Mathf.Approximately(label.alpha, 0.37f) && presenter.CurrentPriority == 100,
+                "样式组件停用会恢复布局且不改变字幕播放或透明度");
+            frame.enabled = true;
+            frame.SendMessage("LateUpdate");
+            Check(border.alpha == 0f && SameRgb(label.color, new Color(0.86f, 0.82f, 0.61f)),
+                "样式组件重新启用后按现有死亡提示恢复无框样式");
+            presenter.Clear();
+            Check(presenter.Show("没有声音，没有方向，仿佛宇宙初开之前的混沌。"), "死亡提示结束后普通旁白可播放");
+            frame.SendMessage("LateUpdate");
+            checkNormalStyle();
+            Check(presenter.CurrentPriority == 0 && Mathf.Approximately(border.alpha, label.alpha) && border.alpha > 0f,
+                "后续普通旁白恢复花框并继续跟随字幕透明度");
+            label.maxVisibleCharacters = int.MaxValue;
+            Capture("06_NarrationRestored", presenter);
+        }
+
+        private static bool SameRgb(Color first, Color second) =>
+            Mathf.Approximately(first.r, second.r) && Mathf.Approximately(first.g, second.g) && Mathf.Approximately(first.b, second.b);
 
         private static void CheckMenuThemes(EmergenceHudView hud)
         {

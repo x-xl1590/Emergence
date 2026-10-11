@@ -20,6 +20,7 @@ namespace Perception.UI
         private int _characterCount;
         private int _priority;
         public bool IsShowing { get; private set; }
+        public int CurrentPriority => _priority;
 
         private void Awake()
         {

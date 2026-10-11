@@ -9,9 +9,9 @@
 | 场景接线及脚本编译 | 通过；唯一主场景 `PerceptionWatcher` 已接好，构建列表指向此场景 |
 | 原 `SenseHudChecks.RunBatch` | 通过；未解锁隐藏、原生 Sprite Swap 悬停/按下、点击开关、玩家入口同步、暂停与控制权门禁 |
 | 原 `ScreenTextChecks.RunBatch` | 通过；逐字显示、停留淡出、开场触发、顺序排队、句间间隔、死亡抢占、重生与区域字幕 |
-| `EmergenceUIChecks.RunBatch` | 通过；四感单一事件系统、圆形热区、至少 12 像素圆盘间隙、收展保留状态、暂停所有权、恢复时间/音频、NPC 听觉门禁、完整长台词滚动、旁白不拦输入、返回标题覆盖层 |
+| `EmergenceUIChecks.RunBatch` | 通过；四感单一事件系统、圆形热区、至少 12 像素圆盘间隙、收展保留状态、暂停所有权、恢复时间/音频、NPC 听觉门禁、完整长台词滚动、旁白不拦输入、死亡淡金正中无框、三项未绑定流程请求无副作用 |
 | 场景保全核对 | 原世界对象、玩家/地图尺度、开场配置、用户对白与字幕 Cue 保持原样；移除的旧组件仅为感官横排布局组件 |
-| 旧玩法实现核对 | SenseController、SenseToggleButton、ScreenTextPresenter、LevelFlow 等核心文件保持原样；只给玩家/交互/生命表现增加受控 UI 入口或只读呈现接口 |
+| 旧玩法实现核对 | SenseController、SenseToggleButton、LevelFlow、死亡与重生实现保持原样；ScreenTextPresenter 仅增加只读 CurrentPriority，不改播放代码；玩家/交互/生命表现仅增加受控 UI 入口或只读呈现接口 |
 
 修复了开场交接首帧父 CanvasGroup 尚未恢复交互的问题：HUD 同步订阅感官事件，并在流程交接之后刷新。原感官回归测试未为此修改。
 
@@ -36,7 +36,13 @@
 
 - 本次是现有键鼠版接入；未做 Android/iOS 构建、实机触控或安全区验收，未新增移动摇杆输入。
 - 流光 Shader 已导入并用于渲染，支持色彩/速度/强度调整；动画节奏可在 Play Mode 中按实际场景继续微调。
-- Retry 的场景构建列表、事件接线及标题状态已检查；没有将本次编辑器测试描述为整局通关或发行构建测试。
+- 重试/返回标题/开始仅保留外观和未绑定 UnityEvent 请求；验证点击不重载当前场景、不打开伪标题、不擅自解除暂停。不将本次编辑器测试描述为整局通关或发行构建测试。
 - 接手时打开 `Assets/Scenes/PerceptionWatcher.unity` 后运行即可。按原进度解锁四感；未解锁按钮隐藏是原游戏规则。核对右侧按钮、Esc 暂停、NPC 对话、旁白和现有密码面板之间的衔接。
 
 接入说明见 [EmergenceUI.md](EmergenceUI.md)。设计 PSD 独立交付，不作为大型源图导入 Unity。
+
+## 死亡提示与拼接范围纠正
+
+2026-10-11：重新运行 EmergenceUIChecks 与 ScreenTextChecks，均通过。priority 100 的死亡提示无框、淡金 RGB(0.86,0.82,0.61)、锚点(0.5,0.5)正中，保留播放 alpha；样式关闭/重新启用及后续普通旁白均能恢复。字体与剧情内容不替换。以真实 Health 伤害触发 DeathTextRelay，确认玩家复位后已恢复行动，而死亡文字仍在播放；原死亡复位的短暂冻结没有改动。新的 05_DeathHint 与 06_NarrationRestored 预览经视觉核对。
+
+死亡预览功能字符为7/20，死亡文案作为剧情另计且未截断；沿用原4类界面的最高11/20记录，其余组合边界仍按前述限制。旧UI、ZIP备份、PSD与提交边界见 UIIntegrationScope.md。

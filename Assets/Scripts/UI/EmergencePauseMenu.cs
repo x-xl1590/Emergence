@@ -1,6 +1,6 @@
 using Perception.Player;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityEngine.Events;
 
 namespace Perception.UI
 {
@@ -13,6 +13,12 @@ namespace Perception.UI
         [SerializeField] private PasswordPanel _password;
         [SerializeField] private GameObject _pausePanel;
         [SerializeField] private GameObject _titlePanel;
+        [Tooltip("仅预留 UI 请求；由已有流程接线。本组件不重载关卡。")]
+        [SerializeField] private UnityEvent _retryRequested = new UnityEvent();
+        [Tooltip("仅预留 UI 请求；本组件不创建或切换游戏标题流程。")]
+        [SerializeField] private UnityEvent _returnToTitleRequested = new UnityEvent();
+        [Tooltip("仅预留 UI 请求；不在拼 UI 阶段重置世界和进度。")]
+        [SerializeField] private UnityEvent _startGameRequested = new UnityEvent();
         private bool _ownsPause;
         private bool _escapeWasReserved;
         private float _previousScale;
@@ -66,19 +72,20 @@ namespace Perception.UI
         public void Retry()
         {
             if (!_ownsPause) return;
-            string sceneName = gameObject.scene.name;
-            Resume();
-            SceneManager.LoadScene(sceneName);
+            _retryRequested?.Invoke();
         }
 
         public void ReturnToTitle()
         {
             if (!_ownsPause) return;
-            if (_pausePanel != null) _pausePanel.SetActive(false);
-            if (_titlePanel != null) _titlePanel.SetActive(true);
+            _returnToTitleRequested?.Invoke();
         }
 
-        public void StartGame() => Retry();
+        public void StartGame()
+        {
+            if (!_ownsPause) return;
+            _startGameRequested?.Invoke();
+        }
 
         private void RestorePause()
         {
