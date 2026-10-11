@@ -1,0 +1,573 @@
+{
+  "version": 19,
+  "description": "Confirmed v18 visual components for the existing four-sense Unity project. Text is added with the project TMP font, except the original short-label circle interaction control and title artwork.",
+  "borderOrder": "left,bottom,right,top",
+  "assets": [
+    {
+      "name": "sense_vision_off.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_vision",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_vision_on.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_vision",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_vision_focused.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_vision",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_vision_pressed.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_vision",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_hearing_off.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_hearing",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_hearing_on.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_hearing",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_hearing_focused.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_hearing",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_hearing_pressed.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_hearing",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_touch_off.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_touch",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_touch_on.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_touch",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_touch_focused.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_touch",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_touch_pressed.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_touch",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_smell_off.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_smell",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_smell_on.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_smell",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_smell_focused.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_smell",
+      "containsLabel": false
+    },
+    {
+      "name": "sense_smell_pressed.png",
+      "width": 288,
+      "height": 288,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Sense_smell",
+      "containsLabel": false
+    },
+    {
+      "name": "PauseIcon.png",
+      "width": 192,
+      "height": 192,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Button_Pause",
+      "containsLabel": false
+    },
+    {
+      "name": "InteractIcon.png",
+      "width": 384,
+      "height": 384,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Button_Interact",
+      "containsLabel": true
+    },
+    {
+      "name": "Handle_Expanded.png",
+      "width": 192,
+      "height": 192,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Handle_right",
+      "containsLabel": false
+    },
+    {
+      "name": "Handle_Collapsed.png",
+      "width": 192,
+      "height": 192,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "v18 SVG Handle_right",
+      "containsLabel": false
+    },
+    {
+      "name": "CircleBase.png",
+      "width": 256,
+      "height": 256,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "DesktopGame",
+      "sourceLayers": [
+        "Button_Interact_圆盘底"
+      ]
+    },
+    {
+      "name": "CircleRing.png",
+      "width": 256,
+      "height": 256,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "DesktopGame",
+      "sourceLayers": [
+        "Button_Interact_原手绘圆环"
+      ]
+    },
+    {
+      "name": "GameFrame.png",
+      "width": 1901,
+      "height": 1050,
+      "border": [
+        140,
+        120,
+        140,
+        140
+      ],
+      "source": "DesktopGame",
+      "sourceLayers": [
+        "GameFrame_00_Contour",
+        "GameFrame_01_Contour",
+        "GameFrame_02_Contour",
+        "GameFrame_03_Contour",
+        "GameFrame_04_Contour"
+      ]
+    },
+    {
+      "name": "Panel_Pause.png",
+      "width": 796,
+      "height": 678,
+      "border": [
+        120,
+        115,
+        120,
+        185
+      ],
+      "source": "DesktopPause",
+      "sourceLayers": [
+        "Panel_Pause_Fill",
+        "PauseFrame_00_Contour",
+        "PauseFrame_01_Contour",
+        "PauseFrame_02_Contour",
+        "PauseFrame_03_Contour",
+        "PauseFrame_04_Contour",
+        "PauseFrame_05_Contour"
+      ]
+    },
+    {
+      "name": "Panel_Dialogue.png",
+      "width": 1536,
+      "height": 398,
+      "border": [
+        175,
+        155,
+        175,
+        250
+      ],
+      "source": "DesktopDialogue",
+      "sourceLayers": [
+        "叙事_面板底",
+        "PauseFrame_00_Contour",
+        "PauseFrame_01_Contour",
+        "PauseFrame_02_Contour",
+        "PauseFrame_03_Contour",
+        "PauseFrame_04_Contour",
+        "PauseFrame_05_Contour"
+      ]
+    },
+    {
+      "name": "Panel_Narration.png",
+      "width": 1536,
+      "height": 502,
+      "border": [
+        175,
+        155,
+        175,
+        250
+      ],
+      "source": "DesktopNarration",
+      "sourceLayers": [
+        "叙事_面板底",
+        "PauseFrame_00_Contour",
+        "PauseFrame_01_Contour",
+        "PauseFrame_02_Contour",
+        "PauseFrame_03_Contour",
+        "PauseFrame_04_Contour",
+        "PauseFrame_05_Contour"
+      ]
+    },
+    {
+      "name": "Panel_Pause_Ornament.png",
+      "width": 796,
+      "height": 678,
+      "border": [
+        120,
+        115,
+        120,
+        185
+      ],
+      "source": "DesktopPause",
+      "sourceLayers": [
+        "PauseFrame_00_Contour",
+        "PauseFrame_01_Contour",
+        "PauseFrame_02_Contour",
+        "PauseFrame_03_Contour",
+        "PauseFrame_04_Contour",
+        "PauseFrame_05_Contour"
+      ]
+    },
+    {
+      "name": "Panel_Dialogue_Ornament.png",
+      "width": 1536,
+      "height": 398,
+      "border": [
+        175,
+        155,
+        175,
+        250
+      ],
+      "source": "DesktopDialogue",
+      "sourceLayers": [
+        "PauseFrame_00_Contour",
+        "PauseFrame_01_Contour",
+        "PauseFrame_02_Contour",
+        "PauseFrame_03_Contour",
+        "PauseFrame_04_Contour",
+        "PauseFrame_05_Contour"
+      ]
+    },
+    {
+      "name": "Panel_Narration_Ornament.png",
+      "width": 1536,
+      "height": 502,
+      "border": [
+        175,
+        155,
+        175,
+        250
+      ],
+      "source": "DesktopNarration",
+      "sourceLayers": [
+        "PauseFrame_00_Contour",
+        "PauseFrame_01_Contour",
+        "PauseFrame_02_Contour",
+        "PauseFrame_03_Contour",
+        "PauseFrame_04_Contour",
+        "PauseFrame_05_Contour"
+      ]
+    },
+    {
+      "name": "Button_Normal.png",
+      "width": 576,
+      "height": 96,
+      "border": [
+        18,
+        18,
+        18,
+        18
+      ],
+      "source": "DesktopPause",
+      "sourceLayers": [
+        "Button_Retry_Fill",
+        "Button_Retry_Contour"
+      ]
+    },
+    {
+      "name": "Button_Highlighted.png",
+      "width": 576,
+      "height": 96,
+      "border": [
+        18,
+        18,
+        18,
+        18
+      ],
+      "source": "DesktopPause",
+      "sourceLayers": [
+        "Button_Resume_Fill",
+        "Button_Resume_Contour"
+      ]
+    },
+    {
+      "name": "Button_Pressed.png",
+      "width": 576,
+      "height": 96,
+      "border": [
+        18,
+        18,
+        18,
+        18
+      ],
+      "source": "Button_Normal geometry, 82% pressed luminance"
+    },
+    {
+      "name": "Title_Game.png",
+      "width": 177,
+      "height": 86,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "DesktopTitle",
+      "sourceLayers": [
+        "Title_Game"
+      ]
+    },
+    {
+      "name": "Title_Paused.png",
+      "width": 116,
+      "height": 61,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "DesktopPause",
+      "sourceLayers": [
+        "Title_Paused"
+      ]
+    },
+    {
+      "name": "Label_Resume.png",
+      "width": 76,
+      "height": 40,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "DesktopPause",
+      "sourceLayers": [
+        "Button_Resume_Label"
+      ]
+    },
+    {
+      "name": "Label_Retry.png",
+      "width": 78,
+      "height": 40,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "DesktopPause",
+      "sourceLayers": [
+        "Button_Retry_Label"
+      ]
+    },
+    {
+      "name": "Label_ReturnTitle.png",
+      "width": 171,
+      "height": 40,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "DesktopPause",
+      "sourceLayers": [
+        "Button_ReturnTitle_Label"
+      ]
+    },
+    {
+      "name": "Label_Start.png",
+      "width": 160,
+      "height": 39,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "DesktopTitle",
+      "sourceLayers": [
+        "Button_Start_Label"
+      ]
+    }
+  ]
+}

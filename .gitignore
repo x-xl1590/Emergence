@@ -33,3 +33,15 @@ mono_crash.*
 /Assets/AddressableAssetsData/*/*.bin*
 /Assets/StreamingAssets/aa.meta
 /Assets/StreamingAssets/aa/
+
+# 本地 Unity 视觉验证输出
+/PoolcorePreviewEvidence/
+/.PoolWaterSplashRequest.json
+
+/.PoolcoreDepthRequest.json
+
+/.PoolcorePaletteRequest.json
+
+/.PoolcoreArtPreviewRequest.json
+
+/.PoolcoreMapEditorRequest.json

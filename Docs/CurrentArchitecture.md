@@ -4,6 +4,28 @@
 
 ## 1. 当前分工
 
+### 蟹爪兰 UI 正式接入（2026-10-11）
+
+在原 Sense HUD 上接入右侧四感圆形扇区、生命条、暂停与标题覆盖层、NPC 对话框；原 ScreenTextPresenter 添加独立花边，不改字幕队列或剧情文本。四感、听觉交谈、开场和重生限制继续由原组件决定。当前输入仍为键鼠；没有新增精神能力或移动端移动控制。
+
+~~~mermaid
+classDiagram
+EmergenceHudView --> SenseController : 读取四感状态
+EmergenceHudView --> Health : 生命表现
+EmergenceHudView --> InteractionController : 对话时收起
+EmergenceDialogueView --> InteractionController : 完整台词与提示
+Button --> PlayerController : TryInteract与TryToggleSense
+EmergenceNarrationFrame --> ScreenTextPresenter : 跟随可见度
+EmergenceNarrationFrame --> TMP_Text : 跟随淡出
+EmergencePauseMenu --> PasswordPanel : 暂停互斥
+EmergencePauseMenu --> InteractionController : Esc优先级
+EmergenceFlowClock --> Shader : 非缩放流光时钟
+Button --> EmergenceButtonMotion : 视觉回弹
+Image --> EmergenceCircleRaycast : 圆形过滤
+~~~
+
+新增组件均在 UI，按表现、暂停所有权、点击过滤与共用效果分离；PlayerController 只增加受现有可用性门控的交互入口，InteractionController 只开放只读文案与新视图绑定选项，旧 IMGUI 有兼容回退。实际挂载、Inspector 参数及生命周期见 [EmergenceUI.md](EmergenceUI.md)。以下 2026-10-10 的横排坐标保留作为历史配置，新布局以正式场景和新说明为准。
+
 ### 右下角感官 UGUI（2026-10-10）
 
 背景调整：Button 根对象 Image 显示开场同底色圆盘，子对象 Icon/Image 显示感官图案；Button.targetGraphic 指向 Icon，继续使用原生 Sprite Swap。圆盘随按钮隐藏，未新增运行时组件，尺寸对齐状态图外圈。
@@ -43,6 +65,25 @@ DeathTextRelay --> ScreenTextPresenter : 抢占普通提示
 ```
 
 Presenter 仅管理表现；Cue 保存可复用的文案入口；World/RespawnHint 是点位数据，World/ScreenTextTrigger 是区域规则；UI/DeathTextRelay 在 OnEnable/OnDisable 配对订阅死亡；Opening/OpeningTextCues 在 LevelFlow 之后的 LateUpdate 观察阶段，每条本局最多一次，跳过开场不触发。ScreenTextPresenter 内部按触发顺序排队普通提示，上一句淡出后等待 Message Gap Seconds（默认 0.8 秒）才开始下一句；不新增运行时类或依赖。死亡打断并清空队列，死亡提示期间拒绝普通提示，禁用组件同样清空。新增编辑器工具 ScreenTextSetup 和隔离检查 ScreenTextChecks 均位于 Tests/Editor。
+### 池塘踩水表现（2026-10-10）
+
+已在主场景 Player 接入 `Scripts/Player/PlayerWaterSplash`，独立承担水花表现，避免把瓦片检测和图形资源生命周期混入输入、移动或感官状态。它读取原 Rigidbody2D 的实际位移，按脚步距离在第一关水面 Tilemap 范围内播放池塘原瓦片裁片的扩散和短促飞溅；停止、干地及顶墙不持续发射。引用现有 ActorMotor2D / PlayerController 判断宿主与运动组件，读取 LevelFlow 上 PlayerRespawn.PositionRevision，在传送、循环及重生后断开采样。最多 16 次脚步复用一个动态 Mesh，泡沫材质来自 `Art/PoolcoreLevel01/WaterFoam.mat`，UV 直接采样 `Art/PoolcoreLevel01/WaterSplashes/WaterTileSplash.png` 的 6 个 Sprite 裁片。裁片保留原图 RGB，只去掉平色水底；原瓦片和原导入设置不变。
+
+实际接线为 `World/Room Grid/Poolcore Level 01/02 Shallow Water - Visual Only` 和原 WorldVisualGroup。水面子节点的运行时 MeshRenderer 在 OnEnable 注册、OnDisable 清空注销、OnDestroy 释放资源，闭眼通过 forceRenderingOff 隐藏，表现继续衰减；不改变世界物理、声音或伤害。编辑器 `PoolWaterSplashSetup` 只负责接线、备份和真实 Play Mode 验证/临时试玩。详见 [WaterSplashes.md](WaterSplashes.md)。
+
+```mermaid
+classDiagram
+PlayerWaterSplash --> Rigidbody2D : 读取实际位移
+PlayerWaterSplash --> ActorMotor2D : 读取运动组件状态
+PlayerWaterSplash --> PlayerController : 关联玩家宿主
+PlayerWaterSplash --> PlayerRespawn : 读取 PositionRevision
+PlayerWaterSplash --> Tilemap : 只识别第一关水面瓦片
+PlayerWaterSplash --> WorldVisualGroup : 注册与注销 Renderer
+PlayerWaterSplash --> Sprite : 原池塘瓦片6块裁片
+PlayerWaterSplash --> MeshRenderer : 图集UV裁片动画
+PoolWaterSplashSetup ..> PlayerWaterSplash : 编辑期接线与验收
+```
+
 
 ### 主场景演出接入（2026-10-09）
 
@@ -692,3 +733,121 @@ ChargeProgressPresenter --> DualPlateCharge : 只读激活与进度
 ```
 
 新增 World/DualPlateCharge 聚合两个现有压力板，负责触觉/区域条件、进度与完成状态；UI/ChargeProgressPresenter 只负责激活时的进度显示，以免规则与 UI 混合。FixedUpdate 在压力板之后、门之前执行，沿用缩放时间。PressurePlate 的门引用明确为可选，并在禁用时通知失活。场景挂载、Inspector 接线与规则见 [DualPlateCharge.md](DualPlateCharge.md)。
+
+### 第一关池核瓦片试拼（2026-10-10）
+
+直接迭代唯一主场景 PerceptionWatcher.unity。新增美术节点 World/Room Grid/Poolcore Level 01，含 Ceramic Floor、Shallow Water、Wall Shadow、Wall Face、Ceramic Wall Top 和少量装饰。沿用当前 0.25 Grid，源图切分后逐格铺排，未改主角/交互物尺度、原 Walls 几何或 CompositeCollider2D。
+
+新增编辑器类 Perception.Editor.PoolcoreLevel01Builder 位于 Assets/Editor，负责导入、切分、生成无碰撞 Tile 资产、依据当前第一关 Walls 构造地面与墙面，并将新增 Renderer 追加到现有 WorldVisualGroup。此职责只在编辑期执行，不新增运行时组件。原 Walls 的 TilemapRenderer 和 World/3 旧阳光概念 SpriteRenderer 停用，物理组件保持启用。现有 WorldVisualGroup/VisionPresenter 继续按同一视觉状态控制美术显隐。
+
+PoolcoreLevel01Validation 同属 Editor，只用于实际 Play Mode 开闭视觉、截图和原启动配置恢复核验；临时跳开场与镜头构图不保存进主场景。详细路径、使用和回退见 [PoolcoreLevel01.md](PoolcoreLevel01.md)。
+
+```mermaid
+classDiagram
+PoolcoreLevel01Builder ..> Tilemap : 编辑期生成视觉层
+PoolcoreLevel01Builder ..> WorldVisualGroup : 追加渲染引用
+VisionPresenter --> WorldVisualGroup : 原视觉开关
+WorldVisualGroup --> TilemapRenderer : forceRenderingOff
+PoolcoreLevel01Validation ..> SenseController : Play Mode 验收
+```
+
+
+### 第一关池核伪立体修订（2026-10-10）
+
+PoolcoreLevel01Builder 继续位于 Assets/Editor，重拼改为复用原艺术根对象与水 Tilemap，以保留 PlayerWaterSplash 引用；只重铺视觉瓦片与色阶，原墙体和碰撞严格校验。新增方向高光、池沿亮暗边及灰色墙立面。
+
+PoolcoreRailBuilder 只在编辑期生成左下细管扶手的持久 Mesh 资产与装饰对象，并接入 WorldVisualGroup；PoolcoreDepthPreview 只负责重拼、真实 Play Mode 三处取景、视觉开关与接线校验、正式启动状态恢复。两者位于 Assets/Editor，不增加运行时组件。第一关运行时仍由原 VisionPresenter/WorldVisualGroup 控制全部美术渲染，水花继续读取同一水 Tilemap。详见 Docs/PoolcoreLevel01.md。
+
+
+### 池核编辑画板（2026-10-10）
+
+新增 Assets/Editor/PoolcorePaletteSetup，专门维护可编辑的池核 Tile Palette 资源与场景绘制目标。依赖 UnityEditor.Tilemaps、现有池核 Tile 资产和主场景美术 Tilemap。它不新增运行时类，不重拼/保存用户地图；以完整2×2地砖及8×8水纹分组摆放，菜单负责预选完整笔刷与正确图层。图层职责和手工操作见 Docs/PoolcoreLevel01.md。
+
+
+### 第一关独立美术预览（2026-10-10）
+
+按用户明确要求，新增 `Assets/Scenes/PoolcoreArtPreview.unity` 作为独立美术编辑场景；正式玩法仍使用 `PerceptionWatcher.unity`。预览复制当前第一关 `Poolcore Level 01` 美术根对象及其 Grid，保留 0.25 网格和各层变换。依赖的 Tile、Texture、Material、Mesh 独立复制到 `Assets/Art/PoolcoreArtPreview`，避免预览换图影响正式关卡。
+
+新增编辑器类 `Perception.Editor.PoolcoreArtPreviewBuilder` 位于 `Assets/Editor`，独立负责预览复制、资产引用映射、专属画板和 SceneView 取景。它与主场景重拼工具分开，创建预览时保留已加载主场景及其未保存修改，不调用 `PoolcoreLevel01Builder.Build()`，不改写源场景。初版仅供 2D Scene 查看与换图；后续按用户要求加入独立预览玩家、碰撞与浮动物件，具体接线见本文后续章节。
+
+专属 `WallFace`、`WallShadow` Tile 使用完整单格 Sprite，分别接到预览的 `04 Wall Face`、`03 Wall Shadow`；两层初始颜色为白色。`Perception > 池核独立预览` 提供打开、墙面、阴影、下庭和全关入口，使用独立 Tile Palette 并显式指定预览绘制目标。正式场景原有视觉感知、碰撞和水花接线继续沿用现有实现。使用说明见 [PoolcoreArtPreview.md](PoolcoreArtPreview.md)。
+
+
+### 第一关独立地图编辑（2026-10-10）
+
+新增 Assets/Editor/PoolcoreMapEditor，复用 PoolcoreArtPreview 场景和 PoolcoreArtPreviewBuilder 的专属画板。该 EditorWindow 提供美术层选择、独立碰撞墙编辑、保存和显式应用回主场景；工具本身不承担运行时玩法。应用前备份，逐格复制 Tile/颜色/矩阵/Flags，更新现有美术渲染器；保留原水面 Tilemap、墙碰撞组件及玩法引用。使用方法和边界见 Docs/PoolcoreMapEditor.md。
+
+
+### 岸墙无缝色面（2026-10-10）
+
+PoolcoreArtPreviewBuilder 增加编辑期 update-surfaces 作业：沿用当前独立地图布局，将墙顶/墙面/阴影及池沿细边改用用户新发的两张纯色纹理，保留地砖和水面原数据、各格矩阵。墙顶编辑入口改用无缝单格，地砖专属画板单独命名；无新运行时组件，正式主场景由现有地图编辑工具显式应用。修改前备份，Unity相机截图验证。
+
+
+### 墙体二分与层级（2026-10-10）
+
+### 第一关墙体分面（编辑器工具）
+
+`PoolcoreWallStyle`（`Assets/Scripts/World/PoolcoreWallStyle.cs`）是仅数据的 `ScriptableObject`，资产为 `Assets/Art/PoolcoreArtPreview/WallStyle.asset`，保存浅顶/暗立面/投影颜色、两种立面厚度、投影偏移和透明度。没有场景挂载、运行时状态或逐帧回调。
+
+`PoolcoreWallDepthEditor`（`Assets/Editor/PoolcoreWallDepthEditor.cs`）读取这份资产，通过独立墙体材质和 `05 Ceramic Wall Top` 的现有占格生成 `04 Wall Face`、`03 Wall Shadow`，并在保存独立地图时重算。标准横墙浅顶 0.28、暗面 0.22；薄墙保留至少 0.12 浅顶。它只处理视觉，保留地图源图层、碰撞和玩法对象。
+
+独立地图美术根按装饰、墙体、池沿、地面与水、背景分组；Sorting Order 从后到前为背景 -1、地砖 0、水面 1、投影 2、池沿 3、浅顶 4、暗面 5、装饰 6。`PoolcoreMapEditor` 继续负责打开地图、画图和显式应用到主场景。
+
+```mermaid
+classDiagram
+    class PoolcoreWallStyle {
+        <<ScriptableObject>>
+        +TopColor
+        +FaceColor
+        +ShadowColor
+        +FaceDepth
+        +ThinFaceDepth
+        +ShadowOffset
+        +ShadowOpacity
+    }
+    class PoolcoreWallDepthEditor {
+        <<Editor only>>
+    }
+    class PoolcoreMapEditor {
+        <<Editor only>>
+    }
+    PoolcoreWallDepthEditor --> PoolcoreWallStyle : 读取样式
+    PoolcoreWallDepthEditor --> PoolcoreMapEditor : 配合独立地图编辑
+```
+
+使用步骤见 [第一关墙体二分与层级](PoolcoreWallDepth.md)。
+
+
+### 独立地图预览玩家
+
+`PoolcorePreviewWalker`（`Assets/Scripts/Player/PoolcorePreviewWalker.cs`）仅挂在独立 `PoolcoreArtPreview.unity` 的预览玩家上，连接已有 `PlayerInputReader`、`ActorMotor2D` 和 `PlayerCameraFollow`。它在 `Awake` 缓存组件和本次起点，在 `Start` 对齐相机并开始跟随，在 `Update` 将输入的移动意图交给移动组件，同时处理滚轮缩放和 R 回起点。物理移动仍由 `ActorMotor2D.FixedUpdate` 执行；禁用组件或失去窗口焦点时停止移动。
+
+接线：同一预览玩家对象添加 `Rigidbody2D`（Dynamic）、用于实体碰撞的 `Collider2D`、`PlayerInputReader`、`ActorMotor2D`、`PoolcorePreviewWalker`；`_camera` 指向 `Art Preview Camera`，`_cameraFollow` 指向该相机的 `PlayerCameraFollow`。预览墙体碰撞使用独立场景的碰撞 Tilemap。预览对象不复制到主场景，不添加 `PlayerController`、生命、感官或开场组件。
+
+该类需要独立存在，以便复用现有输入和移动规则，同时避免为了地图浏览初始化完整主角玩法。
+
+
+### 水上道具的物理与水花
+
+`Assets/Scripts/World/FloatingWaterProp.cs` 处理鸭子、救生圈的限速、水阻和水域边界。`Assets/Scripts/World/WaterPropSplash.cs` 只读取刚体位移与碰撞，生成世界空间泡沫，不修改物理状态。分别挂在独立地图原有的鸭子与救生圈上，配合 Dynamic Rigidbody2D、实心 CircleCollider2D。这样表现可被视觉系统隐藏，物理仍持续运行。
+
+`WaterPropSplash` 的 Awake 缓存刚体，OnEnable 创建或复用最多 64 个粒子的 ParticleSystem，并在有 WorldVisualGroup 时注册 Renderer。LateUpdate 按实际位移每 0.1 单位在物件尾侧和两侧生成 3–5 片水花，碰撞生成短促水花；粒子随时间扩散淡出，超出水 Tilemap 的裁片被剔除。OnDisable 清空并退订，OnDestroy 清理运行时对象与材质。水花复用正式玩家 WaterTileSplash 图集与材质，独立地图无需感官引用。
+
+`Assets/Editor/PoolcoreWaterPropSetup.cs` 负责编辑场景接线及备份；`PoolcoreMapEditor` 显式回写时复用正式物件，复制物理配置并将水域、刚体及 WorldVisualGroup 引用重新连接到正式场景，不复制预览玩家。
+
+```mermaid
+flowchart LR
+  Motor[预览玩家 ActorMotor2D] -->|碰撞推动| Body[道具 Rigidbody2D + CircleCollider2D]
+  Floating[FloatingWaterProp] -->|水阻与水域约束| Body
+  Water[水 Tilemap] --> Floating
+  Body -->|位移与碰撞| Splash[WaterPropSplash]
+  Water --> Splash
+  Assets[既有水纹裁片与材质] --> Splash
+  Splash --> Particles[运行时泡沫 Renderer]
+  Visuals[正式 WorldVisualGroup 可选] -->|仅控制可见性| Particles
+```
+
+`PoolcorePreviewPlayerValidation` 与 `PoolcoreWaterPropValidation` 属于编辑器验收工具，分别验证预览移动/复位和真实推动/水花/岸边限制，只操作工具自行启动的独立场景 Play，并退出回编辑模式。不作为正式玩法组件。
+
+
+浮物的 Awake 缓存本对象刚体和圆碰撞，FixedUpdate 限速并按水面瓦片约束下一步运动；岸边检查使用刚体位置加圆碰撞偏移后的世界中心，考虑物件世界缩放。圈与鸭的圆碰撞按图片 alpha 可见区域配置，不把透明画布算成实体。

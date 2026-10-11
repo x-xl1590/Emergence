@@ -7,12 +7,15 @@ namespace Perception.Player
     [RequireComponent(typeof(Health), typeof(PlayerController))]
     public sealed class PlayerHealthPresenter : MonoBehaviour
     {
+        [Tooltip("主场景已绑定 Canvas 生命视图；旧测试场景默认仍使用原型绘制。")]
+        [SerializeField] private bool _useCanvasView;
         private Health _health;
         private PlayerController _player;
         private GUIStyle _style;
         private void Awake() { _health = GetComponent<Health>(); _player = GetComponent<PlayerController>(); }
         private void OnGUI()
         {
+            if (_useCanvasView) return;
             if (!_player.isActiveAndEnabled) return;
             if (_style == null) _style = new GUIStyle(GUI.skin.box) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
             string protection = _health.IsInvulnerable ? " · 保护中" : "";

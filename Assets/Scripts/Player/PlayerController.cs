@@ -14,10 +14,20 @@ namespace Perception.Player
         [SerializeField] private InteractionController _interaction;
 
         /// <summary>键盘与 UI 共用操作条件，避免 UI 绕过开场、重生或暂停限制。</summary>
-        public bool CanToggleSenses => isActiveAndEnabled && Time.timeScale > 0f &&
-            _input != null && _input.isActiveAndEnabled && _senses != null && _senses.isActiveAndEnabled;
+        public bool CanUseInput => isActiveAndEnabled && Time.timeScale > 0f &&
+            _input != null && _input.isActiveAndEnabled;
+        public bool CanToggleSenses => CanUseInput && _senses != null && _senses.isActiveAndEnabled;
 
         public bool TryToggleSense(SenseKind kind) => CanToggleSenses && _senses.TryToggle(kind);
+
+        /// <summary>屏幕交互键共用玩家控制许可，NPC 与终端规则仍由原控制器决定。</summary>
+        public void TryInteract()
+        {
+            if (!CanUseInput || _interaction == null) return;
+            _interaction.HandleInput(true, false);
+            // EventSystem 的点击可能晚于本帧 Update；当帧停止，和键盘 E 的路径保持一致。
+            if (_interaction.IsTalking && _motor != null) _motor.Stop();
+        }
 
         private void Reset()
         {

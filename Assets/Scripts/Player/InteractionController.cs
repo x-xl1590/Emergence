@@ -15,6 +15,8 @@ namespace Perception.Player
         [SerializeField, Min(0.1f)] private float _talkRange = 1.2f;
         [Tooltip("声音能穿墙，但交谈需走到 NPC 同侧；这里只阻挡交互，不衰减声音。")]
         [SerializeField] private LayerMask _interactionBlockers;
+        [Tooltip("已接入 Canvas 对话视图时关闭旧原型绘制；未接线的旧场景仍保留原界面。")]
+        [SerializeField] private bool _useCanvasView;
         private readonly List<Collider2D> _nearby = new List<Collider2D>(16);
         private readonly RaycastHit2D[] _hits = new RaycastHit2D[1];
         private SingingNpc _candidate, _speaker;
@@ -24,6 +26,10 @@ namespace Perception.Player
         private GUIStyle _textStyle, _promptStyle;
         public bool IsTalking => _speaker != null;
         public SingingNpc CurrentSpeaker => _speaker;
+        public string CurrentLine => _speaker != null ? _speaker.GetLine(_lineIndex) : string.Empty;
+        public string PromptText => _terminal != null ? (_terminal.IsUnlocked ? "已解锁" : "E · 输入密码") :
+            _candidate != null ? "E · 交流" : string.Empty;
+        public bool HasInteractionTarget => IsTalking || _candidate != null || (_terminal != null && !_terminal.IsUnlocked);
 
         private void OnEnable()
         {
@@ -143,6 +149,7 @@ namespace Perception.Player
 
         private void OnGUI()
         {
+            if (_useCanvasView) return;
             if (Time.timeScale <= 0f || (!CanListen && _terminal == null)) return;
             if (_textStyle == null)
             {
