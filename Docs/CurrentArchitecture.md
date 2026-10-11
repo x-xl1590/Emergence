@@ -851,3 +851,62 @@ flowchart LR
 
 
 浮物的 Awake 缓存本对象刚体和圆碰撞，FixedUpdate 限速并按水面瓦片约束下一步运动；岸边检查使用刚体位置加圆碰撞偏移后的世界中心，考虑物件世界缩放。圈与鸭的圆碰撞按图片 alpha 可见区域配置，不把透明画布算成实体。
+
+### 阳光庭院独立地图
+
+地图为 `Assets/Scenes/SunlitCourtyardLevel01.unity`，资源集中在 `Assets/Art/SunlitCourtyard`。新版重铺保留已有地面/草地/树墙占格、玩家及规划点位，将地面替换为 `FloorSimple`，以独立材质降低表面纹理对比。八个敌人、视觉拾取、压力板与出口仍为视觉规划图标，不代表正式玩法已经接线。
+
+| 类或资源 | 职责与变更 | 依赖及接线 |
+| --- | --- | --- |
+| `Perception.Editor.SunlitCourtyardAssets` | Editor 资产生成工具。现代 Sprite Data Provider 导入十二张原图，生成 60 个 Tile；新增 `FloorSimple` 4×4 与六种 Stone 备选。保留旧 Sprite ID、Tile 身份和原画板布局，另维护 `Sunlit Courtyard Simplified` 画板。 | `SliceCount(key)` 决定画笔尺寸，`SimplifiedPalette` 提供新画板；旧 `Tile`、`Palette`、`Material` 接口保留。Hedge 四个 Tile 为 Grid Collider，其余 56 个为 None。 |
+| `Perception.Editor.SunlitCourtyardBuilder` | EditorWindow 提供打开地图、简化地砖/树墙/草地画笔、全关查看和保存功能。首次搭建读取布局数据；已有场景直接打开。保存时只从当前树墙重算派生树影，不重铺手工地面。 | 新地砖画笔使用 FloorSimple 4×4；其他画笔 2×2。树墙本层接 Static Rigidbody2D、TilemapCollider2D、CompositeCollider2D；树影偏移 `(0.04, -0.12, 0.01)`。 |
+| `Perception.Editor.SunlitCourtyardSimplify` | 本次视觉迁移的独立编辑器批处理入口。备份地图，替换已有占格上的表面素材，创建/配置四份简化材质，重算碰撞并保存、截图。校验布局/点位签名及其他场景文件 Hash。 | 读取 Assets、Builder、预览组件及 Tilemap；仅允许 batch mode，避免对打开的未保存地图执行迁移。它不承担日常保存重算，也不增加玩法。 |
+| `CourtyardQuiet.shader` | Shader 名为 `Perception/Sunlit Courtyard Quiet`。以原图明度细节调制统一表面色，保留纹理透明轮廓；提供 Surface Color、Texture Contrast 和 Texture Midpoint。 | URP 2D Universal2D pass。FloorQuiet 用于地砖，两草层共用 GrassQuiet，HedgeTopQuiet 用于树顶，HedgeShadeQuiet 用于硬边不透明侧影；原 PNG 不改写。 |
+| `Perception.Player.SunlitCourtyardPreviewPlayer` | 独立运行时预览组件：Update 采集 WASD/方向键、滚轮与 R；FixedUpdate 驱动物理移动，镜头跟随并可复位。 | 只挂独立 Scene 的预览玩家，连接该 Scene 正交相机、Dynamic Rigidbody2D 与 CircleCollider2D；不依赖感官、生命或开场组件，不添加 HUD。 |
+| `Perception.Editor.SunlitCourtyardValidation` | Editor 验收工具：检查独立预览移动、实体碰撞、镜头与复位，控制自身启动的 Play 过程。 | 针对新增 Scene 预览组件；物理预览与视觉重铺验收分别报告，不将其当作完整关卡玩法验收。 |
+
+Grid 仍为 0.25 世界单位。FloorSimple 的 160×160 切片、PPU 640 对应单格 0.25，完整 4×4 图案为 1 世界单位；其余素材的 320×320 切片、PPU 1280 对应完整 2×2 图案 0.5 世界单位。深浅草地保留各自图层与占格，共用低对比材质以淡化宽环。六种 Stone 只作为画板备选，不自动大面积铺入场景。
+
+职责拆分让原图、画板与材质可以独立导出，资产生成不覆盖已编辑的地图，批量迁移不混入日常保存，运行时预览不启动正式主角玩法。从后到前的显示关系仍为草地、地砖、树影、树墙、规划图标及预览玩家。
+
+素材 ZIP 包含 `Assets/Art/SunlitCourtyard` 及 `.meta`、CourtyardQuiet Shader 和配套材质，不包含 Scene、Editor 或运行时 C# 脚本。其他 URP 2D 工程需要按图层分别配置四种简化材质；自动树影重算与预览功能仍在原工程。操作说明见 `Docs/SunlitCourtyard.md`。
+
+
+### 正式第一关庭院美术与原玩法接线
+
+- 正式入口仍为 `Assets/Scenes/PerceptionWatcher.unity`；菜单 `Perception/庭院第一关/打开正式关卡` 由 `Perception.Editor.SunlitPlayableLevel01` 提供。旧 `SunlitCourtyardLevel01.unity` 保留为美术展示，不作为正式试玩入口。正式场景继续使用原玩家、开场、感官、敌人、拾取、压力板、门、出口和碰撞组件。
+- `SunlitCourtyardAssets` 负责 `Assets/Art/SunlitCourtyard` 的 13 张 PNG、76 个 Tile、2 个画板和地砖/草地使用的标准 Sprite-Unlit 材质。GrassCalm 复用原 GrassDark 像素，和 FloorSimple 均为 4×4 切片、PPU 640、完整图案 1 世界单位；其他资源维持 2×2、PPU 1280。原 PNG、Sprite/Tile 身份和画板布局保留，只有 Hedge 的 4 个 Tile 为 Grid ColliderType。
+- `SunlitPlayableLevel01` 负责编辑器美术接入、完整图案画笔和正式场景入口。它在原 `World/Room Grid` 下维护 `Sunlit Courtyard Level 01`，包含草地 `00 Garden Grass`（排序 -1）、地砖 `01 Garden Floor`（0）、暗下沿 `02 Thin Hedge Shade`（2）、树冠 `03 Hedge Top`（3）四个无碰撞 Tilemap。草地与地砖沿用原 Grid；树冠与阴影两个原实例放到子 Grid `02 Shrub Wall Tiles` 下，Renderer 引用保持。`EditorSceneManager.sceneSaving` 在正式场景保存时委托 `SunlitCourtyardHedgeStyle.Rebuild(scene)`，地砖和草地不随保存重铺。
+- `Perception.Editor.SunlitCourtyardHedgeStyle`（`Assets/Editor/SunlitCourtyardHedgeStyle.cs`）只负责从原 `World/Room Grid/Walls` 派生灌木视觉和材质。视觉 Grid 沿用 0.25 单位，`Rebuild` 为原 2647 个墙格各放一块树冠；按邻接选择四角、四边、中央和七种窄墙切片共 16 种 Tile，凹角保留实心中央。原墙体占格、碰撞、遮挡与玩法引用不变。阴影只铺下方没有墙的格子底边，相邻短条重叠 0.002、端点缩进 0.025；条高 0.12、墙格底下露出 0.04，Tilemap 本身 Y 偏移为 0。直接手画派生层会被下次保存重算，不再用 Tile 颜色通道编码邻接。
+- 正式树冠与阴影使用 `Shrubs/Materials/ShrubUnlit.mat`（普通 URP 2D Sprite-Unlit）及原 `Shrub_Full.png` 切片。树冠保留原图色；阴影使用原图中央 64×64 纯色切片 `Shrub_ShadeSolid` 和地图 Tile `Shrub_ShadeContinuous`，Tilemap 色为 `(0.45,0.55,0.35,1)`，上端藏在树冠下形成连续窄暗底边。五张新 PNG 像素保持不变；地砖与草地继续使用 CourtyardUnlit。旧 `CourtyardHedge.shader`、`HedgeCanopy.mat`、`HedgeUnderside.mat` 和 Quiet 资源保留，但正式树冠不再使用这些旧表现材质。
+- 新 Renderer 登记到原 `WorldVisualGroup`，沿用原视觉开关，不新增运行时视觉控制器或预览玩家。`SunlitPlayableValidation` 负责玩法签名比较及临时 Play 的真实拾取、视觉、压力板/门和出口验收，不承担运行时玩法；具体通过结果以验收报告为准。
+- `Perception.Editor.SunlitCourtyardExteriorPonds` 清理正式场景的小黄鸭、救生圈和鱼三个装饰 GameObject 及其附属组件，并移除对应 WorldVisualGroup Renderer 引用。原水 Tilemap 实例与 PlayerWaterSplash 引用保留；庭院内部没有水格，两处小水池只在树墙外草地造景，当前共 167 格。原墙体、地面布局和完整功能保持。
+- 素材 ZIP 包含原图、Tile、画板、材质及 meta，不包含 Scene、Editor 或 Runtime 代码。新灌木可用普通 Sprite-Unlit 材质直接显示，按原墙体自动选边角与保存重建依赖本工程 `SunlitCourtyardHedgeStyle.Rebuild`，单素材包不是完整关卡。使用方法见 `Docs/SunlitPlayableLevel01.md`。
+
+```mermaid
+flowchart LR
+    Assets[SunlitCourtyardAssets：素材与画板] --> Editor[SunlitPlayableLevel01：编辑与保存]
+    Walls[原 Walls：占格与碰撞] --> Style[SunlitCourtyardHedgeStyle.Rebuild]
+    Editor -->|保存时委托| Style
+    Shrubs[SunlitShrubAssets：16种树冠与1种底边Tile] --> Style
+    Style --> Hedge[原格树冠与向下暴露边的连续暗条]
+    Material[ShrubUnlit：原图切片] --> Hedge
+    Senses[原 SenseController] --> Visuals[原 WorldVisualGroup]
+    Visuals --> Art[四层庭院美术]
+    Hedge --> Art
+    Validation[SunlitPlayableValidation] -. 玩法验收 .-> Gameplay[原正式关卡玩法]
+```
+
+### 四角灌木素材与正式地图拼接
+
+`Perception.Editor.SunlitShrubAssets`（`Assets/Editor/SunlitShrubAssets.cs`）独立负责 `Assets/Art/SunlitCourtyard/Shrubs`：导入五张已按朝向命名的原始 PNG，从完整图生成四角、四边、中央及七种窄墙 Sprite，并保留完整图及连续阴影使用的中央纯色切片。独立左上源图偏移 8px，因此画板与地图统一引用完整图切片；原始像素不改动。PPU 为 2560，保留四个每格 0.25 单位的普通外角 Tile，`Tiles/Map` 中另有 16 个树冠 Tile 与 1 个连续阴影 Tile，均无碰撞。普通边角为 640×640、transform 1；中央为 256×256 纯亮绿色切片、transform 2.5；窄墙切片按宽高适配 0.25 单位一格。此类还负责普通 Sprite-Unlit 材质及预览 Scene 中的独立 `Shrub Corners` 画板；导入本身不修改现有地图，实际铺图由 `SunlitCourtyardHedgeStyle` 负责。菜单 `Perception/庭院第一关/打开四角灌木画板` 只选择画板，正式树墙继续编辑原 Walls 后保存自动重建。旧庭院素材仍由 `SunlitCourtyardAssets` 管理；新灌木目录合计 5 PNG、21 Tile、1 画板。用法见 `Docs/SunlitShrubs.md`。
+
+```mermaid
+flowchart LR
+    ShrubSource[5张灌木原图] --> ShrubImporter[SunlitShrubAssets：编辑器导入]
+    ShrubImporter --> ShrubSprites[完整图边角、中央、窄墙与纯色Sprite]
+    ShrubSprites --> ShrubTiles[4个外角Tile]
+    ShrubTiles --> ShrubPalette[Shrub Corners独立画板]
+    ShrubSprites --> MapTiles[16个树冠与1个连续底边Tile]
+    MapTiles --> Rebuild[SunlitCourtyardHedgeStyle：正式树墙重建]
+```

@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HedgeCanopy
+  m_Shader: {fileID: 4800000, guid: 4fcdd164d8034d646a38991aa59f4fe3, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _FoliageTex:
+        m_Texture: {fileID: 2800000, guid: e8f1387887e849c469539e391ea67bdf, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CellSize: 0.25
+    - _ClumpStrength: 0.13
+    - _CornerRadius: 0.08
+    - _DetailCenter: 0.085
+    - _DetailStrength: 0.2
+    - _FoliageScale: 1.4
+    - _ShadeDetailStrength: 0.035
+    - _ShadeMode: 0
+    m_Colors:
+    - _BaseColor: {r: 0.5137254, g: 0.68627447, b: 0.37647057, a: 1}
+    - _ClumpSize: {r: 2.1, g: 0.65, b: 0, a: 0}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Flip: {r: 1, g: 1, b: 1, a: 1}
+    - _GridOrigin: {r: -4.79, g: 19.47, b: 0, a: 0}
+    - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
+    - _ShadeColor: {r: 0.21960777, g: 0.38431367, b: 0.23137248, a: 1}
+  m_BuildTextureStacks: []
