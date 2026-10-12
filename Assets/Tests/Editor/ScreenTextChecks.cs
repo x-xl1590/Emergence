@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using System.IO;
 using Perception.Player;
 using Perception.UI;
 using Perception.World;
@@ -14,6 +15,7 @@ namespace Perception.EditorTests
     /// <summary>隔离工程批处理：验证打字机、死亡优先级、检查点切换、区域与开场跳过。</summary>
     public static class ScreenTextChecks
     {
+        private const string OpeningSample = "没有声音，没有方向，仿佛宇宙初开之前的混沌。";
         private static int _stage;
         private static double _started, _until;
         private static ScreenTextPresenter _presenter;
@@ -28,7 +30,7 @@ namespace Perception.EditorTests
             if (!Application.isBatchMode) throw new InvalidOperationException("仅供隔离工程。");
             EditorSceneManager.OpenScene("Assets/Scenes/PerceptionWatcher.unity");
             Set(Object.FindObjectOfType<LevelFlow>(), "_skipOpening", true);
-            foreach (var cue in Object.FindObjectsOfType<ScreenTextCue>(true)) Set(cue, "_text", "INTRO");
+            foreach (var cue in Object.FindObjectsOfType<ScreenTextCue>(true)) Set(cue, "_text", OpeningSample);
             _stage = 0;
             _started = EditorApplication.timeSinceStartup;
             EditorSettings.enterPlayModeOptionsEnabled = true;
@@ -143,11 +145,102 @@ namespace Perception.EditorTests
             Set(adapter, "_sawOpening", false);
             typeof(LevelFlow).GetProperty("CurrentPhase").SetValue(flow, LevelFlow.Phase.Opening);
             adapter.SendMessage("LateUpdate");
-            Check(_label.text == "INTRO", "正常开场按阶段触发");
+            Check(_label.text == OpeningSample, "正常开场通过原 OpeningTextCues 按阶段触发");
+            var frame = Object.FindObjectOfType<EmergenceNarrationFrame>(true);
+            float scaleBefore = Time.timeScale;
+            bool audioBefore = AudioListener.pause;
+            _label.alpha = 0.43f;
+            CheckOpeningPresentation(frame);
+            Check(Mathf.Approximately(_label.alpha, 0.43f) && Time.timeScale == scaleBefore &&
+                AudioListener.pause == audioBefore, "开场样式不重置透明度、不接管时间或音频");
+            _label.alpha = 1f;
+            _label.maxVisibleCharacters = int.MaxValue;
+            CaptureOpening("07_OpeningOriginal");
+
+            // 开场句可排队跨越流程交接，显示样式不能依赖当前游戏阶段。
+            Check(_presenter.Show("交接后的开场字幕。"), "开场播放期间后续字幕仍按原入口排队");
+            typeof(LevelFlow).GetProperty("CurrentPhase").SetValue(flow, LevelFlow.Phase.Playing);
+            Set(_presenter, "_elapsed", 100f);
+            _presenter.SendMessage("Update");
+            Set(_presenter, "_gapRemaining", 0f);
+            _presenter.SendMessage("Update");
+            Check(_label.text == "交接后的开场字幕。", "进入游玩后原排队字幕继续播放");
+            CheckOpeningPresentation(frame);
             _presenter.Clear();
+            typeof(LevelFlow).GetProperty("CurrentPhase").SetValue(flow, LevelFlow.Phase.Opening);
             adapter.SendMessage("LateUpdate");
             Check(!_presenter.IsShowing, "同一开场阶段只播放一次");
             typeof(LevelFlow).GetProperty("CurrentPhase").SetValue(flow, LevelFlow.Phase.Playing);
+        }
+
+        private static void CheckOpeningPresentation(EmergenceNarrationFrame frame)
+        {
+            Check(frame != null, "正式场景保留字幕样式组件接线");
+            frame.SendMessage("LateUpdate");
+            var rect = _label.rectTransform;
+            var border = (CanvasGroup)new SerializedObject(frame).FindProperty("_frame").objectReferenceValue;
+            Check(_presenter.CurrentPriority == 0 && rect.anchorMin == new Vector2(0.5f, 0.62f) &&
+                rect.anchorMax == new Vector2(0.5f, 0.62f) && rect.pivot == Vector2.one * 0.5f &&
+                rect.anchoredPosition == Vector2.zero && rect.sizeDelta == new Vector2(1300f, 240f) &&
+                _label.alignment == TextAlignmentOptions.Center && Mathf.Approximately(_label.fontSize, 30f),
+                "开场字幕沿用原居中偏上位置、尺寸及字号");
+            Color color = _label.color;
+            Check(Mathf.Approximately(color.r, 0.86f) && Mathf.Approximately(color.g, 0.82f) &&
+                Mathf.Approximately(color.b, 0.61f) && (border == null || Mathf.Approximately(border.alpha, 0f)),
+                "开场字幕为原淡金文字，无对话底框与花冠");
+            Check(!_label.raycastTarget && (border == null || (!border.blocksRaycasts && !border.interactable)),
+                "开场字幕呈现不遮挡操作");
+        }
+
+        private static void CaptureOpening(string name)
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                Debug.Log("SCREEN_TEXT_CAPTURE_SKIPPED: 无图形设备，未生成开场截图");
+                return;
+            }
+            Directory.CreateDirectory("ValidationPreview");
+            var canvas = _presenter.GetComponent<Canvas>();
+            RenderMode mode = canvas.renderMode;
+            Camera previousCamera = canvas.worldCamera;
+            float previousDistance = canvas.planeDistance;
+            var camera = new GameObject("Opening UI Validation Camera", typeof(Camera)).GetComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.055f, 0.075f, 0.080f);
+            camera.orthographic = true;
+            camera.transform.position = new Vector3(20000, 20000, -10);
+            int layers = 0;
+            foreach (var child in canvas.GetComponentsInChildren<Transform>(true)) layers |= 1 << child.gameObject.layer;
+            camera.cullingMask = layers;
+            var target = new RenderTexture(1920, 1080, 24);
+            var pixels = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            var previousTarget = RenderTexture.active;
+            try
+            {
+                camera.targetTexture = target;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = camera;
+                canvas.planeDistance = 1f;
+                Canvas.ForceUpdateCanvases();
+                camera.Render();
+                RenderTexture.active = target;
+                pixels.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+                pixels.Apply();
+                File.WriteAllBytes("ValidationPreview/" + name + ".png", pixels.EncodeToPNG());
+                Debug.Log("SCREEN_TEXT_CAPTURE: ValidationPreview/" + name + ".png（隔离阶段触发的开场字幕）");
+            }
+            finally
+            {
+                RenderTexture.active = previousTarget;
+                camera.targetTexture = null;
+                canvas.renderMode = mode;
+                canvas.worldCamera = previousCamera;
+                canvas.planeDistance = previousDistance;
+                target.Release();
+                Object.Destroy(target);
+                Object.Destroy(pixels);
+                Object.Destroy(camera.gameObject);
+            }
         }
 
         private static void CheckQueue()

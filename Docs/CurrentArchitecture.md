@@ -4,9 +4,160 @@
 
 ## 1. 当前分工
 
+### 第一关原开场演出就地恢复（2026-10-12）
+
+按用户最新要求，原挣脱、52 秒参考飞行、字幕与撞墙接管恢复在 `Assets/Scenes/Game/10_Level01_SunlitCourtyard.unity`，不迁移到 `00_Opening`。只追加原 `Opening Suspended Diamond`（含四符号和 Flight Guides）、`Opening Sequence` 及六个字幕节点，恢复 `LevelFlow`/`OpeningTextCues`；本关旧 `CourtyardLevelBootstrap` 禁用，避免 Start 抢先激活玩家。保留本关当前美术、地图与玩家物理，恢复前后比较几何/物理签名，不用旧整合场景覆盖第一关。
+
+`LevelFlow` 新私有序列化字段 `_skipOpeningWithSession` 默认 false，仅独立第一关设为 true；Awake 读取 `GameSessionState.HasSnapshot` 并记录本次 `_skipForThisRun`，之后不逐帧重判。无快照直接进入/清空会话测试播放原演出；有快照保留进度跳入直接交还控制，仍由 `SceneFlowController` 应用生命/感官；同场死亡由 `PlayerRespawn` 复位，不重播演出。原 `_skipOpening` 测试开关继续独立保留。原到墙引用重接现存 `World/Room Grid/Walls`，音频导演重接本关 `LevelFlow` 与 `OpeningSequenceController`。
+
+新增 Editor-only `Perception.Editor.FirstLevelOpeningRecovery` 负责 `inspect/restore/validate` 一次性请求、恢复前备份、仅克隆演出子树并重映射引用、几何/物理签名保护；无请求不改场景。`FirstLevelOpeningChecks` 负责运行时入口和交接边界检查，不承担正式游戏逻辑，不保存/关闭原编辑场景。2026-10-12 09:28 编译与本次边界检查通过：真实碰墙、死亡复活及两种会话重载均验证，第一关磁盘 Hash 和原编辑场景未保存标记保持不变；飞行是多点快进采样，未实时观看完整 52 秒。详见 `output/第一关原演出恢复_20261012/runtime_report.json` 和 OpeningIntegration 的验证范围。
+
+`00_Opening` 仍是流程/音频骨架，未补演出，也未因本次恢复改 UI 事件绑定。后续独立开场接入须先明确与第一关的交接，避免同一演出在两场重复播放。完整接线与验证边界见 [OpeningIntegration.md](OpeningIntegration.md)。下文原“迁移时删除开场、bootstrap 直接接管”的说明只记录首次迁移历史，不再代表第一关当前入口。
+
+### 后四关真实内容恢复与入口（2026-10-12）
+
+本节更新下文历史记录中“另六场仍待内容”的状态：第二至第五关已从原整合场景按原世界坐标裁出真实地图与对象；第一关维持其并发美术并按上节就地恢复原演出，独立 `00_Opening`/结局仍待完整内容接入。实际出口不是简单线性顺序，第三关可到第四/第五关、第四关返回第三关，详见 [SceneFlow.md](SceneFlow.md)。每场复制交接词见 [SceneAgentHandoffs.md](SceneAgentHandoffs.md)。
+
+新增运行时 `Perception.Flow.LevelSceneBootstrap` 位于 `Assets/Scripts/Flow/LevelSceneBootstrap.cs`，挂在后四关唯一 `Level Flow` 上。依赖本场 World、PlayerController、PlayerCameraFollow、SenseController 与内存会话标记。Awake（执行序 -9000，晚于 SceneFlowController 的 -10000）仅在无快照独立测试时补本关已走过流程的感官基准；Start 启用 World/玩家并调用原 BeginFollowing。感官快照仍由 SceneFlowController.Start 应用，基准不会覆盖跨关状态。独立组件用于替代已移除的整合 LevelFlow 开场/同图跨区职责，不复制感官、死亡或 AI 逻辑。
+
+后四关 Inspector 显式连接原 PlayerRespawn._respawnPoint、SceneFlowController 的 SenseController/Health、PlayerSceneJumpTester._flow，以及原出口上的 SceneExit 显式目标。VisionPresenter/PlayerRespawn 的墙反馈数组接本关 Walls (1)，其 Contact Gold 保留。后四关移除失去第一关水面引用的 PlayerWaterSplash；其他原表现、世界模拟、机关引用保留。原源与第一关未被恢复工具保存覆盖。
+
+编辑器 `Perception.Editor.SceneContentRecovery` 位于 `Assets/Editor/SceneContentRecovery.cs`，仅响应工程根目录一次性 `SceneContentRecovery.request.json` 请求：inspect 只读盘点，recover 备份后恢复四个已确认空目标，repair 备份后隔离嵌套实体/修复本场服务引用。EditorApplication.update 仅在非编译、非 Play 时消费请求；临时 Additive 打开，最后恢复编辑器原激活场景。目标非骨架/有未保存工作则拒绝恢复，不作为日常全场景重建工具。
+
+编辑器 `Perception.Editor.SceneRecoveryChecks` 位于 `Assets/Editor/SceneRecoveryChecks.cs`，由 validate 请求启动，在临时 Play 中调用真实 Player 跳关测试器、Health/PlayerRespawn、SceneExit 路径；SessionState 跨域重载保留测试进度，结束退出 Play，不保存运行时改动。两个编辑器类独立于运行时入口，防止恢复/验收操作进入正式游戏。
+
+已真实 Play 验证后四关清空会话跳入、原墙格/出生点/输入/反馈接线、实际物理移动、致死重生与感官保留/关闭，以及原出口的实际触发和会话移交。没有声称已完整解谜通关或完成独立构建；第五关旧源没有最终出口，上方独立区保留而不臆造连接。
+
+```mermaid
+flowchart LR
+    Recovery[SceneContentRecovery 编辑期备份恢复] --> Scenes[后四关独立场景]
+    Bootstrap[LevelSceneBootstrap] -->|Start 启用与跟随| Player[原 Player 与 Camera]
+    Session[GameSessionState 有无快照] --> Bootstrap
+    Flow[SceneFlowController] -->|恢复实际状态| Player
+    Tester[PlayerSceneJumpTester] --> Flow
+    Exit[SceneExit 原出口] --> Flow
+    Checks[SceneRecoveryChecks 临时 Play] -.验收.-> Tester
+    Checks -.验收.-> Exit
+    Checks -.死亡与重生.-> Player
+```
+
+### 人物感官遮挡与显示大小（2026-10-12）
+
+现有 `Scripts/Player/PlayerSenseOcclusion` 改挂 `Player` 根节点，正式五关与旧整合场景共六名玩家默认取消组件勾选，Character Sprite 下五个遮挡 SpriteRenderer 一并隐藏；原素材、图库、锚点与子层保留。用户可在 Player Inspector 重新勾选组件恢复原口罩/嗅觉、双耳罩/听觉、双手套/触觉表现；停用时退订 Changed 并隐藏五层，感官切换和人物动画不会重新显示。启用后仍只读取 SenseController 与身体实际 Sprite，以原 Animator 相位播放八帧，不改变感官、移动、碰撞、人物0.5整格高度或怪物 `ShadowMosaicBands`。`Editor/PlayerSenseOcclusionSetup` 的增量关闭入口备份当前内存场景后迁移接线，旧接入入口也在根节点接入并默认关闭；独立检查位于 `Tests/Editor/PlayerSenseOcclusionChecks`。本次隔离编译与真实 Play Mode 的关闭、重新启用、感官组合和动画采样检查已通过，实际保存记录见工作区 output/玩家马赛克组件关闭_20261012，详见 [PlayerSenseOcclusion.md](PlayerSenseOcclusion.md)。
+
+```mermaid
+classDiagram
+PlayerSenseOcclusion --> SenseController : 读取状态与Changed
+PlayerSenseOcclusion --> PlayerAppearance : 身体渲染器
+PlayerSenseOcclusion --> FourDirectionAnimator : 共用Animator相位
+PlayerSenseOcclusion --> PlayerSenseOcclusionLibrary : 素材与四向锚点
+PlayerSenseOcclusion --> SpriteRenderer : 五层显隐与对齐
+PlayerSenseOcclusionSetup ..> PlayerSenseOcclusion : 备份并接线
+PlayerSenseOcclusionChecks ..> PlayerSenseOcclusion : 隔离验证
+```
+
+### 音乐与音效独立接入（2026-10-12）
+
+本轮已装配的 `PerceptionWatcher` 整合场景新增根节点 `Audio Manager`，子节点 `Music`、`SFX` 分别持有 MusicManager 与 SfxManager，独立音量、静音、库和声部；不将音乐逻辑合入玩家、机关或 AI。音乐库 `Assets/Audio/Libraries/MusicLibrary.asset` 登记 18 条音乐；音效库 `SfxLibrary.asset` 登记 80 条导入音效及 4 条保留的既有素材引用。98 个导入文件与 102 个库条目是不同计数，不代表重复导入。
+
+正式独立场景迁移由既有 SceneFlow 负责。本轮只给上述整合场景装配音频，不创建新场景，也不改写 SceneFlow 的正式场景流转。
+
+```mermaid
+classDiagram
+AudioCue --> AudioClip : 资源与播放参数
+MusicLibrary --> AudioCue : 音乐编号
+SfxLibrary --> AudioCue : 音效编号
+MusicManager --> MusicLibrary : 查询音乐
+MusicManager --> AudioCuePlayback : 两声部与淡化
+SfxManager --> SfxLibrary : 查询音效
+SfxManager --> AudioCuePlayback : owner循环与有界短音
+GameplayAudioDirector --> MusicManager : 配乐请求
+GameplayAudioDirector --> SfxManager : 玩家与字幕反馈
+GameplayAudioDirector --> PlayerRespawn : 检查点与位移修订
+GameplayAudioDirector --> SenseController : 实际感官状态
+GameplayAudioDirector --> Health : 死亡与复活事件
+GameplayAudioDirector --> TouchDamageReceiver : 已成功的弹丸伤害
+GameplayAudioDirector --> ScreenTextPresenter : 文字实际显示事件
+GameplayAudioDirector --> InteractionController : 整句NPC文本与对话压低
+GameplayAudioDirector --> LevelFlow : 开场边界
+GameplayAudioDirector --> OpeningSequenceController : 实际柔光事件
+UiAudioFeedback --> Button : 普通按钮一次反馈
+UiAudioFeedback --> GameplayAudioDirector : UI与听觉许可
+UiAudioFeedback --> SfxManager : 短音
+WorldAudioRelay --> PushableBox : 真实刚体位移
+WorldAudioRelay --> DualPlateCharge : 只读蓄力与完成状态
+WorldAudioRelay --> EnemyBrain : 发现变化与真实步伐
+WorldAudioRelay --> Health : 断开死亡复位采样
+WorldAudioRelay --> SoundEmitter : 空间声音事件
+DarknessWatcherPresenter --> SfxLibrary : 原Clip优先的状态音后备
+SoundEmitter --> SfxLibrary : 原Clip优先的编号后备
+SoundEmitter --> SoundField : 位置与物理声场
+HearingSensor --> SoundField : 距离与有效事件
+HearingPresenter --> HearingSensor : 最强六声源
+HearingPresenter --> SfxManager : 只读取音效音量与静音
+HearingNoisePresenter --> SfxManager : 只读取音效音量与静音
+```
+
+正式七个独立场景也各自放置 `Audio Manager/Music/SFX`，共用两套库；五关按 SceneFlowController.SceneId 预配置本关曲目。尚未迁入玩家的场景骨架保留玩家、感官、生命和声场引用待挂载，不为音频创建玩法对象或自行播放音乐。独立开场使用 Opening Scene 标记维持静默，结局等待正式演出调用播放入口。安装器对已加载场景在当前内存上增量接线，对其余已知场景以 Additive 临时打开，备份后保存并恢复原加载/激活状态。
+
+新增运行时类位于 `Scripts/Audio`：AudioCue 与两个 Library 只保存配置；AudioCuePlayback 处理素材片段；两个 Manager 只管理播放；GameplayAudioDirector 将已发生的状态转为声音请求；UiAudioFeedback 负责普通按钮；WorldAudioRelay 独立适配真实实体状态。事件在 OnEnable/OnDisable 配对订阅，owner 清理声音但不改变玩法。详见 [AudioIntegration.md](AudioIntegration.md) 的 Inspector 接线、换挂及范围说明。
+
+场景配乐按现有 Level Flow 的 `respawn` 至 `respawn4` 及其实际重生子点选择，不以距离推测关卡、不新增碰撞区域。配乐默认作为玩家呈现独立于听觉，每个 Rooms 条目可单独开启 Gate With Hearing；世界实体始终走 SoundEmitter → SoundField → HearingSensor → HearingPresenter，未获得/关闭听觉只影响玩家接收。SoundEvent.PlaybackGain 独立于 Loudness/Strength，调整库或音效总音量不会改变真实声场与方向线索。现有区域陷阱、NPC 歌声及暗视觉激活声音保留原素材和规则。
+
+原压力板与门继续由 MechanismSoundRelay 各自发声；WorldAudioRelay 只增加箱子真实位移的首尾/循环、双板蓄力阶段和影兽发现/脚步。DualPlateCharge 只新增 IsCharging 只读状态。TouchDamageReceiver 只在确认成功伤害后发布受击反馈事件；ScreenTextPresenter 只在实际开始显示消息时通知音频。现有 NPC 整句文本各一次字音，不新增打字机或用字音冒充配音。感官按钮沿用真实状态事件，普通按钮才挂 UiAudioFeedback，避免一操作两条声音路径。
+
+开场先静默并清旧音，柔光反馈只来自实际演出事件。音乐短句默认每房间/版本本局一次，快速切感官不刷旋律。死亡跟随 Health.Died/Revived，原 0.65 秒复位不延长；默认只用死亡曲本身入场，文字出现单独一次，不叠独立碎裂及失败声。死亡不改变箱体、弹幕和既有世界复位边界。
+
+新增五首音乐用途仍保留推定标签，其中第三房间 Untitled 是临时曲目，不证明雨天玩法已实现；结局仅有公开播放入口，尚未私接终局。雨声、里世界、广播、天气及预演候选只有入库资源，没有为素材新增对应玩法。编译、运行和听感的实际验收结果集中记录于 AudioIntegration.md，不能由本类图推定已通过。
+
+### 第二关红方块怪物补接（2026-10-12）
+
+第二关 `Scenes/Game/20_Level02_Snowfield.unity` 的11个原敌人补接既有纯黑四方向动画和上下紫红马赛克：8个固定 Trap 保持原速度0，3个嵌套巡逻 Watcher 保留原路线与追逐。只改 Body 图片、颜色和匹配玩家的缩放；原根 Transform、碰撞、AI、玩家及4个雪人歌者保留。新增 `Editor/Level02ShadowAnimationSetup` 限定本关11个已确认路径，仅读取已有资源并复用 `ShadowMosaicBandsSetup.ConfigureForBody`，先备份当前内存场景再增量接线。没有新增运行时类；FourDirectionAnimator、Animator、ShadowMosaicBands 与原 VisionLink 各自职责沿用已有实现。接线、类图与验证边界见 [Level02ShadowAnimation.md](Level02ShadowAnimation.md)，实际结果见工作区 output/第二关黑影补接_20261012。
+
+### 黑影上下马赛克长条（2026-10-12）
+
+新增 `Perception.AI.ShadowMosaicBands` 挂在已接纯黑动画的 Body，只承担上下两道长条表现：复用最早紫红碎块 `马赛克遮挡8帧/独立粒子/mask_8f.png` 的八帧，按 Body 当前16张身体Sprite选择四方向×四步态上下锚点，读取原 Animator 的0.8秒循环相位，每0.1秒换帧，下条偏移四帧。Body 下两个 SpriteRenderer 子层跟随其显隐、材质、颜色和排序，复用已有节点；原 VisionLink 继续控制怪物可见性。Body 世界高度仍为0.5，不修改角色根变换、AI、物理或身体动画。范围沿用已接纯黑动画实例（当前旧整合九只、正式第一关八只及数字谜题正式迁移实例一只；以实际安装报告为准）；迁移实例目前位于 `Scenes/Game/50_Level05_StarNight.unity`，其他怪物与预制体不改。本轮编译、隔离 Play Mode 与四方向渲染预览已通过，正式安装和场景增量核验以工作区 output/怪物马赛克长条_20261012 的实际报告为准，详见 [ShadowMosaicBands.md](ShadowMosaicBands.md)。
+
+```mermaid
+classDiagram
+ShadowMosaicBands --> Animator : 读取原循环相位
+ShadowMosaicBands --> SpriteRenderer : Body实际帧与显隐
+ShadowMosaicBands --> Sprite : 16身体帧与8特效帧
+ShadowMosaicBands --> UpperRenderer : 四向四步态锚点
+ShadowMosaicBands --> LowerRenderer : 锚点与偏移4帧
+VisionLink --> SpriteRenderer : 原视觉显隐
+FourDirectionAnimator --> Animator : 原Idle与Walk参数
+```
+
+### 描边人物与第四关数字谜题黑影动画（2026-10-12）
+
+新增 `Scripts/World/FourDirectionAnimator`，挂玩家及指定怪物的 Rigidbody2D 根对象，在 FixedUpdate 读取已解算位移，驱动图片子节点的 Unity Animator；Idle/Walk 各使用四方向 BlendTree，停步记朝向，顶墙不持续走路。每方向四帧、5 fps、0.8 秒循环；同步步伐的头部起伏已烘焙在 PNG，不额外改变角色 Transform。新增组件单独承担动画适配，供玩家和怪物复用，不修改输入、移动或敌人规则。
+
+玩家使用 `Art/Characters/Player/walk_outline_3px.png`，持久 `Player/Character Sprite` 上挂 SpriteRenderer / Animator。PlayerAppearance 仅控制图片显隐和 DiamondVisual，不再回写正在动画的 sprite：开视觉看见人物，闭眼保持原菱形。正式 PlayerRespawn 位于 LevelFlow，driver 显式引用其 PositionRevision，以排除传送和重生脚步。Health 的死亡与复活事件在 OnEnable/OnDisable 成对订阅，Animator 使用受 timeScale 影响的 Normal 时间。
+
+纯黑 `Art/Characters/Shadow/walk_black.png` 此前接到主场景第四关数字谜题中央的 `DarknessWatcher/Darkness Watcher/Body`；移动根节点持有另一份 driver，原 VisionLink 继续管理怪物图片显隐。仅此实例的 DarknessWatcherPresenter 开启 Use Animated Sprite，继续切换循环音频但让 Animator 控制 Sprite。`Editor/CharacterAnimationSetup` 提供切片、控制器生成与带场景备份的增量接线；此前人物与第四关版本的 `Tests/Editor/CharacterAnimationChecks` 已通过隔离 batch 资源、场景接线及真实 Play Mode 检查，该记录不表示下述第一关扩展已验证。挂载、参数、依赖与人工验收见 [CharacterAnimation.md](CharacterAnimation.md)。
+
+本次第一关增量让旧整合场景 `World/Room Grid/Walls` 下八只普通 Watcher 复用 ShadowMonster.controller 和 FourDirectionAnimator，加上既有第四关指定黑影共九个怪物 driver（玩家另计）。Body 仅替换纯黑图片及美术缩放并挂 Animator，根节点新增动画 driver，原 VisionLink、EnemyBrain、ActorMotor2D、实体碰撞、伤害与重生规则保留；其他怪物与 Watcher / DarknessWatcher 预制体不改。`CharacterAnimationSetup.InstallLevelOne` 对应菜单 `Perception/接入第一关黑影动画`，一次性请求增加 `levelOneOnly` 分流；优先使用正式第一关已有普通 Watcher，没有时精确回退旧八实例。`Scenes/Game/10_Level01_SunlitCourtyard.unity` 当前已迁入八只普通 Watcher；本次尺寸统一覆盖正式第一关这八只和旧整合场景九只黑影，共十七个已有实例，不迁移内容或新增怪物。黑影 Body 对齐同场景玩家最终 Sprite 的世界宽高；当前玩家整格高 0.5，怪物调整前为 0.225，仅改变 Body 局部缩放。工具新增统一尺寸菜单和 `matchMonsterSizeOnly` 单次请求，普通 Watcher 与第四关黑影两个导入路径共用 `MatchSpriteSizeToPlayer`，今后新增或重跑也按本场景玩家大小接入。视觉显隐、原 AI、物理与动画保持现有规则，本次尺寸调整验证另查实际日志。共用动画继续为 5 fps、0.8 秒烘焙起伏；本轮独立副本编译、九 driver 场景接线检查及原隔离 Play Mode 检查已通过，输出 `LEVEL_ONE_SHADOW_ANIMATION_PASS` 与 `CHARACTER_ANIMATION_PASS`，正式编辑器已完成增量安装并备份当前内存场景，记录见本次工作区 output/第一关黑影动画_20261012/LiveInstallResult.json。
+
+```mermaid
+classDiagram
+FourDirectionAnimator --> Rigidbody2D : FixedUpdate读取实际位移
+FourDirectionAnimator --> ActorMotor2D : 可选运动状态
+FourDirectionAnimator --> Health : 可选死亡与复活事件
+FourDirectionAnimator --> PlayerRespawn : 玩家PositionRevision
+FourDirectionAnimator --> Animator : IsMoving与FacingX/Y
+Animator --> SpriteRenderer : sprite帧
+PlayerAppearance --> SpriteRenderer : 玩家视觉显隐
+PlayerAppearance --> DiamondVisual : 闭眼菱形
+VisionLink --> SpriteRenderer : 怪物视觉显隐
+DarknessWatcherPresenter --> SoundEmitter : 动画实例只切音频
+CharacterAnimationSetup ..> FourDirectionAnimator : 编辑期接线
+CharacterAnimationChecks ..> FourDirectionAnimator : 隔离检查
+```
+
 ### 蟹爪兰 UI 正式接入（2026-10-11）
 
-在原 Sense HUD 上接入右侧四感圆形扇区、生命条、暂停与标题覆盖层、NPC 对话框；原 ScreenTextPresenter 的普通旁白添加独立花边；死亡提示保留淡金色正中纯文字，无框，不改字幕队列或剧情文本。四感、听觉交谈、开场和重生限制继续由原组件决定。当前输入仍为键鼠；没有新增精神能力或移动端移动控制。
+在原 Sense HUD 上接入右侧四感圆形扇区、生命条、暂停与标题覆盖层、NPC 对话框。2026-10-12 样式修正：原 ScreenTextPresenter 的开场及其他普通字幕恢复淡金色、中上方居中、无框；死亡提示继续使用淡金色正中纯文字、无框，不改字幕队列或剧情文本。NPC 对话框保留四角蟹爪兰花边与流光，仅去掉顶部花冠；顶部花冠保留在暂停面板。四感、听觉交谈、开场和重生限制继续由原组件决定。当前输入仍为键鼠；没有新增精神能力或移动端移动控制。
 
 ~~~mermaid
 classDiagram
@@ -15,8 +166,8 @@ EmergenceHudView --> Health : 生命表现
 EmergenceHudView --> InteractionController : 对话时收起
 EmergenceDialogueView --> InteractionController : 完整台词与提示
 Button --> PlayerController : TryInteract与TryToggleSense
-EmergenceNarrationFrame --> ScreenTextPresenter : 跟随可见度
-EmergenceNarrationFrame --> TMP_Text : 跟随淡出
+EmergenceNarrationFrame --> ScreenTextPresenter : 读取字幕优先级
+EmergenceNarrationFrame --> TMP_Text : 淡金无框排版并保留淡出
 EmergencePauseMenu --> PasswordPanel : 暂停互斥
 EmergencePauseMenu --> InteractionController : Esc优先级
 EmergenceFlowClock --> Shader : 非缩放流光时钟
@@ -910,3 +1061,270 @@ flowchart LR
     ShrubSprites --> MapTiles[16个树冠与1个连续底边Tile]
     MapTiles --> Rebuild[SunlitCourtyardHedgeStyle：正式树墙重建]
 ```
+
+## 独立场景流程
+
+2026-10-12 起，正式内容由开场、五个关卡和结局共七个 `.unity` 场景组成，统一位于 `Assets/Scenes/Game`。旧 `PerceptionWatcher.unity` 保留为迁移参考，不再作为继续堆叠所有关卡的唯一正式入口。各内容场景只持有本关对象，使不同 agent 可以分别编辑，避免同时改写同一个大型 Scene YAML。
+
+`Perception.Flow.SceneFlowController` 是每场唯一流程入口：它按 `GameSceneCatalog` 的稳定路径加载下一场、重试、开始新游戏或返回开场。`GameSessionState` 只保存当前运行中的生命、感官解锁和感官开关，不保存关卡机关与世界对象。`SceneExit` 只把正式玩家的出口触发转换成场景加载请求；原 `LevelEnd` 与 `PlayerRespawn.TryTransfer` 保留为同一关卡内部的传送和检查点。
+
+`Perception.Player.PlayerSceneJumpTester` 是 Player 上的开发期测试组件，依赖同场景 `SceneFlowController`，通过 Inspector 按钮或 F8/PageUp/PageDown/F9 跳到指定场景、前后场或重载当前场景。它可选保留当前生命与感官会话，且只在 Editor 或 Development Build 执行。`Perception.Editor.PlayerSceneJumpTesterSetup` 负责增量安装和引用接线；旧整合场景缺少流程控制器时，会把桥接控制器补到既有 `Level Flow`，不重建玩家与关卡内容。
+
+```mermaid
+flowchart LR
+    Opening[Opening] --> L1[Level 01]
+    L1 --> L2[Level 02]
+    L2 --> L3[Level 03]
+    L3 --> L4[Level 04]
+    L4 --> L5[Level 05]
+    L5 --> Ending[Ending]
+    Exit[SceneExit] --> Flow[SceneFlowController]
+    Flow --> Session[GameSessionState]
+    Flow -->|LoadSceneAsync Single| Next[下一内容场景]
+    Session --> Senses[SenseController]
+    Session --> Health[Health]
+```
+
+场景骨架由 `Perception.Editor.SceneStructureSetup` 增量创建：只补缺失文件，不覆盖已有 agent 内容，并把七个正式场景排到 Build Settings 前七项。`SceneFlowChecks` 验证路由、会话状态以及每场唯一流程控制器。完整接线与协作边界见 [SceneFlow.md](SceneFlow.md)。
+
+### 按关卡批量管理瓦片材质（2026-10-12）
+
+`Perception.World.LevelTilemapStyleRegistry`（`Assets/Scripts/World/LevelTilemapStyleRegistry.cs`）是场景配置组件，保存人工定义的关卡组、组/图层管理开关、明确的 TilemapRenderer 引用与各层独立材质。它没有逐帧逻辑，不接管感官、显隐、颜色、排序或碰撞。需要独立存在，是因为多个关卡仍共用 `PerceptionWatcher.unity`，仅按 Scene 或名字不能安全决定哪些 Tilemap 属于哪一关。
+
+`Perception.Editor.LevelTilemapStyleWindow`（`Assets/Editor/LevelTilemapStyleWindow.cs`）提供 `Perception/关卡瓦片/Shader 与材质管理` 面板。它按明确分组复制独立材质，支持 Lit/Unlit、任意 Shader/材质模板、逐层选择、Undo 及原材质恢复。专用资产保存于 `Assets/Art/LevelTilemapStyles`，不原地修改共享模板。未分组清单和“加入所选容器”帮助用户继续登记其他关卡；工具不自动把共用 Walls(1)/Floor 猜成独立关卡。
+
+`SunlitCourtyardHedgeStyle.Rebuild` 在完成树冠生成后调用 `LevelTilemapStyleWindow.ReapplyScene(scene)`，由 registry 恢复已配置的材质，防止保存地图时生成器覆盖 Lit 外观。`LevelTilemapStyleValidation` 为纯 Editor 临时场景验证器，检查跨组隔离、共享源保护、撤销/重做及重应用，不承担运行时逻辑。使用方法见 [LevelTilemapStyles.md](LevelTilemapStyles.md)。
+
+```mermaid
+flowchart LR
+    Window[LevelTilemapStyleWindow 编辑器面板] --> Registry[LevelTilemapStyleRegistry 场景配置]
+    Window --> Materials[每图层独立材质资产]
+    Registry --> Maps[明确登记的 TilemapRenderer]
+    Rebuild[SunlitCourtyardHedgeStyle 保存重建] --> Reapply[ReapplyScene]
+    Reapply --> Registry
+    Materials --> Maps
+```
+
+
+### 第一关 URP 阳光与人工树影替换（2026-10-12）
+
+本节替代上文正式第一关使用 Unlit 与连续窄暗条的旧表现说明。正式 `PerceptionWatcher.unity` 的地图占格及原玩法接线保留，树冠仍使用原灌木切片；`02 Thin Hedge Shade` 清空并停用 Renderer，保存重建检测到 `CourtyardSunlight` 后不再生成这层人工阴影。
+
+`Perception.World.CourtyardSunlight`（`Assets/Scripts/World/CourtyardSunlight.cs`）挂在 `World/Room Grid/Sunlit Courtyard Level 01/04 URP Sunlight`，显式连接玩家 `SenseController`、主相机、34 个局部 Light2D（环境底光 1、暖阳 3、叶形光斑 30）和 Bloom Volume。Awake 缓存光斑初始位置/强度，OnEnable 订阅视觉变更，LateUpdate 轻微摆动并按主相机位置控制后处理，OnDisable 退订并复位。没有全场景 Global Light2D；世界渲染仍由原 `WorldVisualGroup` 控制，关视觉同时关闭灯与 Volume 权重，离开第一关只取消该主题后处理。
+
+`Perception.Editor.SunlitUrpSetup`（`Assets/Editor/SunlitUrpSetup.cs`）在编辑期维护上述灯、Volume Profile、主相机后处理和第一关 Lit 材质接线，并在应用前备份、对比原地面/墙体及物理组件签名。运行时表现独立于编辑器接入，以免地图编辑工具承担感官生命周期。材质使用 `LevelTilemapStyleRegistry` 的第一关组，各图层是独立资产；原碰撞墙和其余未分组层不自动改材质。后处理配置位于 `Assets/Art/SunlitCourtyard/Lighting/SunlightVolume.asset`，用法见 [CourtyardSunlight.md](CourtyardSunlight.md)。
+
+`CourtyardQuietLit.shader`（Shader 名 `Perception/Sunlit Courtyard Quiet Lit`）派生自项目安装的 URP 14 官方 Sprite-Lit-Default：保留 Universal2D、NormalsRendering、UniversalForward 三个 Pass 以及原 Light2D/遮罩/法线计算，只在原图 albedo RGB 输入处加入统一底色与少量明度细节，保留原 alpha，不修改 PNG。正式地砖参数为 BaseColor `(0.851,0.843,0.745)`、DetailStrength `0.12`、DetailCenter `0.5`；草地为 `(0.46,0.58,0.32)`、`0.04`、`0.24`，BaseMix 均为 `1`。树冠和外池继续使用官方 Sprite-Lit。两种 Lit 均由同一个关卡材质配置管理；面板的官方 Lit 预设与 Quiet Lit 是明确可切换的不同外观。
+
+```mermaid
+flowchart LR
+    Setup[SunlitUrpSetup 编辑器接入] --> Sun[CourtyardSunlight]
+    Setup --> Styles[地砖草地 Quiet Lit 树冠外池官方 Lit]
+    Senses[玩家 SenseController] --> Sun
+    Camera[Main Camera 位置] --> Sun
+    Sun --> Lights[第一关局部 Light2D]
+    Sun --> Volume[第一关范围内 Bloom 与调色]
+    Styles --> Tilemaps[地砖 草地 树冠 外池]
+    Lights --> Tilemaps
+    Senses --> Visuals[原 WorldVisualGroup]
+    Visuals --> Tilemaps
+```
+
+### 死亡提示后的首次睁眼（2026-10-12）
+
+`Perception.UI.RespawnEyeOpening`（`Assets/Scripts/UI/RespawnEyeOpening.cs`）独立承担死亡后首次睁眼的表现时序，挂在根节点 `Respawn Eye Opening`，引用玩家 Health/SenseController、场景独立节点上的 PlayerRespawn、现有 DeathTextRelay/ScreenTextPresenter、全屏 Eye Overlay Image 与用户原 `Assets/Art.v4/Eye/open/Eye_Open.anim`。每次死亡设置一次待播放状态，原重生继续进行；首次开启视觉请求若早于金字打字/停留/淡出结束则记住请求，金字完整淡出后才允许开启视觉并播放原动画一次。未请求睁眼不会自动开启视觉，普通开关不重播，新死亡作废上次请求与动画。
+
+现有 `ScreenTextPresenter` 新增字幕序号与 `MessageEnded(id, completed)`，自然完成在完整淡出后发送；显式清除也通知，避免等待挂起。`DeathTextRelay` 通过 `DeathHintRequested(id)` 把本次死亡文案与对应字幕关联。`SenseController.EnableRequested` 是感官由关闭到开启前的许可事件；该组件仅延迟本次死亡后的首次视觉开启，不额外解锁感官，不绕开原 PlayerController、重生或开场限制。
+
+原片段绑定 SpriteRenderer.m_Sprite，`RespawnEyeOpeningSetup` 在编辑期使用 `AnimationUtility.GetObjectReferenceCurveBindings/GetObjectReferenceCurve` 直接读取原片段的 26 个 Sprite 引用与原始关键帧时间，序列化到组件的 `_frameSprites` 和 `_frameTimes`。运行时依播放时间选择对应原 Sprite，交给 Screen Space Overlay Image；不再调用 SampleAnimation，也不创建隐藏 SpriteRenderer。原 12 fps、约 2.167 秒片段只播放一遍，不重绘、不修改原动画，不依赖原片段的循环标记；首帧先呈现，再允许视觉打开。Image 不接收射线，不改变世界时间/移动，主动闭眼可收起；暂停时隐藏覆盖层并保留播放进度，让出菜单。组件禁用会退订并收起覆盖层，不进入 WorldVisualGroup。
+
+`Perception.Editor.RespawnEyeOpeningSetup` 负责编辑期可重复接线；`RespawnEyeOpeningChecks` 仅在临时 Play 中驱动真实死亡、重生、字幕、视觉入口进行验收，测试临时解锁/文案不保存。职责保持在字幕关联、感官许可与动画表现之间，不把重生或 AI 合并进表现组件。流程和接线详见 [RespawnEyeOpening.md](RespawnEyeOpening.md)。
+
+```mermaid
+sequenceDiagram
+    participant H as Health/原重生
+    participant D as DeathTextRelay
+    participant T as ScreenTextPresenter
+    participant E as RespawnEyeOpening
+    participant S as SenseController
+    H->>D: 死亡
+    D->>T: 提交死亡金字
+    D->>E: DeathHintRequested(id)
+    H->>H: 按原流程重生
+    S->>E: 首次 EnableRequested(Vision)
+    E-->>S: 金字未结束则暂缓并记住请求
+    T->>E: MessageEnded(id) 完整淡出
+    E->>S: 重新请求开启视觉
+    E->>E: 呈现原动画首帧并只播放一遍
+    E-->>S: 允许原视觉状态开启
+```
+
+## UI 字体依赖（2026-10-12）
+
+运行时新增 `Perception.UI.EmergenceUIFont` 静态缓存，加载嵌入的 `Resources/UI/SmileySans-Oblique`，仅供既有 IMGUI 的 GUIStyle.Font 使用；不新增场景对象、生命周期订阅或玩法入口。UGUI/TMP 在场景中显式引用统一动态 SDF，默认 TMP Settings 同步。图片标题与按钮文字也使用相同原生斜体，原图标和花边保留。编辑器 `EmergenceFontSetup` 负责字体生成/字段报告，`EmergenceFontChecks` 验证字体与当前文案；均不进入发布运行时。
+
+
+## 第一关256平涂美术（2026-10-12）
+
+已实现：`CartoonCourtyardAssets`（Editor）导入256图片、Sprite、静态/动画Tile和画板；`CartoonCourtyardApply`（Editor）备份场景、比较玩法签名、重铺原Tilemap并登记新Renderer。新工具仅监听独立第一关场景保存，在新风格标记存在时重建，保留原Walls碰撞占格。`CartoonAnimatedTile`只提供四帧4fps动画数据；`CartoonCourtyardMechanismVisual`在LateUpdate只读原Door、PressurePlate、SensePickup状态，控制新表现并临时隐藏原Renderer，不改原玩法组件字段。
+
+```mermaid
+classDiagram
+    class CartoonCourtyardAssets
+    class CartoonCourtyardApply
+    class CartoonAnimatedTile
+    class CartoonCourtyardMechanismVisual
+    CartoonCourtyardApply --> CartoonCourtyardAssets : 导入美术
+    CartoonCourtyardAssets --> CartoonAnimatedTile : 创建动画资源
+    CartoonLevel01Migration --> CartoonCourtyardApply : 独立第一关迁移后接入
+    CartoonLevel01Migration --> SceneFlowController : 配置正式第一关
+    CartoonLevel01Migration --> SceneExit : 复用出口Collider
+    LevelFlow --> OpeningSequenceController : 第一关原演出与交接
+    LevelFlow --> PlayerController : 交接后启用输入
+    LevelFlow --> PlayerCameraFollow : 接管帧BeginFollowing
+    CartoonCourtyardApply --> WorldVisualGroup : 登记Renderer
+    CartoonCourtyardApply --> CartoonLevel01Validation : 独立第一关玩法签名校验
+    CartoonCourtyardMechanismVisual --> Door : 只读IsOpen
+    CartoonCourtyardMechanismVisual --> PressurePlate : 只读IsPressed
+    CartoonCourtyardMechanismVisual --> SensePickup : 只读activeInHierarchy
+    CartoonCourtyardMechanismVisual --> WorldVisualGroup : 读取视觉可见性
+```
+
+正式接线均位于`World/Room Grid/Sunlit Courtyard Level 01/Cartoon 20261012 Active`及原四个美术Tilemap；旧水Tilemap实例保留。新增装饰无Collider，机关桥不接触Door信号、ActorOverlapArea、重生或出口流程。角色安装属于独立呈现模块，详见其安装文档。
+
+第一关晶体沿用“必要拾取标记无视觉可见”的既定规则，只替换原菱形的外观。该桥显式引用的晶体不登记普通WorldVisualGroup列表；其余新世界美术都登记。原玩法验证保留普通世界显隐断言，并增加晶体收集前后可见性断言。`CartoonCourtyardAnimationValidation`仅为Editor验收工具，在临时Play验证实际动画帧推进后退出，不添加到场景。
+
+同日URP阳光/材质管理接入继续有效：卡通重建保留已有材质，检测CourtyardSunlight后维持旧Shade清空/关闭，末尾重应用LevelTilemapStyleRegistry明确配置；不重置其他关卡或照明参数。
+
+独立第一关首次迁移到 `Assets/Scenes/Game/10_Level01_SunlitCourtyard.unity` 时，`CartoonLevel01Migration` 只读取旧五关整合场景，完整备份磁盘与当前未保存编辑状态后复制到已确认的目标空骨架。该次保留 World 根路径，删除其它关实体、旧 LevelFlow 与开场专用内容，保留同物体 PlayerRespawn 与首检查点，并以 `CourtyardLevelBootstrap` 直接启用世界/玩家和镜头跟随。按用户后续要求，原演出现已在第一关就地接回、该 bootstrap 禁用，详见本文顶部恢复说明。`SceneFlowController` 继续负责跨场景生命/感官移交，出口保留原BoxCollider与SceneExit；本次演出恢复不改Build Settings或其它正式关卡。
+
+
+### 庭院美术接入复用已有角色
+
+`Assets/Editor/CourtyardCharacterInstaller.cs` 是庭院接入工具的角色校验桥，复用已接线的 `PlayerAppearance.CharacterRenderer`、`FourDirectionAnimator` 和 `PlayerOutlined.controller`。`Install(scene)` 只验证引用、16个原始切片与四方向动画，不写入角色设置；PPU、Sprite Scale、Offset、根 Transform、碰撞、刚体、帧率和控制器保持当前配置。
+
+`CreateEditorPreview` 在已有角色 Renderer 可见时直接返回 null；仅当原图关闭时创建同姿态、同材质、同排序的 `HideAndDontSave` 截图代理，由调用者在 finally 中销毁。角色运行时职责仍由现有 [CharacterAnimation.md](CharacterAnimation.md) 描述，本次不新增第二套角色动画组件或改写 `PlayerAppearance`。
+
+
+### 第一关长条阳光与上层薄雾（2026-10-12）
+
+本节补充新的照明表现，并替代旧庭院中“34 个局部灯与叶形光斑组正在使用”的描述。当前试玩入口与调光载体为正式独立第一关 `Assets/Scenes/Game/10_Level01_SunlitCourtyard.unity`：并行迁移已带入 World、玩家、庭院地图、本组完整灯光引用及降低过曝后的配置。`Assets/Scenes/PerceptionWatcher.unity` 保留相同调光，作为旧整合场景与迁移参考。独立第一关专项 Play 验收已通过；本次照明没有重拼其他关卡。
+
+`Perception.World.CourtyardSunShafts` 位于 `Assets/Scripts/World/CourtyardSunShafts.cs`，挂在 `World/Room Grid/Sunlit Courtyard Level 01/90 Top Sun Shafts`。它用同一组世界坐标原点、方向、宽度、间距与关卡范围，驱动有界环境补光、平行 Freeform Light2D 和世界 Mesh 上的薄雾。旧 `04 URP Sunlight` 组停用。13 个光带槽位按关卡矩形裁剪，空多边形的光强保持零；默认范围内约 9 条有效光带，镜头可见数量另随位置变化。
+
+地砖与草地保留 `Perception/Sunlit Courtyard Quiet Lit`，树冠保留当前场景已配置的灌木图形。人物使用独立 `PlayerSunlit.mat`（URP 2D Sprite-Lit-Default）接收真正 Light2D；组件在 LateUpdate 根据人物是否处于庭院范围切换到专用 Lit 或恢复原材质，避免影响尚未配置该组灯的其他关卡。组件只替换表现，不修改人物尺寸、动画、生命、移动、碰撞或感官规则。
+
+`CourtyardShaftFog.shader` 位于 `Assets/Art/SunlitCourtyard/Shaders/CourtyardShaftFog.shader`，以预乘透明方式绘制世界坐标长光束和缓慢流动的薄雾，不依赖贴图，也不是后处理。雾层 Renderer 与人物同 Sorting Layer，排序 30000，高于当前人物的 12；Overlay HUD 在世界渲染之上。光带中心轴与 Light2D 共用参数，雾只改变局部浓淡，不改变条带位置。材质参数通过 MaterialPropertyBlock 写入，范围边缘向内柔和退隐。
+
+组件显式引用 `SenseController`、`WorldVisualGroup`、主相机、灯数组、雾 Renderer、Volume、人物 SpriteRenderer 和两份人物材质。OnEnable 在运行时订阅感官变化并注册雾 Renderer，只标记参数待刷新，由下一次 Update 应用；OnValidate 同样只标记配置变化，Update 按需更新灯形状与雾参数，并刷新后处理权重；感官事件同步灯和雾的显隐；LateUpdate 处理人物进出关卡范围的材质；OnDisable 退订、解除注册，运行时将本组灯强度归零、收起表现并恢复人物原材质。灯光显隐通过 `Light2D.intensity` 归零与恢复完成，不切换其 `enabled`，以避免 ExecuteAlways 启停与 URP 灯光注册生命周期重入；无有效多边形的光槽始终为零强度。它不直接开启视觉，不控制暂停或死亡。Volume 依据摄像机位置与视觉状态调整权重，人物材质则依据人物位置。
+
+`Perception.Editor.CourtyardBeamSetup` 位于 `Assets/Editor/CourtyardBeamSetup.cs`，只在编辑期备份和接线灯、雾网格、人物材质及 Volume，并比较原物理组件、Tilemap 与位置签名。`Perception.Editor.CourtyardBeamVerification` 位于 `Assets/Editor/CourtyardBeamVerification.cs`，负责临时 Play 中的受光对照、显隐与区域切换验收，退出时确认磁盘场景 Hash 不变。两者独立于运行时组件，防止安装、保存和测试状态进入正常玩法。
+
+```mermaid
+flowchart LR
+    Setup[CourtyardBeamSetup 编辑器接线] --> Shafts[CourtyardSunShafts]
+    Senses[SenseController] -->|只读视觉状态| Shafts
+    Shafts -->|注册雾层| Group[WorldVisualGroup]
+    Shafts -->|裁剪与强度| Lights[环境与平行 Light2D]
+    Shafts -->|世界参数| Fog[CourtyardShaftFog 世界雾层]
+    Shafts -->|区域内 Lit 区外原材质| Actor[人物 SpriteRenderer]
+    Camera[主相机位置] --> Shafts
+    Shafts -->|视觉与区域权重| Volume[Bloom Volume]
+    Checks[CourtyardBeamVerification 临时 Play] -.验证.-> Shafts
+```
+
+调整后的配置为环境光 0.54、阳光 0.30、空气光束透明度 0.05、薄雾 0.005、雾光色 `(1, 0.94, 0.82)`、Bloom 强度 0.03/阈值 1.1，独立第一关已带入这些值。它保留长条明暗关系，同时降低高光叠加。独立第一关真实 Play 已验证无雾地砖/人物受光、人物跨界恢复原材质、相机出界关闭 Volume、视觉显隐同步及退出后场景 Hash 不变。地砖无雾对照平均明度增量为 0.0641，人物为 0.1747；详细配置和测试边界见 [CourtyardSunShafts.md](CourtyardSunShafts.md)。
+
+
+
+## 音频需求表补齐（2026-10-12）
+
+已实现：NpcDialogueAudioFeedback 在 Assets/Scripts/Audio 只读 InteractionController 的真实交流者/句子，显式角色音色绑定，与原 SingingNpc 歌声解耦；HearingRiskAudioFeedback 只读 HearingNoiseLoad/Health，临界每负荷周期一次、自然归零恢复，听觉关闭保留周期去重；PasswordAudioFeedback 订阅原 PasswordPanel 的三种表现事件，保持密码与暂停规则不变。
+
+GameplayAudioDirector 新增真实 HUD 用户开合、ScreenTextPresenter 字符通知、Title Overlay 显隐及 Ending 候选自动播放配置。死亡整句音默认一次，逐字死亡音默认关闭。MusicManager 只对明确的标题请求允许忽略 Listener 暂停，编辑期缓存不完整时 OnValidate 安全。普通世界声音仍走原空间听觉链，混音不改变玩法强度。
+
+AudioCueTrigger 是单个候选的 Play/Stop 入口，不包含计时或新玩法；每场 Audio Manager/Requirement Cues 预挂29项，等待真实语义、空间位置或事件。新雪地/地下/星夜环境与预警5条素材在音效库，音乐和音效库分别18/89项，后续换Clip保留Id。完整37项状态见 Docs/AudioRequirementStatus.md。
+
+```mermaid
+classDiagram
+    NpcDialogueAudioFeedback --> InteractionController : 只读交流
+    NpcDialogueAudioFeedback --> SfxManager : 显式音色
+    HearingRiskAudioFeedback --> HearingNoiseLoad : 只读负荷
+    HearingRiskAudioFeedback --> Health : 重生清理
+    HearingRiskAudioFeedback --> SfxManager : 临界和恢复
+    PasswordAudioFeedback --> PasswordPanel : 表现事件
+    PasswordAudioFeedback --> GameplayAudioDirector : 听觉许可
+    PasswordAudioFeedback --> SfxManager : 暂停UI音
+    GameplayAudioDirector --> EmergenceHudView : 用户开合事件
+    GameplayAudioDirector --> ScreenTextPresenter : 真实字符事件
+    AudioCueTrigger --> SoundEmitter : 可选空间源
+    AudioCueTrigger --> SfxManager : 可选非定位音
+```
+
+第一关已迁入真实内容；另六个正式场景仍待关卡内容。谎言/广播配音语义、攻击预演、敲管时序、里世界转场、天气和结局分支属于待玩法/待内容，预挂不等同自动完成。第三关按用户后来确定的地下雪地配置环境，保留旧Scene ID与曲名兼容；首两关v3默认事件短句不改成全程旋律循环。
+
+
+## 2026-10-12 原素材重绘 v2 与墙角修正
+
+本轮按用户原有六种方砖、两种菱形地砖、草地、树墙直接重绘。交付 PNG 单张 256×256；草地、树叶及沿用水面保持四帧，Unity 为 4fps。正式场景为 Assets/Scenes/Game/10_Level01_SunlitCourtyard.unity，原玩家尺度、感官、音频、阳光参数和碰撞保留。
+
+新增编辑器纯计算类 CartoonHedgeTopology（Assets/Editor）读取八邻接，规范化为47种墙形；CartoonCourtyardAssets 校验188张绿篱帧后创建动画Tile；CartoonCourtyardApply 只按原2647墙格选择外观。原规则遗漏的57格、59个内凹象限得到明确的角块选择。六种 OriginalBrick_01～06 已加入现有画板。旧版16种资源保留供回退，部分新资源缺失会在清空地图前报错。
+
+新美术层 01b Ground Under Hedge Edges 不含 Collider。仅为周围8格都属于墙或原地砖、且至少邻一格地砖的1044个内部墙格补底，避免透明叶缘露出直角草地格；10个朝向外部草地/空区的混合格不补。原 Floor 4114格、Grass 17888格和原 Walls 均不改。补底沿用Floor网格、材质、排序，登记 WorldVisualGroup，关闭视觉时一起隐藏。
+
+Level Flow/respawn 仅关闭其纯调试 SpriteRenderer.enabled，保留GO、子检查点、重生和音频引用；该单项变化单独记录，并临时恢复后与原完整签名比较，不放宽验证器。原 Walls Renderer 已关闭，不禁用草地或碰撞对象。
+
+接线：CartoonCourtyardApply → CartoonHedgeTopology（选图）；CartoonCourtyardAssets → CartoonAnimatedTile（四帧）；补底 TilemapRenderer → 原 Floor 材质与 WorldVisualGroup。没有新增运行时感官或流程组件。
+
+素材包、采用的 image_gen 提示词、角块检查和Unity现场截图位于桌面5人聚光灯/output/第一关_原素材重绘_v2_20261012。Unity编辑态截图与Play实际光照可能不同，以“运行态”截图核对画面。纹理仍保留原树墙的对称重复特点；未声称完成独立构建或全流程通关验证。
+
+## 手机/电脑 HUD 布局切换（2026-10-12）
+
+五个正式关卡复用各自已有 Canvas、四个 SenseToggleButton 和交互键；电脑左右抽屉与手机右侧扇区共享原槽位，暂停新增 UI 电脑/手机选择。没有第二套感官状态或新的移动输入。相机仅恢复旧底色 RGB(0.10,0.135,0.145)，地图、灯光、后处理、开场和结局均保持现状。
+
+```mermaid
+classDiagram
+    EmergenceHudView --> EmergenceUILayout : 已决定的显隐与左右展开状态
+    EmergenceUILayout --> SenseController : 只读解锁与启用状态
+    EmergenceUILayout --> SenseToggleButton : 重排原槽位
+    EmergenceUILayout --> PlayerPrefs : 仅UI布局偏好
+    EmergenceDrawerHandle --> EmergenceHudView : 一次真实点击或拖动提交
+    EmergenceDrawerHandle --> EmergenceUILayout : 拖动视觉预览
+    EmergencePauseMenu --> EmergenceUILayout : 选项按钮只切布局
+    GameplayAudioDirector --> EmergenceHudView : 原用户开合事件
+    EmergenceUILayoutSetup ..> EmergenceUILayout : Editor增量接线
+    EmergenceUILayoutChecks ..> EmergenceUILayout : 隔离Play验收
+```
+
+EmergenceUILayout 位于 Assets/Scripts/UI，与 EmergenceHudView 挂同一 Canvas。Awake/懒初始化缓存原手机 Rect 和层级；模式切换只重排同一组 Slot；Update 使用 unscaledDeltaTime 驱动滑动/淡入/轻回弹，收起立即禁用对应 CanvasGroup 点击；OnDisable 恢复手机几何和显示。偏好键 Emergence.UI.Layout 跨场景保留。左右把手上的 EmergenceDrawerHandle 适配原生 UGUI 点击及横拖，开始拖动取消 click 资格，结束只向 HUD 提交一次。
+
+HUD 继续拥有总展开、左右展开和 NPC 自动收起状态；生命、原交互、暂停所有权及感官规则保持原组件职责。右下提示只显示已解锁感官，图案同步真实开关，键位仍为 1视觉/2听觉/3触觉/4嗅觉；不新增精神能力。音频编辑器接线工具识别专用把手并排除通用点击反馈，避免与原 HUD 开合事件双响。
+
+Inspector 显式连接本场 HUD/Senses、原四槽、手机容器及把手、左右 Body/CanvasGroup/Handle、键位图案和交互 Rect。当前五关已接好；后续单关增量接线使用 Perception/UI/为当前正式关卡接入双端布局，不能用旧整合场景覆盖地图。详细字段、验证和平台边界见 EmergenceUILayout.md 与 EmergenceUILayout-Validation.md。
+
+### 旧入口 UI 兼容与只读诊断（2026-10-12）
+
+五个正式关卡接线之外，PerceptionWatcher 仅兼容同一套 UI，修正仍从旧入口运行时缺少暂停布局选项的问题。没有新增运行时类型或第二套感官状态；现有 EmergenceUILayout/HudView/DrawerHandle 仍承担原职责。地图参考用途与五关独立开发边界不变。
+
+Editor-only 的 EmergenceUILayoutLiveInspect 位于 Assets/Scripts/UI/Editor，通过 InitializeOnLoad 注册0.5秒一次的精确本地请求检查，或手动菜单采集当前已加载UI；只读取层级、渲染活性、Rect和持久监听，输出本地JSON，不管理场景或输入。它独立于运行时组件，避免诊断代码进入正常游戏。EmergenceUILayoutSetup 新增明确Legacy入口，默认五关安装范围不变；EmergenceUILayoutChecks.RunLegacyBatch 复用专项验证且不保存开场跳过夹具。详见 EmergenceUILayout.md 的旧入口修正。
+
+### 第四关雨幕表现接入（2026-10-12）
+
+`Level04PetalDrift` 位于 `Assets/Scripts/Level04`，是第四关专有的无伤花瓣表现组件。它在 Update 中按游戏时间生成和移动最多48片图片，创建与销毁时调用 WorldVisualGroup.Register/Unregister；闭眼隐藏图像、暂停停止运动，没有 Collider 或伤害依赖。独立于 AmbientProjectile，避免装饰误入实体伤害规则。
+
+```mermaid
+classDiagram
+    Level04PetalDrift --> WorldVisualGroup : 注册与移除花瓣Renderer
+    AmbientProjectileEmitter --> AmbientProjectile : 雨雪专属Prefab
+    AmbientProjectile --> TouchDamageReceiver : 沿用原触觉伤害
+    PushableBox --> WorldVisualGroup : 原箱子显隐
+    SensePickup --> SenseController : 触觉解锁
+```
+
+场景 `40_Level04_Ocean` 新增两层美术Tilemap和沿原16园圃边界摆放的分节绿篱花箱；原9350墙格和CompositeCollider2D不变，只关闭旧墙TilemapRenderer。雨/雪分别复用公共发射器与扫掠弹丸，实例配置保存在本关独立Prefab中；无伤花瓣不使用弹丸。原玩家/动画/UI/气味/出口没有变更。天气位置通过真实 Tilemap.CellToWorld 计算，包含World父节点偏移。具体层级、Inspector参数、出生点与验证边界见 [Level04RainIntegration.txt](Level04RainIntegration.txt)。
+
+编辑器工具 `Level04RainIntegration` 负责一次性导入、接线、备份与原Collider/墙格保护；不进入运行时。此次在独立副本完成实际Play检查后，仅将第四关和其专有资源回写；正式窗口仍交给用户及其他任务，未进行发布构建或完整解谜通关验收。
+## 灌木瓦片独立预览（2026-10-12）
+
+新增 Editor-only 的 BushLevel01PreviewBuilder（Assets/Editor），依赖 CartoonHedgeTopology 选47形灌木 Tile，依赖 SunlitCourtyardAssets 复用用户原包地砖/草地；只创建并修改 Assets/Scenes/Previews/Level01_BushTilesPreview.unity，不增加运行时组件或改动正式第一关。场景接线、静态帧限制、占格与截图验收见 Docs/BushLevel01Preview.md。
+

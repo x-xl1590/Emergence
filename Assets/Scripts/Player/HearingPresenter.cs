@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Perception.Audio;
 using Perception.Senses;
 using UnityEngine;
 
@@ -11,6 +12,8 @@ namespace Perception.Player
     {
         [SerializeField] private HearingSensor _sensor;
         [SerializeField] private HearingNoiseLoad _noiseLoad;
+        [Tooltip("只读取音效总音量与静音；听觉开关仍由 HearingSensor 决定，不停止世界声场。")]
+        [SerializeField] private SfxManager _sfxManager;
         [Tooltip("满噪声负荷时保留的普通声音音量比例；不改变声源位置或方向提示。")]
         [SerializeField, Range(0.1f, 1f)] private float _minimumNoiseGain = 0.3f;
         [SerializeField] private Camera _viewCamera;
@@ -97,7 +100,9 @@ namespace Perception.Player
             voice.Audio.panStereo = Mathf.Clamp(Vector2.Dot(heard.Direction, screenRight.normalized), -1f, 1f);
             float noiseGain = _noiseLoad != null && _noiseLoad.IsExposed ?
                 Mathf.Lerp(1f, _minimumNoiseGain, _noiseLoad.Load) : 1f;
-            voice.Audio.volume = heard.Strength * envelope * _volume * noiseGain;
+            float sfxGain = _sfxManager == null ? 1f :
+                !_sfxManager.isActiveAndEnabled || _sfxManager.Muted ? 0f : _sfxManager.Volume;
+            voice.Audio.volume = heard.Strength * envelope * _volume * noiseGain * sfxGain * sound.PlaybackGain;
             if (voice.SourceId != sound.SourceId || voice.Sequence != sound.Sequence)
             {
                 voice.Audio.Stop();

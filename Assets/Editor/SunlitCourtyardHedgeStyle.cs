@@ -11,7 +11,7 @@ using UnityEngine.Tilemaps;
 
 namespace Perception.Editor
 {
-    /// <summary>从原墙格派生连续绿篱顶和窄下沿，保留原始 PNG 与全部玩法碰撞。</summary>
+    /// <summary>从原墙格派生灌木；有 URP 阳光时不再生成旧窄影，保留玩法碰撞与分关材质。</summary>
     [InitializeOnLoad]
     public static class SunlitCourtyardHedgeStyle
     {
@@ -71,6 +71,7 @@ namespace Perception.Editor
             var source = grid.Find("Walls").GetComponent<Tilemap>();
             var top = root.GetComponentsInChildren<Tilemap>(true).Single(map => map.name == "03 Hedge Top");
             var shade = root.GetComponentsInChildren<Tilemap>(true).Single(map => map.name == "02 Thin Hedge Shade");
+            bool usesUrpSunlight = root.GetComponentInChildren<CourtyardSunlight>(true) != null;
             var material = AssetDatabase.LoadAssetAtPath<Material>(TopMaterialPath);
             if (material == null || ShaderUtil.ShaderHasError(material.shader))
                 throw new InvalidOperationException("灌木素材或普通 Sprite 材质尚未导入。");
@@ -98,8 +99,10 @@ namespace Perception.Editor
             top.transform.localScale = shade.transform.localScale = Vector3.one;
             top.color = Color.white;
             shade.color = new Color(0.45f, 0.55f, 0.35f, 1f);
-            top.GetComponent<TilemapRenderer>().sharedMaterial = material;
-            shade.GetComponent<TilemapRenderer>().sharedMaterial = material;
+            // 保存地图只更新占格；已有材质由关卡工具或用户管理，不能无条件退回 Unlit。
+            if (top.GetComponent<TilemapRenderer>().sharedMaterial == null) top.GetComponent<TilemapRenderer>().sharedMaterial = material;
+            if (shade.GetComponent<TilemapRenderer>().sharedMaterial == null) shade.GetComponent<TilemapRenderer>().sharedMaterial = material;
+            shade.GetComponent<TilemapRenderer>().enabled = !usesUrpSunlight;
             top.GetComponent<TilemapRenderer>().sortingOrder = 3;
             shade.GetComponent<TilemapRenderer>().sortingOrder = 2;
             top.ClearAllTiles(); shade.ClearAllTiles();
@@ -126,7 +129,7 @@ namespace Perception.Editor
                     up ? "Edge_Top" : right ? "Edge_Right" : down ? "Edge_Bottom" : left ? "Edge_Left" : "Center";
                 top.SetTile(cell, tiles[key]);
                 counts[key]++;
-                if (down)
+                if (down && !usesUrpSunlight)
                 {
                     // 只沿向下的暴露边拼实心窄条；相邻条重叠 0.002，消除逐片透明叶缘造成的断影。
                     bool joinsLeft = mask.Contains(cell + Vector3Int.left) && !mask.Contains(cell + Vector3Int.left + Vector3Int.down);
@@ -147,6 +150,7 @@ namespace Perception.Editor
                 throw new InvalidOperationException("绿篱格子为空或误加了美术层碰撞。");
             lastReport = "原墙体格 " + sourceCount + "；树冠 Tile " + mask.Count + "；连续窄阴影 Tile " + shadowCount + "。\n" +
                 string.Join("\n", counts.Select(pair => pair.Key + ": " + pair.Value));
+            LevelTilemapStyleWindow.ReapplyScene(scene);
             EditorSceneManager.MarkSceneDirty(scene);
         }
     }

@@ -160,7 +160,7 @@ namespace Perception.World
 
         private void OnGUI()
         {
-            if (_label == null) _label = new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = new Color(.88f, .84f, .67f) } };
+            if (_label == null) _label = new GUIStyle(GUI.skin.label) { font = EmergenceUIFont.Font, fontSize = 15, normal = { textColor = new Color(.88f, .84f, .67f) } };
             if (_referenceFlight)
             {
                 string phase = !_showFlight ? "UNLOCK PREVIEW" : !_inAutomaticFlight ? "HOLD W / RELEASE BETWEEN ATTEMPTS  " + _flight.Attempts + " : 4"

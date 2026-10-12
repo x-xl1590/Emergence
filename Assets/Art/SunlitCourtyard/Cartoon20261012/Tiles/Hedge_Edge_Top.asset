@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3b63398a8634214a06a9343e8ba824a, type: 3}
+  m_Name: Hedge_Edge_Top
+  m_EditorClassIdentifier: 
+  m_Sprite: {fileID: 21300000, guid: 5040e9e08601d8e4d98b9b096ee806be, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Transform:
+    e00: 1
+    e01: 0
+    e02: 0
+    e03: 0
+    e10: 0
+    e11: 1
+    e12: 0
+    e13: 0
+    e20: 0
+    e21: 0
+    e22: 1
+    e23: 0
+    e30: 0
+    e31: 0
+    e32: 0
+    e33: 1
+  m_InstancedGameObject: {fileID: 0}
+  m_Flags: 3
+  m_ColliderType: 2
+  _frames:
+  - {fileID: 21300000, guid: 5040e9e08601d8e4d98b9b096ee806be, type: 3}
+  - {fileID: 21300000, guid: 76e56354dd2f89a42a79e94dcd1a64f5, type: 3}
+  - {fileID: 21300000, guid: 58db83c53df57204ca7c11da47bb711b, type: 3}
+  - {fileID: 21300000, guid: 92310a7da8f2ac84db2e1765b96a3e56, type: 3}
+  _framesPerSecond: 4

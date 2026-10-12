@@ -1,0 +1,3 @@
+HEDGE47_READY
+N1 NE2 E4 SE8 S16 SW32 W64 NW128
+47 masks, four 256px frames each; fixed 128px quadrants.

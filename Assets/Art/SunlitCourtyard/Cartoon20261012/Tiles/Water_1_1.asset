@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3b63398a8634214a06a9343e8ba824a, type: 3}
+  m_Name: Water_1_1
+  m_EditorClassIdentifier: 
+  m_Sprite: {fileID: 21300000, guid: 66f6d5b022a06b74ea032d9a00022634, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Transform:
+    e00: 1
+    e01: 0
+    e02: 0
+    e03: 0
+    e10: 0
+    e11: 1
+    e12: 0
+    e13: 0
+    e20: 0
+    e21: 0
+    e22: 1
+    e23: 0
+    e30: 0
+    e31: 0
+    e32: 0
+    e33: 1
+  m_InstancedGameObject: {fileID: 0}
+  m_Flags: 3
+  m_ColliderType: 0
+  _frames:
+  - {fileID: 21300000, guid: 66f6d5b022a06b74ea032d9a00022634, type: 3}
+  - {fileID: 21300000, guid: 7dc3182fccbfbde4fb9ea44e41ce6e10, type: 3}
+  - {fileID: 21300000, guid: a5f46af75376b1842a3d5c48422b7683, type: 3}
+  - {fileID: 21300000, guid: 4babbb1953896d64b81bbc2812e6a2ab, type: 3}
+  _framesPerSecond: 4

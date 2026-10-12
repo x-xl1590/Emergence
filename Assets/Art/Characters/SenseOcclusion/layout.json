@@ -1,0 +1,738 @@
+{
+  "characterCellSize": {
+    "x": 1024,
+    "y": 1408
+  },
+  "parts": [
+    {
+      "id": "mask",
+      "sense": 8,
+      "baseArtExtent": {
+        "x": 350,
+        "y": 150
+      },
+      "cellSize": [
+        384,
+        256
+      ],
+      "directions": [
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 350,
+            "y": 150
+          },
+          "centers": [
+            {
+              "x": 535,
+              "y": 735
+            },
+            {
+              "x": 535,
+              "y": 719
+            },
+            {
+              "x": 535,
+              "y": 735
+            },
+            {
+              "x": 535,
+              "y": 719
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": false,
+          "artExtent": {
+            "x": 350,
+            "y": 150
+          },
+          "centers": [
+            {
+              "x": 535,
+              "y": 725
+            },
+            {
+              "x": 535,
+              "y": 708
+            },
+            {
+              "x": 535,
+              "y": 724
+            },
+            {
+              "x": 535,
+              "y": 708
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 180,
+            "y": 145
+          },
+          "centers": [
+            {
+              "x": 305,
+              "y": 740
+            },
+            {
+              "x": 305,
+              "y": 724
+            },
+            {
+              "x": 305,
+              "y": 740
+            },
+            {
+              "x": 305,
+              "y": 724
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 180,
+            "y": 145
+          },
+          "centers": [
+            {
+              "x": 719,
+              "y": 740
+            },
+            {
+              "x": 719,
+              "y": 724
+            },
+            {
+              "x": 719,
+              "y": 740
+            },
+            {
+              "x": 719,
+              "y": 724
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": true,
+          "sortingOffset": 1
+        }
+      ]
+    },
+    {
+      "id": "ear_left",
+      "sense": 2,
+      "baseArtExtent": {
+        "x": 125,
+        "y": 160
+      },
+      "cellSize": [
+        256,
+        256
+      ],
+      "directions": [
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 125,
+            "y": 160
+          },
+          "centers": [
+            {
+              "x": 235,
+              "y": 625
+            },
+            {
+              "x": 235,
+              "y": 609
+            },
+            {
+              "x": 235,
+              "y": 625
+            },
+            {
+              "x": 235,
+              "y": 609
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 125,
+            "y": 160
+          },
+          "centers": [
+            {
+              "x": 195,
+              "y": 630
+            },
+            {
+              "x": 195,
+              "y": 613
+            },
+            {
+              "x": 195,
+              "y": 629
+            },
+            {
+              "x": 195,
+              "y": 613
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": false,
+          "artExtent": {
+            "x": 103,
+            "y": 147
+          },
+          "centers": [
+            {
+              "x": 290,
+              "y": 650
+            },
+            {
+              "x": 290,
+              "y": 634
+            },
+            {
+              "x": 290,
+              "y": 650
+            },
+            {
+              "x": 290,
+              "y": 634
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 164,
+            "y": 182
+          },
+          "centers": [
+            {
+              "x": 479,
+              "y": 665
+            },
+            {
+              "x": 479,
+              "y": 649
+            },
+            {
+              "x": 479,
+              "y": 665
+            },
+            {
+              "x": 479,
+              "y": 649
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        }
+      ]
+    },
+    {
+      "id": "ear_right",
+      "sense": 2,
+      "baseArtExtent": {
+        "x": 125,
+        "y": 160
+      },
+      "cellSize": [
+        256,
+        256
+      ],
+      "directions": [
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 125,
+            "y": 160
+          },
+          "centers": [
+            {
+              "x": 867,
+              "y": 625
+            },
+            {
+              "x": 867,
+              "y": 609
+            },
+            {
+              "x": 867,
+              "y": 625
+            },
+            {
+              "x": 867,
+              "y": 609
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": false,
+          "artExtent": {
+            "x": 125,
+            "y": 160
+          },
+          "centers": [
+            {
+              "x": 815,
+              "y": 630
+            },
+            {
+              "x": 815,
+              "y": 613
+            },
+            {
+              "x": 815,
+              "y": 629
+            },
+            {
+              "x": 815,
+              "y": 613
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 164,
+            "y": 182
+          },
+          "centers": [
+            {
+              "x": 545,
+              "y": 665
+            },
+            {
+              "x": 545,
+              "y": 649
+            },
+            {
+              "x": 545,
+              "y": 665
+            },
+            {
+              "x": 545,
+              "y": 649
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": false,
+          "artExtent": {
+            "x": 103,
+            "y": 147
+          },
+          "centers": [
+            {
+              "x": 734,
+              "y": 650
+            },
+            {
+              "x": 734,
+              "y": 634
+            },
+            {
+              "x": 734,
+              "y": 650
+            },
+            {
+              "x": 734,
+              "y": 634
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        }
+      ]
+    },
+    {
+      "id": "arm_left",
+      "sense": 4,
+      "baseArtExtent": {
+        "x": 190,
+        "y": 250
+      },
+      "cellSize": [
+        320,
+        256
+      ],
+      "directions": [
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 190,
+            "y": 250
+          },
+          "centers": [
+            {
+              "x": 365,
+              "y": 1160
+            },
+            {
+              "x": 230,
+              "y": 892
+            },
+            {
+              "x": 365,
+              "y": 1160
+            },
+            {
+              "x": 290,
+              "y": 1125
+            }
+          ],
+          "angles": [
+            0,
+            -150,
+            0,
+            -12
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 175,
+            "y": 235
+          },
+          "centers": [
+            {
+              "x": 285,
+              "y": 1045
+            },
+            {
+              "x": 270,
+              "y": 1020
+            },
+            {
+              "x": 285,
+              "y": 1045
+            },
+            {
+              "x": 345,
+              "y": 1030
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 155,
+            "y": 215
+          },
+          "centers": [
+            {
+              "x": 605,
+              "y": 1005
+            },
+            {
+              "x": 560,
+              "y": 1020
+            },
+            {
+              "x": 515,
+              "y": 1010
+            },
+            {
+              "x": 560,
+              "y": 1020
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": false,
+          "artExtent": {
+            "x": 135,
+            "y": 190
+          },
+          "centers": [
+            {
+              "x": 334,
+              "y": 995
+            },
+            {
+              "x": 324,
+              "y": 1010
+            },
+            {
+              "x": 334,
+              "y": 985
+            },
+            {
+              "x": 324,
+              "y": 1010
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": -1
+        }
+      ]
+    },
+    {
+      "id": "arm_right",
+      "sense": 4,
+      "baseArtExtent": {
+        "x": 175,
+        "y": 235
+      },
+      "cellSize": [
+        320,
+        256
+      ],
+      "directions": [
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 175,
+            "y": 235
+          },
+          "centers": [
+            {
+              "x": 705,
+              "y": 1060
+            },
+            {
+              "x": 745,
+              "y": 990
+            },
+            {
+              "x": 705,
+              "y": 1060
+            },
+            {
+              "x": 705,
+              "y": 1050
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 190,
+            "y": 250
+          },
+          "centers": [
+            {
+              "x": 640,
+              "y": 1160
+            },
+            {
+              "x": 830,
+              "y": 897
+            },
+            {
+              "x": 640,
+              "y": 1160
+            },
+            {
+              "x": 705,
+              "y": 1125
+            }
+          ],
+          "angles": [
+            0,
+            150,
+            0,
+            12
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        },
+        {
+          "visible": false,
+          "artExtent": {
+            "x": 135,
+            "y": 190
+          },
+          "centers": [
+            {
+              "x": 690,
+              "y": 995
+            },
+            {
+              "x": 700,
+              "y": 1010
+            },
+            {
+              "x": 690,
+              "y": 985
+            },
+            {
+              "x": 700,
+              "y": 1010
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": -1
+        },
+        {
+          "visible": true,
+          "artExtent": {
+            "x": 155,
+            "y": 215
+          },
+          "centers": [
+            {
+              "x": 419,
+              "y": 1005
+            },
+            {
+              "x": 464,
+              "y": 1020
+            },
+            {
+              "x": 509,
+              "y": 1010
+            },
+            {
+              "x": 464,
+              "y": 1020
+            }
+          ],
+          "angles": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mirrorX": false,
+          "sortingOffset": 1
+        }
+      ]
+    }
+  ]
+}

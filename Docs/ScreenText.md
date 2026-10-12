@@ -1,11 +1,11 @@
 # 屏幕字幕
-> 2026-10-11 修正：普通旁白保留蟹爪兰花框；死亡提示单独使用原淡金色 RGB(0.86, 0.82, 0.61)、屏幕正中、无框。不因提示锁行动或暂停世界，播放透明度仍由原播放器控制。当前接线见 [EmergenceUI.md](EmergenceUI.md)。
+> 2026-10-12 修正：开场及其他普通字幕恢复原淡金色 RGB(0.86, 0.82, 0.61)、中上方居中、无框；死亡提示仍使用原淡金色、屏幕正中、无框。不因提示锁行动或暂停世界，播放透明度仍由原播放器控制。NPC 对话框独立保留四角花边，顶部花冠仅用于暂停面板。当前接线见 [EmergenceUI.md](EmergenceUI.md)。
 
 
 
 ## 已实现规则
 
-- 主场景 `Screen Text` 是独立的屏幕 Canvas。普通旁白使用花框，死亡提示为淡金色、屏幕正中、无底框；没有感官要求，不锁移动、不暂停世界，不拦截鼠标。死亡提示不会进入 NPC 对话。
+- 主场景 `Screen Text` 是独立的屏幕 Canvas。开场及其他普通字幕为原淡金色、中上方居中、无框；死亡提示为淡金色、屏幕正中、无框。没有感官要求，不锁移动、不暂停世界，不拦截鼠标；字幕不进入 NPC 对话框。
 - 逐字显示 → 完整停留 → 淡出。重生仍按原有延迟执行，字幕可在重生后继续播放。原有死亡 IMGUI 提示框已移除；死亡流程本身的短暂冻结保持原样。
 - 普通提示按触发顺序排队：前一句打字、停留、淡出完成，再经过可调句间间隔，才播放下一句。死亡提示立即抢占并清空待播队列，播放期间拒绝普通提示；禁用显示组件也会清空队列。
 - 所有剧情文案初始为空，由 Inspector 配置。空文本不会显示。死亡点文本为空时使用默认死亡文本，两者都为空则不显示。
@@ -22,10 +22,10 @@
 
 ## 字体与外观
 
-2026-10-10 字体修复：用户已导入 `Assets/Art/fonts/fonts/NotoSansSC-Medium.asset`，主场景 Text 已改用它及其配套材质。该资产是静态 TMP 字库，源字体未随包导入；当前文案的“沌”缺失，因此在其 Fallback Font Asset Table 中加入同包 `NotoSansJP-Regular`（该字已确认存在）。主字体能覆盖的字仍优先使用简体字体。以后新增文案若缺字，需补充支持该字的后备字库，或导入完整源字体重新生成；不要只把现有静态资产切为 Dynamic。下面导入源字体的步骤仅用于未来替换或扩充字体，不是当前运行的前置要求。
+2026-10-10 字体修复（历史方案，当前主字体见下文）：用户已导入 `Assets/Art/fonts/fonts/NotoSansSC-Medium.asset`，主场景 Text 已改用它及其配套材质。该资产是静态 TMP 字库，源字体未随包导入；当前文案的“沌”缺失，因此在其 Fallback Font Asset Table 中加入同包 `NotoSansJP-Regular`（该字已确认存在）。主字体能覆盖的字仍优先使用简体字体。以后新增文案若缺字，需补充支持该字的后备字库，或导入完整源字体重新生成；不要只把现有静态资产切为 Dynamic。下面导入源字体的步骤仅用于未来替换或扩充字体，不是当前运行的前置要求。
 
 - `Screen Text / ScreenTextPresenter`：Characters Per Second 默认 12、Hold Seconds 默认 3、Fade Seconds 默认 0.8、Message Gap Seconds 默认 0.8（句间空白间隔，设为 0 直接衔接）。停留时间从整句显示完开始计算。使用非缩放时间，不改动世界时间，也未增加密码面板协调规则。
-- `Screen Text / Text`：TextMeshProUGUI 的 Font Asset、Font Size、Color，以及 RectTransform 的位置和尺寸。默认按 1920×1080 缩放，字号 30。普通旁白沿用现有框内排版；死亡播放期间临时锚点 (0.5, 0.5)、偏移零、尺寸 1300×240，结束后恢复普通旁白排版。
+- `Screen Text / Text`：TextMeshProUGUI 的 Font Asset、Font Size、Color，以及 RectTransform 的位置和尺寸。默认按 1920×1080 缩放，字号 30，淡金色 RGB(0.86,0.82,0.61)。普通字幕锚点 (0.5,0.62)、中心轴心、零偏移、尺寸 1300×240、Center 对齐；死亡播放期间临时锚点 (0.5,0.5)、零偏移、相同尺寸、Midline 对齐，结束后恢复普通字幕排版。`EmergenceNarrationFrame` 仅负责样式，旧旁白框始终隐藏，不改播放器透明度。
 - 已导入 Unity TMP Essential Resources。**自带 LiberationSans 仅用于基础接线，不能完整显示中文。** 项目此前没有中文字体，请导入你有使用授权的中文 `.ttf/.otf`，右键字体 `Create → TextMeshPro → Font Asset`，使用 Dynamic 图集并允许 Multi Atlas Textures（较多中文时），再把生成的 TMP 字体赋给 `Text / Font Asset`。发布时保留源字体、图集和授权文件；也可用 Font Asset Creator 预生成全部最终文案的静态字库。
 - 不要把 Screen Text 放到会被开场关闭的 World Root 或玩家对象下面。不要把 UI 纳入世界视觉隐藏组。保持 Raycast Target 关闭。
 
@@ -49,3 +49,9 @@
 填写正式文案并配置中文字体后，在 Unity Play 中查看长句换行、中文缺字、实际字号和开场节奏。批处理检查不能替代这些视觉验收。
 
 2026-10-10：Unity 2022.3.62f3 隔离工程编译与上述 Play Mode 检查通过（`SCREEN_TEXT_CHECKS_PASS`）。正式场景仅合并 6 个检查点的组件列表、新增字幕对象及根列表，其他既有场景块保持原样。未进行中文字体视觉验收或发布构建。
+
+## 当前字体（2026-10-12）
+
+按用户要求，所有游戏 UI 统一为得意黑的原生斜体 `SmileySans-Oblique`；字幕使用动态 `Assets/Art/fonts/SmileySans-Oblique SDF.asset` 及其配套材质，完整源 TTF 随项目嵌入。原 Noto 字库保留作缺字后备，旧静态字库方案不再作为主字体。字体本身已倾斜，Text 的 Font Style 不再额外勾选 Italic。
+
+普通开场字幕保持原淡金 RGB(0.86,0.82,0.61)、30号、锚点(0.5,0.62)、Center，无框；死亡仍正中无框，播放 alpha 继续由原 Presenter 控制。本次换字体不改文案、字符速度、队列、触发、世界时间或玩家行动。首次新建字幕的 ScreenTextSetup 优先引用统一得意字体；可用 EmergenceFontChecks 检查当前场景与默认字体配置。

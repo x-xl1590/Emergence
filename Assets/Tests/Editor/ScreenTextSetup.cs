@@ -43,7 +43,8 @@ namespace Perception.EditorTests
             var presenter = Object.FindObjectOfType<ScreenTextPresenter>(true);
             if (presenter == null)
             {
-                var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+                var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Art/fonts/SmileySans-Oblique SDF.asset") ??
+                    AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
                 if (font == null) throw new InvalidOperationException("请先通过 Window/TextMeshPro/Import TMP Essential Resources 导入基础资源。");
                 var root = new GameObject("Screen Text", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
                 Undo.RegisterCreatedObjectUndo(root, "添加屏幕字幕");

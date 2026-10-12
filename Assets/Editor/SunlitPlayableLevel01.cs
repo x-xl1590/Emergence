@@ -58,7 +58,7 @@ namespace Perception.Editor
             if (GUILayout.Button("画树墙 · 同步原碰撞")) Paint("World/Room Grid/Walls", "Hedge");
             if (GUILayout.Button("保存并更新树墙")) EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             if (GUILayout.Button("查看下庭")) Frame();
-            EditorGUILayout.HelpBox("树墙画在原 Walls 碰撞层，保存后同步连续绿篱顶与窄下沿。", MessageType.None);
+            EditorGUILayout.HelpBox("树墙画在原 Walls 碰撞层，保存后同步灌木轮廓，并保留已配置的光照材质。", MessageType.None);
         }
 
         private static void Poll()

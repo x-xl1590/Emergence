@@ -22,6 +22,8 @@ namespace Perception.World
         private Health _health;
         private float _progress;
         public bool IsCompleted { get; private set; }
+        /// <summary>本物理步是否满足真实蓄力条件，仅供表现读取。</summary>
+        public bool IsCharging { get; private set; }
         public bool IsActivated => isActiveAndEnabled && _area != null && _area.enabled &&
             _plateA != null && _plateB != null && _plateA.isActiveAndEnabled && _plateB.isActiveAndEnabled &&
             _plateA.IsPressed && _plateB.IsPressed;
@@ -61,30 +63,35 @@ namespace Perception.World
             if (_plateB != null) _plateB.PressedChanged -= OnPlateChanged;
             if (_health != null) _health.Died -= OnPlayerDied;
             _progress = 0f;
+            IsCharging = false;
         }
 
         private void OnPlateChanged(bool pressed)
         {
-            if (!IsActivated) _progress = 0f;
+            if (!IsActivated) { _progress = 0f; IsCharging = false; }
         }
 
         private void OnPlayerDied()
         {
+            IsCharging = false;
             if (!IsCompleted) _progress = 0f;
         }
 
         private void FixedUpdate()
         {
             // 顺序 75：先读取压力板（50）的本步状态，再由门（100）处理碰撞。
+            IsCharging = false;
             if (!IsActivated) { _progress = 0f; return; }
             if (IsCompleted) { _progress = 1f; return; }
             if (_health.IsDead) { _progress = 0f; return; }
             bool charging = _player.isActiveAndEnabled && _senses.isActiveAndEnabled &&
                 _senses.IsEnabled(SenseKind.Touch) && OverlapsPlayer();
+            IsCharging = charging;
             float seconds = charging ? _chargeSeconds : _drainSeconds;
             _progress = Mathf.MoveTowards(_progress, charging ? 1f : 0f, Time.fixedDeltaTime / Mathf.Max(0.1f, seconds));
             if (_progress < 1f || _door == null || !_door.isActiveAndEnabled) return;
             IsCompleted = true;
+            IsCharging = false;
             _door.UnlockPermanently();
         }
 

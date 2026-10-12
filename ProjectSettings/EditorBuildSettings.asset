@@ -6,6 +6,27 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Game/00_Opening.unity
+    guid: a0462d7243c67aa4e8b1bfe5d2b96a38
+  - enabled: 1
+    path: Assets/Scenes/Game/10_Level01_SunlitCourtyard.unity
+    guid: 005b2b665f1e2ce42a621e50360721bb
+  - enabled: 1
+    path: Assets/Scenes/Game/20_Level02_Snowfield.unity
+    guid: 1a4da78c98a26a54ea359047ac1ff6ae
+  - enabled: 1
+    path: Assets/Scenes/Game/30_Level03_UndergroundRain.unity
+    guid: 1369f52cf18f89e4aa1484bca38c392c
+  - enabled: 1
+    path: Assets/Scenes/Game/40_Level04_Ocean.unity
+    guid: f7756f582bd93884da3dda2586b9165e
+  - enabled: 1
+    path: Assets/Scenes/Game/50_Level05_StarNight.unity
+    guid: a37309eb2c76cba47aca5707e8512049
+  - enabled: 1
+    path: Assets/Scenes/Game/60_Ending.unity
+    guid: 3d6a61c3476e7cd4293b3cdef452149f
+  - enabled: 1
     path: Assets/Scenes/PerceptionWatcher.unity
     guid: 15012f89e46e0b940997c4fffe93236a
   m_configObjects: {}

@@ -15,6 +15,8 @@ namespace Perception.Senses
 
         /// <summary>先更新状态，再通知订阅者；重复设置不会发出通知。</summary>
         public event Action<SenseChange> Changed;
+        /// <summary>只对已解锁感官的关闭→开启请求调用；返回 false 可暂缓本次开启，不更改解锁状态。</summary>
+        public event Func<SenseKind, bool> EnableRequested;
 
         public SenseKind Unlocked => State.Unlocked;
         public SenseKind Enabled => State.Enabled;
@@ -41,6 +43,11 @@ namespace Perception.Senses
         public bool TrySetEnabled(SenseKind kind, bool enabled)
         {
             bool wasEnabled = State.IsEnabled(kind);
+            if (enabled && !wasEnabled && State.IsUnlocked(kind) && EnableRequested != null)
+            {
+                foreach (Func<SenseKind, bool> request in EnableRequested.GetInvocationList())
+                    if (!request(kind)) return false;
+            }
             if (!State.TrySetEnabled(kind, enabled)) return false;
             if (wasEnabled != enabled)
             {

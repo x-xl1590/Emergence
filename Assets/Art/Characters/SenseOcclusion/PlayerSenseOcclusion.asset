@@ -1,0 +1,378 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa104c33725a4bab9492c24c32a46d02, type: 3}
+  m_Name: PlayerSenseOcclusion
+  m_EditorClassIdentifier: 
+  characterFrames:
+  - {fileID: -3624963018517930303, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: 1938681547079533236, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: -3767354596667619876, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: -3102094716161850311, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: 1243182719892263300, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: -1906906747415744189, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: 7262788698067396487, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: 6305243104474092496, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: -4507236107445626916, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: -8200102192715852997, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: -5778310564712774604, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: 4493377268441183408, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: 2511574795211095326, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: 3180781207825301863, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: 3387433600271127079, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  - {fileID: -5753693276992723374, guid: beefe81e10c7b7f47a5e61c07df0635f, type: 3}
+  characterCellSize: {x: 1024, y: 1408}
+  parts:
+  - id: mask
+    sense: 8
+    frames:
+    - {fileID: -1500434286138515679, guid: 53985f235e02c5d41ba97d6352bca17b, type: 3}
+    - {fileID: -6360993356421438715, guid: 53985f235e02c5d41ba97d6352bca17b, type: 3}
+    - {fileID: 8361238145581414157, guid: 53985f235e02c5d41ba97d6352bca17b, type: 3}
+    - {fileID: 8413009867309371872, guid: 53985f235e02c5d41ba97d6352bca17b, type: 3}
+    - {fileID: -768729992933490657, guid: 53985f235e02c5d41ba97d6352bca17b, type: 3}
+    - {fileID: -1703653863568391926, guid: 53985f235e02c5d41ba97d6352bca17b, type: 3}
+    - {fileID: 7554989086305057005, guid: 53985f235e02c5d41ba97d6352bca17b, type: 3}
+    - {fileID: -4962791934937458907, guid: 53985f235e02c5d41ba97d6352bca17b, type: 3}
+    baseArtExtent: {x: 350, y: 150}
+    directions:
+    - visible: 1
+      artExtent: {x: 350, y: 150}
+      centers:
+      - {x: 535, y: 735}
+      - {x: 535, y: 719}
+      - {x: 535, y: 735}
+      - {x: 535, y: 719}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 0
+      artExtent: {x: 350, y: 150}
+      centers:
+      - {x: 535, y: 725}
+      - {x: 535, y: 708}
+      - {x: 535, y: 724}
+      - {x: 535, y: 708}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 1
+      artExtent: {x: 180, y: 145}
+      centers:
+      - {x: 305, y: 740}
+      - {x: 305, y: 724}
+      - {x: 305, y: 740}
+      - {x: 305, y: 724}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 1
+      artExtent: {x: 180, y: 145}
+      centers:
+      - {x: 719, y: 740}
+      - {x: 719, y: 724}
+      - {x: 719, y: 740}
+      - {x: 719, y: 724}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 1
+      sortingOffset: 1
+  - id: ear_left
+    sense: 2
+    frames:
+    - {fileID: -7445728071658925487, guid: fc491495252d1d049836bf8d68902807, type: 3}
+    - {fileID: 8178716830372218254, guid: fc491495252d1d049836bf8d68902807, type: 3}
+    - {fileID: 2975844415380894926, guid: fc491495252d1d049836bf8d68902807, type: 3}
+    - {fileID: -2976350714625828769, guid: fc491495252d1d049836bf8d68902807, type: 3}
+    - {fileID: -6911553060991820443, guid: fc491495252d1d049836bf8d68902807, type: 3}
+    - {fileID: -4192951171115103867, guid: fc491495252d1d049836bf8d68902807, type: 3}
+    - {fileID: 8359472784361259591, guid: fc491495252d1d049836bf8d68902807, type: 3}
+    - {fileID: 716285925592252219, guid: fc491495252d1d049836bf8d68902807, type: 3}
+    baseArtExtent: {x: 125, y: 160}
+    directions:
+    - visible: 1
+      artExtent: {x: 125, y: 160}
+      centers:
+      - {x: 235, y: 625}
+      - {x: 235, y: 609}
+      - {x: 235, y: 625}
+      - {x: 235, y: 609}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 1
+      artExtent: {x: 125, y: 160}
+      centers:
+      - {x: 195, y: 630}
+      - {x: 195, y: 613}
+      - {x: 195, y: 629}
+      - {x: 195, y: 613}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 0
+      artExtent: {x: 103, y: 147}
+      centers:
+      - {x: 290, y: 650}
+      - {x: 290, y: 634}
+      - {x: 290, y: 650}
+      - {x: 290, y: 634}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 1
+      artExtent: {x: 164, y: 182}
+      centers:
+      - {x: 479, y: 665}
+      - {x: 479, y: 649}
+      - {x: 479, y: 665}
+      - {x: 479, y: 649}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+  - id: ear_right
+    sense: 2
+    frames:
+    - {fileID: -6549626373175682989, guid: b9333bf6eee570d46ba5ac60cba8ff17, type: 3}
+    - {fileID: -3087222469452113509, guid: b9333bf6eee570d46ba5ac60cba8ff17, type: 3}
+    - {fileID: -6513397445303518069, guid: b9333bf6eee570d46ba5ac60cba8ff17, type: 3}
+    - {fileID: -3754232150427410664, guid: b9333bf6eee570d46ba5ac60cba8ff17, type: 3}
+    - {fileID: 2314560761921160347, guid: b9333bf6eee570d46ba5ac60cba8ff17, type: 3}
+    - {fileID: 8179816756222128207, guid: b9333bf6eee570d46ba5ac60cba8ff17, type: 3}
+    - {fileID: -7445478329898104423, guid: b9333bf6eee570d46ba5ac60cba8ff17, type: 3}
+    - {fileID: -479056884218845205, guid: b9333bf6eee570d46ba5ac60cba8ff17, type: 3}
+    baseArtExtent: {x: 125, y: 160}
+    directions:
+    - visible: 1
+      artExtent: {x: 125, y: 160}
+      centers:
+      - {x: 867, y: 625}
+      - {x: 867, y: 609}
+      - {x: 867, y: 625}
+      - {x: 867, y: 609}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 0
+      artExtent: {x: 125, y: 160}
+      centers:
+      - {x: 815, y: 630}
+      - {x: 815, y: 613}
+      - {x: 815, y: 629}
+      - {x: 815, y: 613}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 1
+      artExtent: {x: 164, y: 182}
+      centers:
+      - {x: 545, y: 665}
+      - {x: 545, y: 649}
+      - {x: 545, y: 665}
+      - {x: 545, y: 649}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 0
+      artExtent: {x: 103, y: 147}
+      centers:
+      - {x: 734, y: 650}
+      - {x: 734, y: 634}
+      - {x: 734, y: 650}
+      - {x: 734, y: 634}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+  - id: arm_left
+    sense: 4
+    frames:
+    - {fileID: -2006570803361742672, guid: 7c6c430556b6c7947b60c84c33fc4307, type: 3}
+    - {fileID: 6245318490896018626, guid: 7c6c430556b6c7947b60c84c33fc4307, type: 3}
+    - {fileID: -15360209545130936, guid: 7c6c430556b6c7947b60c84c33fc4307, type: 3}
+    - {fileID: -3957856345986711647, guid: 7c6c430556b6c7947b60c84c33fc4307, type: 3}
+    - {fileID: 5354407138180907403, guid: 7c6c430556b6c7947b60c84c33fc4307, type: 3}
+    - {fileID: 7652362431465714119, guid: 7c6c430556b6c7947b60c84c33fc4307, type: 3}
+    - {fileID: -8705221486635607281, guid: 7c6c430556b6c7947b60c84c33fc4307, type: 3}
+    - {fileID: -2357162219394449715, guid: 7c6c430556b6c7947b60c84c33fc4307, type: 3}
+    baseArtExtent: {x: 190, y: 250}
+    directions:
+    - visible: 1
+      artExtent: {x: 190, y: 250}
+      centers:
+      - {x: 365, y: 1160}
+      - {x: 230, y: 892}
+      - {x: 365, y: 1160}
+      - {x: 290, y: 1125}
+      angles:
+      - 0
+      - -150
+      - 0
+      - -12
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 1
+      artExtent: {x: 175, y: 235}
+      centers:
+      - {x: 285, y: 1045}
+      - {x: 270, y: 1020}
+      - {x: 285, y: 1045}
+      - {x: 345, y: 1030}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 1
+      artExtent: {x: 155, y: 215}
+      centers:
+      - {x: 605, y: 1005}
+      - {x: 560, y: 1020}
+      - {x: 515, y: 1010}
+      - {x: 560, y: 1020}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 0
+      artExtent: {x: 135, y: 190}
+      centers:
+      - {x: 334, y: 995}
+      - {x: 324, y: 1010}
+      - {x: 334, y: 985}
+      - {x: 324, y: 1010}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: -1
+  - id: arm_right
+    sense: 4
+    frames:
+    - {fileID: -8095193937666252978, guid: 2a0addc6aa5e35040a9271a9ccc4b093, type: 3}
+    - {fileID: 1592558074228695993, guid: 2a0addc6aa5e35040a9271a9ccc4b093, type: 3}
+    - {fileID: 4566301578834578674, guid: 2a0addc6aa5e35040a9271a9ccc4b093, type: 3}
+    - {fileID: 4899478017496068520, guid: 2a0addc6aa5e35040a9271a9ccc4b093, type: 3}
+    - {fileID: 2140437572182108788, guid: 2a0addc6aa5e35040a9271a9ccc4b093, type: 3}
+    - {fileID: -2656500824068011012, guid: 2a0addc6aa5e35040a9271a9ccc4b093, type: 3}
+    - {fileID: 4626237996833440745, guid: 2a0addc6aa5e35040a9271a9ccc4b093, type: 3}
+    - {fileID: -1727090277422187479, guid: 2a0addc6aa5e35040a9271a9ccc4b093, type: 3}
+    baseArtExtent: {x: 175, y: 235}
+    directions:
+    - visible: 1
+      artExtent: {x: 175, y: 235}
+      centers:
+      - {x: 705, y: 1060}
+      - {x: 745, y: 990}
+      - {x: 705, y: 1060}
+      - {x: 705, y: 1050}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 1
+      artExtent: {x: 190, y: 250}
+      centers:
+      - {x: 640, y: 1160}
+      - {x: 830, y: 897}
+      - {x: 640, y: 1160}
+      - {x: 705, y: 1125}
+      angles:
+      - 0
+      - 150
+      - 0
+      - 12
+      mirrorX: 0
+      sortingOffset: 1
+    - visible: 0
+      artExtent: {x: 135, y: 190}
+      centers:
+      - {x: 690, y: 995}
+      - {x: 700, y: 1010}
+      - {x: 690, y: 985}
+      - {x: 700, y: 1010}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: -1
+    - visible: 1
+      artExtent: {x: 155, y: 215}
+      centers:
+      - {x: 419, y: 1005}
+      - {x: 464, y: 1020}
+      - {x: 509, y: 1010}
+      - {x: 464, y: 1020}
+      angles:
+      - 0
+      - 0
+      - 0
+      - 0
+      mirrorX: 0
+      sortingOffset: 1

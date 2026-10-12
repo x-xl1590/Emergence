@@ -153,8 +153,8 @@ namespace Perception.Player
             if (Time.timeScale <= 0f || (!CanListen && _terminal == null)) return;
             if (_textStyle == null)
             {
-                _textStyle = new GUIStyle(GUI.skin.label) { fontSize = 19, wordWrap = true };
-                _promptStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
+                _textStyle = new GUIStyle(GUI.skin.label) { font = EmergenceUIFont.Font, fontSize = 19, wordWrap = true };
+                _promptStyle = new GUIStyle(GUI.skin.label) { font = EmergenceUIFont.Font, fontSize = 16, alignment = TextAnchor.MiddleCenter };
             }
             if (IsTalking)
             {

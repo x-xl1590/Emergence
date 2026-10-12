@@ -1,3 +1,4 @@
+using Perception.Flow;
 using Perception.Player;
 using UnityEngine;
 
@@ -9,6 +10,8 @@ namespace Perception.World
         public enum Phase { Opening, ApproachWall, ContactPause, Playing }
         [Tooltip("测试时跳过开场和自动撞墙，直接交还移动控制；取消勾选恢复完整流程。")]
         [SerializeField] private bool _skipOpening;
+        [Tooltip("独立第一关使用：携带跨场景会话返回时跳过开场，直接新开第一关仍播放完整演出。")]
+        [SerializeField] private bool _skipOpeningWithSession;
         [SerializeField] private OpeningSequenceController _opening;
         [SerializeField] private Transform _worldRoot;
         [SerializeField] private PlayerController _player;
@@ -22,10 +25,12 @@ namespace Perception.World
         [SerializeField] private Vector2 _approachDirection = Vector2.up;
         [SerializeField, Min(0f)] private float _impactPause = 0.3f;
         private float _phaseTime;
+        private bool _skipForThisRun;
         public Phase CurrentPhase { get; private set; }
 
         private void Awake()
         {
+            _skipForThisRun = _skipOpening || (_skipOpeningWithSession && GameSessionState.HasSnapshot);
             if (_opening == null || _worldRoot == null || _player == null || _diamond == null ||
                 _motor == null || _probe == null || _arrivalWall == null || _cameraFollow == null)
             {
@@ -54,7 +59,7 @@ namespace Perception.World
 
         private void LateUpdate()
         {
-            if (CurrentPhase == Phase.Opening && _skipOpening)
+            if (CurrentPhase == Phase.Opening && _skipForThisRun)
             {
                 _opening.SkipToGameplay(_diamond);
                 HandOverToGameplay();

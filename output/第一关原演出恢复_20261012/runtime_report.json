@@ -1,0 +1,98 @@
+{
+    "startedUtc": "2026-10-12T01:28:26.2929617Z",
+    "finishedUtc": "2026-10-12T01:28:42.0055221Z",
+    "scene": "Assets/Scenes/Game/10_Level01_SunlitCourtyard.unity",
+    "success": true,
+    "lastStage": "FreshReload",
+    "sceneHashBefore": "faef3d980b032f447aeac99a2cb2d9860527683c4bdea0b9709940f60b60f947",
+    "sceneHashAfter": "faef3d980b032f447aeac99a2cb2d9860527683c4bdea0b9709940f60b60f947",
+    "sceneHashUnchanged": true,
+    "editorSceneSetupRestored": true,
+    "editorDirtyScenesBefore": [
+        "Assets/Scenes/Game/00_Opening.unity",
+        "Assets/Scenes/Game/10_Level01_SunlitCourtyard.unity"
+    ],
+    "editorDirtyScenesAfter": [
+        "Assets/Scenes/Game/00_Opening.unity",
+        "Assets/Scenes/Game/10_Level01_SunlitCourtyard.unity"
+    ],
+    "editorDirtySceneFlagsRestored": true,
+    "originalRunInBackground": false,
+    "runInBackgroundRestored": true,
+    "openingCueCount": 6,
+    "preservedReloadOpeningMessages": 0,
+    "realWallContact": true,
+    "contactPauseObserved": true,
+    "deathRequestedThroughHealth": true,
+    "expectedArrivalSpeed": 1.3679999113082886,
+    "observedArrivalSpeed": 1.3679999113082886,
+    "flightSamples": [
+        {
+            "requestedSeconds": 4.0,
+            "actualSeconds": 4.018872261047363,
+            "cameraY": -178.26441955566407,
+            "cameraSize": 6.936744213104248,
+            "symbolProgressSum": 0.0,
+            "guideAlphaSum": 0.615686297416687,
+            "arrivalRingVertices": 0
+        },
+        {
+            "requestedSeconds": 14.199999809265137,
+            "actualSeconds": 14.223359107971192,
+            "cameraY": -132.94654846191407,
+            "cameraSize": 26.0,
+            "symbolProgressSum": 0.20389318466186524,
+            "guideAlphaSum": 1.7490196228027344,
+            "arrivalRingVertices": 0
+        },
+        {
+            "requestedSeconds": 17.799999237060548,
+            "actualSeconds": 17.816341400146486,
+            "cameraY": -118.57461547851563,
+            "cameraSize": 26.0,
+            "symbolProgressSum": 1.4081707000732422,
+            "guideAlphaSum": 1.7490196228027344,
+            "arrivalRingVertices": 0
+        },
+        {
+            "requestedSeconds": 29.0,
+            "actualSeconds": 29.017492294311525,
+            "cameraY": -73.77001190185547,
+            "cameraSize": 26.0,
+            "symbolProgressSum": 4.0,
+            "guideAlphaSum": 1.7490196228027344,
+            "arrivalRingVertices": 41
+        },
+        {
+            "requestedSeconds": 33.0,
+            "actualSeconds": 33.02238464355469,
+            "cameraY": -57.75044250488281,
+            "cameraSize": 26.0,
+            "symbolProgressSum": 4.0,
+            "guideAlphaSum": 1.7490196228027344,
+            "arrivalRingVertices": 455
+        }
+    ],
+    "checks": [
+        "fresh 第一关真实隐藏 Player/World；感官 None；180 单位演出终点对齐原出生点。",
+        "通过真实 OpeningSequenceState.Step 模拟四次松开/按住，挣脱次数恰为四次。",
+        "快进前真实游戏时间推进至少 0.25 秒，实际相机随飞行上升。",
+        "快进采样后由真实 Update 更新相机、四符号描线参数、Guide 透明度和同心圆顶点；未直接调用 Evaluate 冒充播放。",
+        "真实末段交接进入 ApproachWall，刚体继承非零速度，输入仍禁用。",
+        "真实 WallContactProbe.Contact 命中指定墙；ApproachWall→ContactPause→Playing，没有以超时代替碰墙。",
+        "正式 Health 致死→PlayerRespawn 复活回本关检查点；LevelFlow 保持 Playing，不重播开场。",
+        "真实保留会话重载第一关直接 Playing，玩家正常激活；观察至少 0.5 游戏秒没有开场字幕消息/触发记录。",
+        "真实清空会话重载第一关回到 Opening，Player/World 隐藏，挣扎次数与感官均清零。"
+    ],
+    "errors": [],
+    "limits": [
+        "四次 W 由 OpeningSequenceState.Step 模拟输入，未操作真实键盘。",
+        "飞行先真实推进少量游戏时间，再按本场符号起始时间/描线时长采样，并快进到 4/29/33/51 秒；没有实时等待完整 52 秒。",
+        "符号验证读取实际 SpriteRenderer 的描线参数，Guide 验证实际 LineRenderer 的透明度和顶点；没有截图或像素观感验收。",
+        "末段交接、真实 Physics2D 碰墙、Health 致死及 PlayerRespawn 复活在真实 Play 中运行。",
+        "暂时禁用玩家输入以避免键盘污染，致死前恢复 PlayerController 使重生沿用正式状态。",
+        "从当前编辑场景进入 Play 后在运行时 Single 加载正式第一关；不保存/关闭编辑场景，退出 Play 由 Unity 恢复原编辑内容。",
+        "错误捕获限定于隔离加载第一关开始之后，不把原编辑场景进入 Play 时的既有错误当成第一关验收结果。",
+        "没有验证独立构建、整关通关或开场/结局骨架内容。"
+    ]
+}

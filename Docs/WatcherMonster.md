@@ -1,5 +1,15 @@
 # 视觉怪物：注视者
 
+## 2026-10-12：第一关八只普通注视者动画
+
+本次只给旧整合场景 `Assets/Scenes/PerceptionWatcher.unity` 中 `World/Room Grid/Walls` 下的八只普通 Watcher 接入纯黑四方向图片。每只移动根节点增加 `World/FourDirectionAnimator`，Body 增加 Animator，复用现有 `Art/Characters/Shadow/ShadowMonster.controller` 和 `walk_black.png`；没有增加 DarknessWatcher 或特殊激活规则。原 VisionLink 继续控制视觉显隐和追逐联系，EnemyBrain、ActorMotor2D、刚体、碰撞、接触伤害与死亡复位保持现有接线。动画仅根据真实位移切换 Idle/Walk，停步保留朝向，5 fps、四帧 0.8 秒循环，PNG 已包含同步步伐的上下起伏。
+
+`Perception → 接入第一关黑影动画` 调用 `Perception.EditorTools.CharacterAnimationSetup.InstallLevelOne`，优先处理已迁移到 `Assets/Scenes/Game/10_Level01_SunlitCourtyard.unity` 的普通 Watcher；当前该独立场景仍为空流程骨架，因此精确回退旧整合场景的上述八实例，数量或原组件引用不符合预期则拒绝执行。此入口不迁移关卡内容、不在空场景造怪，也不修改玩家、第四关既有单只黑影、其他怪物或 Watcher / DarknessWatcher 预制体资产。一次性安装请求新增 `levelOneOnly: true`，将 `CharacterAnimationInstall.request.json` 分流到此入口；未设置时保留原人物与第四关入口。
+
+安装前备份当前内存场景，接线时保持原图片世界高度，并在保存前比对原怪物根组件，防止改动 AI 或物理参数。新增组件仅做动画适配，不扩大原视觉联系范围、不加入寻路；不要将实例图片覆盖 Apply 回预制体。完整素材、状态机参数与接线见 [CharacterAnimation.md](CharacterAnimation.md)。
+
+本轮 `CharacterAnimationChecks.RunBatch` 场景检查要求九个黑影动画 driver：第一关八只普通 Watcher 加第四关原有指定 DarknessWatcher，各自引用 Body Animator 和原 VisionLink.Observer；玩家另计。本轮独立副本已通过编译和该八加一场景接线检查，并复跑原隔离 Play Mode 检查，分别确认 `LEVEL_ONE_SHADOW_ANIMATION_PASS` 与 `CHARACTER_ANIMATION_PASS`；正式编辑器已完成增量安装并备份当前内存场景，记录见本次工作区 output/第一关黑影动画_20261012/LiveInstallResult.json。人工仍需查看第一关八只黑影在可见/遮挡/闭眼、顶墙、暂停与死亡复位时的动画及原行为。下文红色方块和旧场景参数保留为历史原型说明，新增第一关实例外观以本节为准。
+
 ## 已确认的规则
 
 玩家开启视觉、怪物位于玩家视觉范围内、两者之间没有墙体阻挡时，注视者追逐玩家。关闭视觉、超出范围、被墙体遮挡或目标失效时停止，不继续调查玩家最后位置，也不读取失联后的玩家位置。

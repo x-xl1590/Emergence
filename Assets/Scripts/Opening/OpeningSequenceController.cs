@@ -1,3 +1,4 @@
+using Perception.UI;
 using UnityEngine;
 
 namespace Perception.World
@@ -177,7 +178,7 @@ namespace Perception.World
             if (prompt.Length == 0) return;
             if (_hintStyle == null)
             {
-                _hintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 16 };
+                _hintStyle = new GUIStyle(GUI.skin.label) { font = EmergenceUIFont.Font, alignment = TextAnchor.MiddleCenter, fontSize = 16 };
                 _hintStyle.normal.textColor = new Color(0.65f, 0.73f, 0.71f, 0.8f);
             }
             GUI.Label(new Rect(0f, Screen.height - 65f, Screen.width, 30f), prompt, _hintStyle);

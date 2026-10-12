@@ -1,3 +1,5 @@
+using Perception.Audio;
+using Perception.UI;
 using Perception.Senses;
 using UnityEngine;
 
@@ -9,6 +11,10 @@ namespace Perception.Player
     public sealed class HearingNoisePresenter : MonoBehaviour
     {
         [SerializeField] private HearingNoiseLoad _load;
+        [SerializeField] private SfxManager _sfxManager;
+        [Tooltip("区域直接挂载的 Clip 优先；留空时才用集中音效库的噪声候选。")]
+        [SerializeField] private SfxLibrary _library;
+        [SerializeField] private string _noiseCueId;
         [SerializeField] private Material _lineMaterial;
         [SerializeField, Range(0f, 1f)] private float _maxVolume = 0.35f;
         [SerializeField, Min(0.1f)] private float _radius = 0.82f;
@@ -63,6 +69,12 @@ namespace Perception.Player
             float amount = _load != null && _load.isActiveAndEnabled ? _load.Load : 0f;
             bool exposed = _load != null && _load.IsExposed;
             var clip = exposed ? _load.CurrentArea.Clip : null;
+            float cueGain = 1f;
+            if (exposed && clip == null && _library != null)
+            {
+                AudioCue cue = _library.Resolve(_noiseCueId);
+                if (cue != null) { clip = cue.Clip; cueGain = cue.Volume; }
+            }
             if (clip == null) _audio.Stop();
             else
             {
@@ -73,7 +85,9 @@ namespace Perception.Player
                     if (clip.length > 0f) _audio.time = Mathf.Repeat(Time.time, clip.length);
                     _audio.Play();
                 }
-                _audio.volume = Mathf.Clamp01(_maxVolume) * Mathf.Lerp(0.15f, 1f, amount);
+                float sfxGain = _sfxManager == null ? 1f :
+                    !_sfxManager.isActiveAndEnabled || _sfxManager.Muted ? 0f : _sfxManager.Volume;
+                _audio.volume = Mathf.Clamp01(_maxVolume) * Mathf.Lerp(0.15f, 1f, amount) * cueGain * sfxGain;
             }
             if (exposed) _phase += Time.deltaTime * Mathf.Lerp(2f, 12f, amount);
             int count = amount > 0f ? Mathf.CeilToInt(amount * ArcCount) : 0;
@@ -102,7 +116,7 @@ namespace Perception.Player
         {
             if (_load == null || !_load.isActiveAndEnabled || !_load.IsCritical) return;
             if (_warningStyle == null)
-                _warningStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 18 };
+                _warningStyle = new GUIStyle(GUI.skin.box) { font = EmergenceUIFont.Font, alignment = TextAnchor.MiddleCenter, fontSize = 18 };
             GUI.Box(new Rect(Screen.width * 0.5f - 170f, 45f, 340f, 36f),
                 _load.IsExposed ? "噪声过载 · 按 2 关闭听觉" : "噪声负荷正在恢复", _warningStyle);
         }

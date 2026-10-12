@@ -1,3 +1,4 @@
+using Perception.UI;
 using Perception.World;
 using UnityEngine;
 
@@ -17,7 +18,7 @@ namespace Perception.Player
         {
             if (_useCanvasView) return;
             if (!_player.isActiveAndEnabled) return;
-            if (_style == null) _style = new GUIStyle(GUI.skin.box) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
+            if (_style == null) _style = new GUIStyle(GUI.skin.box) { font = EmergenceUIFont.Font, fontSize = 16, alignment = TextAnchor.MiddleCenter };
             string protection = _health.IsInvulnerable ? " · 保护中" : "";
             GUI.Box(new Rect(16, 16, 190, 34), "生命 " + _health.CurrentHealth + " / " + _health.MaxHealth + protection, _style);
         }

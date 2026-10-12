@@ -198,7 +198,8 @@ namespace Perception.EditorTools
             label.maxVisibleCharacters = int.MaxValue;
             frame.SendMessage("LateUpdate");
             Check(presenter.IsShowing && Time.timeScale == 1f && player.CanToggleSenses && !label.raycastTarget,
-                "旁白框沿用字幕且不暂停/不抢输入");
+                "普通淡金字幕沿用原播放且不暂停/不抢输入");
+            CheckPlainNarrationStyle(label, frame);
             Capture("04_Narration", presenter);
             CheckDeathNarration(presenter, frame, player, senses);
             menu.Open();
@@ -229,9 +230,13 @@ namespace Perception.EditorTools
             Vector2 position = rect.anchoredPosition, size = rect.sizeDelta;
             Color color = label.color;
             TextAlignmentOptions alignment = label.alignment;
-            Action checkNormalStyle = () => Check(rect.anchorMin == anchorMin && rect.anchorMax == anchorMax &&
-                rect.pivot == pivot && rect.anchoredPosition == position && rect.sizeDelta == size &&
-                label.alignment == alignment && SameRgb(label.color, color), "恢复普通旁白原布局与颜色");
+            Action checkNormalStyle = () =>
+            {
+                Check(rect.anchorMin == anchorMin && rect.anchorMax == anchorMax &&
+                    rect.pivot == pivot && rect.anchoredPosition == position && rect.sizeDelta == size &&
+                    label.alignment == alignment && SameRgb(label.color, color), "恢复普通字幕原布局与颜色");
+                CheckPlainNarrationStyle(label, frame);
+            };
 
             float previousScale = Time.timeScale;
             bool previousAudioPause = AudioListener.pause;
@@ -240,7 +245,7 @@ namespace Perception.EditorTools
             Check(presenter.Show("这里并非终点。", 100), "死亡提示沿用原优先级入口");
             label.alpha = 0.42f;
             frame.SendMessage("LateUpdate");
-            Check(presenter.CurrentPriority == 100 && border.alpha == 0f &&
+            Check(presenter.CurrentPriority == 100 && IsBorderHidden(border) &&
                 SameRgb(label.color, new Color(0.86f, 0.82f, 0.61f)) && Mathf.Approximately(label.alpha, 0.42f),
                 "死亡提示无花框、淡金且保留播放器的淡出透明度");
             Check(rect.anchorMin == Vector2.one * 0.5f && rect.anchorMax == Vector2.one * 0.5f &&
@@ -248,7 +253,7 @@ namespace Perception.EditorTools
                 rect.sizeDelta == new Vector2(1300f, 240f) && label.alignment == TextAlignmentOptions.Midline,
                 "死亡提示使用 1300×240 的正中居中版式");
             Check(Time.timeScale == previousScale && AudioListener.pause == previousAudioPause &&
-                player.CanToggleSenses && !label.raycastTarget && !border.blocksRaycasts && !border.interactable,
+                player.CanToggleSenses && !label.raycastTarget && (border == null || (!border.blocksRaycasts && !border.interactable)),
                 "死亡提示样式不暂停、不遮挡点击、不接管玩家输入");
             Check(player.TryToggleSense(SenseKind.Vision) && player.TryToggleSense(SenseKind.Vision) &&
                 senses.Enabled == previousSenses, "死亡提示期间原感官输入仍可用且测试后恢复状态");
@@ -259,24 +264,39 @@ namespace Perception.EditorTools
             label.alpha = 0.37f;
             frame.enabled = false;
             checkNormalStyle();
-            Check(border.alpha == 0f && Mathf.Approximately(label.alpha, 0.37f) && presenter.CurrentPriority == 100,
+            Check(IsBorderHidden(border) && Mathf.Approximately(label.alpha, 0.37f) && presenter.CurrentPriority == 100,
                 "样式组件停用会恢复布局且不改变字幕播放或透明度");
             frame.enabled = true;
             frame.SendMessage("LateUpdate");
-            Check(border.alpha == 0f && SameRgb(label.color, new Color(0.86f, 0.82f, 0.61f)),
+            Check(IsBorderHidden(border) && SameRgb(label.color, new Color(0.86f, 0.82f, 0.61f)),
                 "样式组件重新启用后按现有死亡提示恢复无框样式");
             presenter.Clear();
             Check(presenter.Show("没有声音，没有方向，仿佛宇宙初开之前的混沌。"), "死亡提示结束后普通旁白可播放");
             frame.SendMessage("LateUpdate");
             checkNormalStyle();
-            Check(presenter.CurrentPriority == 0 && Mathf.Approximately(border.alpha, label.alpha) && border.alpha > 0f,
-                "后续普通旁白恢复花框并继续跟随字幕透明度");
+            Check(presenter.CurrentPriority == 0 && IsBorderHidden(border) && Mathf.Approximately(label.alpha, 1f),
+                "后续普通字幕仍为淡金无框，透明度继续由原播放器控制");
             label.maxVisibleCharacters = int.MaxValue;
             Capture("06_NarrationRestored", presenter);
         }
 
         private static bool SameRgb(Color first, Color second) =>
             Mathf.Approximately(first.r, second.r) && Mathf.Approximately(first.g, second.g) && Mathf.Approximately(first.b, second.b);
+
+        private static bool IsBorderHidden(CanvasGroup border) => border == null || Mathf.Approximately(border.alpha, 0f);
+
+        private static void CheckPlainNarrationStyle(TMP_Text label, EmergenceNarrationFrame frame)
+        {
+            var rect = label.rectTransform;
+            var border = (CanvasGroup)new SerializedObject(frame).FindProperty("_frame").objectReferenceValue;
+            Check(rect.anchorMin == new Vector2(0.5f, 0.62f) && rect.anchorMax == new Vector2(0.5f, 0.62f) &&
+                rect.pivot == Vector2.one * 0.5f && rect.anchoredPosition == Vector2.zero &&
+                rect.sizeDelta == new Vector2(1300f, 240f) && label.alignment == TextAlignmentOptions.Center &&
+                Mathf.Approximately(label.fontSize, 30f), "普通字幕恢复原居中偏上版式与字号");
+            Check(SameRgb(label.color, new Color(0.86f, 0.82f, 0.61f)) && IsBorderHidden(border) &&
+                !label.raycastTarget && (border == null || (!border.blocksRaycasts && !border.interactable)),
+                "普通字幕淡金、无框且不遮挡操作");
+        }
 
         private static void CheckMenuThemes(EmergenceHudView hud)
         {

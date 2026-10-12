@@ -1,0 +1,5 @@
+恢复原演出与 6 条字幕。
+ArrivalWall=World/Room Grid/Walls
+Spawn=(-1.9, -7.84, 0)
+地图/玩家/碰撞签名保持不变；原源未保存，当前第一关美术保留。
+备份=C:/Users/hecai65647/Desktop/5人聚光灯/scene_recovery/opening_restore_result\Backups_20261012_092538644

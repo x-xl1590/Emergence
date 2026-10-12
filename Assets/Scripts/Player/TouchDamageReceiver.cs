@@ -1,6 +1,7 @@
 using Perception.Senses;
 using Perception.World;
 using UnityEngine;
+using System;
 
 namespace Perception.Player
 {
@@ -13,6 +14,8 @@ namespace Perception.Player
         private Health _health;
         private SenseController _senses;
         private PlayerController _player;
+        /// <summary>只报告实际扣血的弹幕命中；无敌挡弹和触觉虚化不报告。</summary>
+        public event Action<bool> ProjectileDamageApplied;
         public bool IsTangible => isActiveAndEnabled && _player.isActiveAndEnabled && !_health.IsDead &&
             _senses.isActiveAndEnabled && _senses.IsEnabled(SenseKind.Touch);
 
@@ -25,7 +28,8 @@ namespace Perception.Player
         public bool ReceiveProjectile(int damage)
         {
             if (!IsTangible) return false;
-            _health.TryApplyDamage(damage, _hitProtection);
+            if (_health.TryApplyDamage(damage, _hitProtection))
+                ProjectileDamageApplied?.Invoke(_health.IsDead);
             // 无敌期间仍挡下弹丸，但不重复扣血；虚化才允许弹丸继续检查后方。
             return true;
         }

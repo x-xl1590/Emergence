@@ -197,25 +197,35 @@ namespace Perception.EditorTools
         private static void StyleNarration(ScreenTextPresenter presenter)
         {
             var label = (TMP_Text)new SerializedObject(presenter).FindProperty("_label").objectReferenceValue;
-            var oldRect = label.rectTransform;
-            // 设置普通旁白的花框样式；下方组件让优先级 100 的死亡提示使用无框、正中淡金字。
-            // 只改呈现，不替换 Presenter，不修改文案、队列、触发、NPC 或重生流程。
-            Anchor(oldRect, new Vector2(0.5f, 0.65f), new Vector2(0.5f, 0.5f), new Vector2(-140f, -20), new Vector2(910, 228));
+            // 恢复 ScreenText 原金色字幕；NPC 对话有独立面板，不能给开场共用播放器套框。
+            Anchor(label.rectTransform, new Vector2(0.5f, 0.62f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 240));
             label.fontSize = 30f;
-            label.color = Paper;
-            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.color = new Color(0.86f, 0.82f, 0.61f, 1f);
+            label.alignment = TextAlignmentOptions.Center;
             label.enableWordWrapping = true;
             label.raycastTarget = false;
-            Image panel = Picture("Narration Frame", presenter.transform, "Panel_Narration.png", new Vector2(-140, 0), new Vector2(1200, 392));
-            panel.rectTransform.anchorMin = panel.rectTransform.anchorMax = new Vector2(0.5f, 0.65f);
-            panel.transform.SetAsFirstSibling();
-            var group = panel.gameObject.AddComponent<CanvasGroup>();
-            group.alpha = 0;
-            group.blocksRaycasts = false;
-            group.interactable = false;
-            OptionalOrnament(panel.transform, "Panel_Narration_Ornament.png");
-            var style = presenter.gameObject.AddComponent<EmergenceNarrationFrame>();
+            var legacyFrame = presenter.transform.Find("Narration Frame");
+            CanvasGroup group = legacyFrame != null ? legacyFrame.GetComponent<CanvasGroup>() : null;
+            if (group != null)
+            {
+                group.alpha = 0f;
+                group.blocksRaycasts = false;
+                group.interactable = false;
+            }
+            if (legacyFrame != null) legacyFrame.gameObject.SetActive(false);
+            var style = presenter.GetComponent<EmergenceNarrationFrame>();
+            if (style == null) style = presenter.gameObject.AddComponent<EmergenceNarrationFrame>();
             Set(style, "_presenter", presenter); Set(style, "_label", label); Set(style, "_frame", group);
+        }
+
+        [MenuItem("Perception/UI/恢复原金色字幕与对话框样式")]
+        public static void RestoreNarrationStyle()
+        {
+            if (Application.isPlaying) return;
+            var presenter = Object.FindObjectOfType<ScreenTextPresenter>(true);
+            if (presenter == null) throw new InvalidOperationException("请打开含 Screen Text 的正式场景。");
+            StyleNarration(presenter);
+            EditorSceneManager.MarkSceneDirty(presenter.gameObject.scene);
         }
 
         private static GameObject Overlay(string name, Transform parent, string title, out RectTransform card)
@@ -359,8 +369,7 @@ namespace Perception.EditorTools
             scroll.viewport.anchoredPosition = new Vector2(0, -60);
             scroll.viewport.sizeDelta = new Vector2(910, 124);
             var presenter = Object.FindObjectOfType<ScreenTextPresenter>(true);
-            var label = (TMP_Text)new SerializedObject(presenter).FindProperty("_label").objectReferenceValue;
-            label.rectTransform.sizeDelta = new Vector2(910, 228);
+            StyleNarration(presenter);
             foreach (var button in hud.GetComponentsInChildren<Button>(true))
             {
                 if (button.name == "Resume" || button.name == "Start") ConfigurePrimaryButton(button);

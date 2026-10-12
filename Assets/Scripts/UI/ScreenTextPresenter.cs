@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -18,9 +19,19 @@ namespace Perception.UI
         private float _gapRemaining;
         private float _elapsed;
         private int _characterCount;
+        private int _visibleCharacters;
         private int _priority;
+        private int _nextMessageId;
+        private int _currentMessageId;
         public bool IsShowing { get; private set; }
         public int CurrentPriority => _priority;
+        public int CurrentMessageId => IsShowing ? _currentMessageId : 0;
+        /// <summary>对应的句子完全淡出或被清除后通知；bool 为 true 表示自然播放结束。</summary>
+        public event Action<int, bool> MessageEnded;
+        /// <summary>实际开始显示整句时通知音频表现，排队入队不会提前发声。</summary>
+        public event Action<string, int> MessageBegan;
+        /// <summary>真实显现字符的表现通知；略过空白与标点，掉帧时一帧至多通知一次。</summary>
+        public event Action<char, int> CharacterRevealed;
 
         private void Awake()
         {
@@ -50,10 +61,13 @@ namespace Perception.UI
             _label.ForceMeshUpdate();
             _characterCount = _label.textInfo.characterCount;
             _label.maxVisibleCharacters = 0;
+            _visibleCharacters = 0;
             _label.alpha = 1f;
             _elapsed = 0f;
             _priority = priority;
+            _currentMessageId = ++_nextMessageId;
             IsShowing = true;
+            MessageBegan?.Invoke(text, priority);
         }
 
         public void Clear()
@@ -63,13 +77,19 @@ namespace Perception.UI
             HideCurrent();
         }
 
-        private void HideCurrent()
+        private void HideCurrent(bool completed = false)
         {
+            int endedId = IsShowing ? _currentMessageId : 0;
             IsShowing = false;
             _priority = 0;
-            if (_label == null) return;
-            _label.text = string.Empty;
-            _label.alpha = 0f;
+            _currentMessageId = 0;
+            _visibleCharacters = 0;
+            if (_label != null)
+            {
+                _label.text = string.Empty;
+                _label.alpha = 0f;
+            }
+            if (endedId != 0) MessageEnded?.Invoke(endedId, completed);
         }
 
         private void Update()
@@ -84,12 +104,22 @@ namespace Perception.UI
             // 字幕跨越重生继续播放；只使用自己的计时，不修改 Time.timeScale。
             _elapsed += Time.unscaledDeltaTime;
             float speed = Mathf.Max(1f, _charactersPerSecond);
-            _label.maxVisibleCharacters = Mathf.Min(_characterCount, Mathf.FloorToInt(_elapsed * speed));
+            int visibleCharacters = Mathf.Min(_characterCount, Mathf.FloorToInt(_elapsed * speed));
+            _label.maxVisibleCharacters = visibleCharacters;
+            // TMP 的字符索引已去掉富文本标记；只通知本帧真实出现的一个可发声字符。
+            for (int i = visibleCharacters - 1; i >= _visibleCharacters; i--)
+            {
+                char character = _label.textInfo.characterInfo[i].character;
+                if (!char.IsLetterOrDigit(character)) continue;
+                CharacterRevealed?.Invoke(character, _priority);
+                break;
+            }
+            _visibleCharacters = visibleCharacters;
             float fadeTime = _elapsed - _characterCount / speed - Mathf.Max(0f, _holdSeconds);
             if (fadeTime < 0f) return;
             if (_fadeSeconds <= 0f || fadeTime >= _fadeSeconds)
             {
-                HideCurrent();
+                HideCurrent(true);
                 _gapRemaining = Mathf.Max(0f, _messageGapSeconds);
             }
             else _label.alpha = 1f - fadeTime / _fadeSeconds;

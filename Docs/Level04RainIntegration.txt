@@ -1,0 +1,39 @@
+接入目标
+Assets/Scenes/Game/40_Level04_Ocean.unity。
+保留恢复后的16个矩形园圃、9350个墙格、0.25 Grid、玩家出生(142.8,-2.5)、原重生与返回第三关出口。
+本次沿现有地图铺图，没有将它重建为设计参考图的房间轮廓。
+
+外观
+Assets/Art/Level04Rain：24张原生图裁片、地砖Tile、独立URP 2D Unlit材质、雨和雪专属Prefab。
+256像素裁片以1024 PPU导入；地砖显示按2倍Tile矩阵铺0.5单位砖，墙体碰撞仍为0.25单位。
+地面PNG忽略alpha，避免浅色底透黑；装饰和弹幕保留alpha。
+Level04 Cream Ground：浅色地面；Level04 Sage Beds：园圃底。
+Level04 Rain Art：按原边界铺放的绿篱/花盆与天气对象。
+原Walls (1)仅关闭TilemapRenderer，Tilemap及其CompositeCollider2D保持原样。
+原角色动画、UI、音效、气味线索和出口均不替换。
+
+天气与交互
+出生横通道：雨滴，发射器中心(133.835,-2.08)。
+中部横通道：雪花，发射器中心(133.835,7.42)。
+上部横通道：无伤花瓣，区域中心(133.835,16.82)。
+这是空间分区，没有擅自添加定时换天气/过关规则。
+两个挡雨箱位于(140.7,-3.3)、(145.1,-3.3)，复用PushableBox及原触觉碰撞逻辑。
+触觉拾取位于(142.8,-3.45)，进入触发区解锁并开启触觉，仍使用SenseController；之后按3切换。
+雨雪使用原AmbientProjectileEmitter、AmbientProjectile、AmbientProjectileVisual：关闭触觉时穿过玩家、仍被箱子和墙挡住；开启时每次有效命中扣1点，沿用原无敌保护。
+场景没有原双压力板、蓄力门和密码终端，本次没有虚构完整解谜接线；这些素材可用于下一步按实际方案布置。
+
+新增类与生命周期
+Assets/Scripts/Level04/Level04PetalDrift.cs：独立的花瓣表现，避免将无伤装饰混进伤害组件。Update按Time.deltaTime生成/移动至多48片花瓣，暂停时停止；创建/销毁时向WorldVisualGroup注册/移除Renderer。没有Collider和伤害入口，闭眼只隐藏图像。
+Inspector引用：World为本场WorldVisualGroup；Sprites为petal_a/b；Material为Level04_Unlit；Area为29×2.5，间隔0.16秒。
+Assets/Editor/Level04/Level04RainIntegration.cs：编辑器专用接入工具，不进入游戏构建。导入设置、生成专属Tile/Prefab、场景接线、原墙格和Collider序列化保护、接入前备份。
+Level04RainChecks.cs：独立验证工程中的测试工具，不自动操作正式编辑器窗口。
+
+验证边界
+实际验证结果以Verification/APPLIED.txt、PlayChecks.txt、PLAY_PASS.txt及截图为准。
+独立副本通过后回写正式工程，回写前校验原第四关文件SHA256，防止覆盖并发场景修改。
+没有执行发布构建；不会把单项接入测试称为完整通关验收。
+
+查看
+在其他任务结束后，退出Play，打开Assets/Scenes/Game/40_Level04_Ocean.unity，再Play。
+已有场景内存不会由后台强制重载；如果一直开着旧第四关，请重新打开场景。
+

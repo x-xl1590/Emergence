@@ -3,11 +3,12 @@ using UnityEngine;
 
 namespace Perception.UI
 {
-    /// <summary>普通旁白保留花框，死亡提示改为正中淡金字；只调整样式，沿用原字幕播放。</summary>
+    /// <summary>开场/普通字幕沿用原淡金无框排版，死亡提示临时居中；只调整样式，不改变字幕播放。</summary>
     public sealed class EmergenceNarrationFrame : MonoBehaviour
     {
         [SerializeField] private ScreenTextPresenter _presenter;
         [SerializeField] private TMP_Text _label;
+        // 保留旧场景引用以兼容已接入版本，旁白不再显示对话花框。
         [SerializeField] private CanvasGroup _frame;
         private const int DeathPriority = 100;
         private bool _hasNormalStyle;
@@ -16,7 +17,11 @@ namespace Perception.UI
         private Color _normalColor;
         private TextAlignmentOptions _normalAlignment;
 
-        private void OnEnable() => CacheNormalStyle();
+        private void OnEnable()
+        {
+            CacheNormalStyle();
+            if (_frame != null) _frame.alpha = 0f;
+        }
 
         private void CacheNormalStyle()
         {
@@ -43,7 +48,7 @@ namespace Perception.UI
                 if (death) ApplyDeathStyle();
                 else RestoreNormalStyle();
             }
-            if (_frame != null) _frame.alpha = showing && !death ? _label.alpha : 0f;
+            if (_frame != null) _frame.alpha = 0f;
         }
 
         private void ApplyDeathStyle()

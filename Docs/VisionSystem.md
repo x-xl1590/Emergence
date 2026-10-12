@@ -1,5 +1,7 @@
 # 无视觉探索与开场衔接
 
+2026-10-12 增量：当前唯一主场景为 `PerceptionWatcher.unity`，描边人物动画及第四关纯黑怪物接线见 [CharacterAnimation.md](CharacterAnimation.md)。本文保留早期整合场景和视觉规则的历史说明；下文既有验证结果不代表本轮动画验证已经通过。
+
 整合入口为 `Assets/Scenes/PerceptionStart.unity`。它复制当前开场的构图、双圆环、悬线与镜头参数，并追加无视觉探索。原 `OpeningActOne.unity` 保留为独立演出；其当前序列化飞行距离为 100，整合时沿用，不用脚本默认值 150 覆盖。
 
 目前建议打开 `Assets/Scenes/PerceptionTilemap.unity`：它从上述整合场景复制当前配置，将矩形墙转换成半单位瓦片，保留原场景。新版本开启视觉时显示墙体与地板瓦片，绘制与大小设置见 `Docs/TilemapRoom.md`。
@@ -37,7 +39,7 @@ SensePickup --> SenseController : 解锁并开启
 - `LevelFlow` 对应总架构的流程层，仅编排开场与控制交接。开场期间玩家与房间不参与模拟；位置以场景为准——Awake 只把 Player 坐标交给开场，由 `OpeningSequenceController` 把菱形与镜头起点整体平移到该点，使演出终点落在出生点，运行时不再搬迁玩家或房间。交接后原开场不再写镜头与主角位置。接管帧同时启用房间与玩家、并当场锁定镜头跟随偏移（早于自动接近），之后镜头随玩家一起走过接近段。
 - `DiamondVisual` 只绘制菱形与柔光。开场通过配置复制实现外观一致；原表现组件继续绘制背景和远处圆环，避免背景瞬间消失。
 - `VisionPresenter` 对应原 `PlayerFeedback` 的视觉职责。它订阅感官状态，控制世界渲染组及无视觉反馈，不承担敌人感知。
-- `PlayerAppearance` 独立订阅同一 SenseController：视觉开启且指定角色 Sprite 时显示图片并关闭 DiamondVisual；视觉关闭时恢复菱形。没有指定 Sprite 时保留菱形，防止主角消失；不改变碰撞、移动或拾取物外观。
+- `PlayerAppearance` 独立订阅同一 SenseController：视觉开启且角色 SpriteRenderer 有图片时显示人物并关闭 DiamondVisual；视觉关闭时恢复菱形。没有图片时保留菱形，防止主角消失；不改变碰撞、移动或拾取物外观。已接动画时只控制 Renderer.enabled，不反写 Sprite，也不禁用 Animator；帧动画由独立 FourDirectionAnimator 与 Unity Animator 负责。
 - `WorldVisualGroup` 使用 Renderer.forceRenderingOff 隐藏配置的图形，不改 Renderer.enabled 的原本状态，不禁用 GameObject 或 Collider。一个渲染器只交给一个渲染组管理；新增世界渲染对象需要显式加入组。菜单 `Perception > 复制房间` 会按“原件已被哪些数组字段引用”把副本的对应渲染器与接触反馈自动追加进这些列表，不需要重新拖动脚本。
 - `WallContactProbe` 只报告真实碰撞，不决定怎么画线。墙体表现与流程各自订阅并过滤需要的事件。
 - `WallOutline` 支持 BoxCollider2D 和 CompositeCollider2D 的闭合轮廓。Tilemap 的相邻墙格先合并边界，再按真实周长截取局部线段，拐角加入顶点；多条路径只选距离接触点最近的一条，避免跨接独立障碍物。几何形状变化后更新路径缓存，不直接支持任意 PolygonCollider2D 或开放折线。
@@ -46,7 +48,7 @@ SensePickup --> SenseController : 解锁并开启
 
 ## 可调参数与接线
 
-瓦片场景的 Player 已挂载 PlayerAppearance。将角色图片以 `Sprite (2D and UI)` 导入，把对应 Sprite 拖入 `Vision Sprite`；Sprite Sheet 则拖入切片后的单张 Sprite。`Sprite Scale` 和 `Sprite Offset` 只调整图片大小与位置，玩家碰撞箱不受影响。生成的 Character Sprite 子对象仅用于表现，不要加入 WorldVisualGroup；开启视觉时使用已配置的 URP Unlit 材质。目前仓库没有角色美术，插槽保留为空，等待指定资源。此版本仅支持静态 Sprite，动画待素材确定后接入。
+Player 的 PlayerAppearance 保留 `Vision Sprite` 作为初帧和静态回退；正式主场景现使用描边 4×4 图集，`Renderer` 引用持久 `Character Sprite` 子对象，Animator 与 FourDirectionAnimator 播放四方向 Idle/Walk。`Sprite Scale` 和 `Sprite Offset` 只调整图片大小与位置，玩家碰撞箱不受影响。Character Sprite 仅用于表现，不加入 WorldVisualGroup；开启视觉时使用已配置的 URP Unlit 材质。完整图集、状态机参数及编辑器安装入口见 [CharacterAnimation.md](CharacterAnimation.md)。
 
 | 组件 | 参数 | 当前值与用途 |
 | --- | --- | --- |
