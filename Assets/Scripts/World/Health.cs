@@ -45,5 +45,14 @@ namespace Perception.World
             _protectedUntil = Time.time + Mathf.Max(0f, protectionSeconds);
             Revived?.Invoke();
         }
+
+        /// <summary>主动结束生命供流程重试使用；绕过受伤保护，普通危险仍只能通过 TryApplyDamage。</summary>
+        public bool TryEndLife()
+        {
+            if (Time.timeScale <= 0f || !isActiveAndEnabled || IsDead) return false;
+            _currentHealth = 0;
+            Died?.Invoke();
+            return true;
+        }
     }
 }

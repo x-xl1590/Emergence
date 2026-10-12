@@ -11,13 +11,19 @@ namespace Perception.Player
     [RequireComponent(typeof(SenseController))]
     public sealed class TouchInteractor : MonoBehaviour
     {
+        [Tooltip("在箱内开启触觉时的推开速度（力度），世界单位/秒；0 表示禁用主动挤箱。")]
+        [SerializeField, Min(0f)] private float _pushSpeed = 3f;
+        [Tooltip("每次开启触觉主动推开的最大距离；受障碍阻挡时会提前停止，不保证完全脱离。")]
+        [SerializeField, Min(0f)] private float _pushDistance = 0.65f;
         private SenseController _senses;
+        private ActorMotor2D _motor;
         private Collider2D[] _playerColliders;
         private readonly HashSet<Collider2D> _deferred = new HashSet<Collider2D>();
 
         private void Awake()
         {
             _senses = GetComponent<SenseController>();
+            _motor = GetComponent<ActorMotor2D>();
             _playerColliders = GetComponentsInChildren<Collider2D>(true);
         }
         private void OnEnable()
@@ -35,7 +41,27 @@ namespace Perception.Player
         }
         private void OnChanged(SenseChange change)
         {
-            if (change.Kind == SenseKind.Touch) Refresh();
+            if (change.Kind != SenseKind.Touch) return;
+            Refresh();
+            if (change.IsEnabled) PushOverlappingBoxes();
+        }
+
+        private void PushOverlappingBoxes()
+        {
+            if (!isActiveAndEnabled || _pushSpeed <= 0f || _pushDistance <= 0f) return;
+            Vector2 direction = _motor != null ? _motor.FacingDirection : Vector2.up;
+            foreach (var box in PushableBox.Active)
+            {
+                if (box == null || box.gameObject.scene != gameObject.scene || box.Colliders == null) continue;
+                bool overlapping = false;
+                foreach (var collider in box.Colliders)
+                {
+                    if (!Usable(collider)) continue;
+                    foreach (var player in _playerColliders)
+                        if (Usable(player) && player.Distance(collider).isOverlapped) overlapping = true;
+                }
+                if (overlapping) box.TryPushAwayFromObstacles(direction, _pushSpeed, _pushDistance);
+            }
         }
         private void FixedUpdate() => Refresh();
 

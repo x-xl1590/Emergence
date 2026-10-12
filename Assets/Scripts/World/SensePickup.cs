@@ -10,6 +10,9 @@ namespace Perception.World
         [SerializeField] private bool _enableOnPickup = true;
         [SerializeField] private SenseUnlockFlow _unlockFlow;
         private bool _collected;
+        public bool IsCollected => _collected;
+        public SenseKind Sense => _sense;
+        public void RestoreCollected() { _collected = true; gameObject.SetActive(false); }
 
         private void OnTriggerEnter2D(Collider2D other)
         {

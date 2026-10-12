@@ -1,16 +1,12 @@
-# 感知代码架构与类图
+# 目标架构与规划类图
 
-> **当前实现以 [CurrentArchitecture.md](CurrentArchitecture.md) 为准。** 本文件保留初始目标架构，后面的类图包含大量尚未实现的类、方法与关系，不能作为当前代码 API 使用。现有输入、感官、视觉、PlayerAppearance、墙体轮廓与开场交接的实际类图和调用顺序已单独梳理。
+> **当前实现请阅读 [CurrentArchitecture.md](CurrentArchitecture.md)。** 本文件保留最初设计思路，下面的类图包含尚未实现的类型、成员和关系，不是当前代码 API，也不是必须补齐的任务清单。
 
-本设计面向以“涌现”为主题的 21 天 Game Jam，依据 `AGENTS.md` 与 `Docs/GameOutline.md`。目前已实现输入、控制、移动与感官状态基础、无视觉渲染、墙体局部轮廓、视觉拾取和开场衔接。2026-10-04 已加入视觉怪物、死亡重生、压力板与门，以及声场、听觉接收与歌唱 NPC。实际接口见 `CurrentArchitecture.md` 和 `HearingSystem.md`。其余多通道 AI、声音吸引怪物与气味系统仍为规划；下方目标接口不等于现有实现。
+本项目围绕“涌现”参加 21 天 Game Jam。当前已经实现四种感官、三种怪物组合、世界声场/NPC、箱子与弹丸、机关、重生传送、气味线索、开场和拾取演出、屏幕字幕与感官 HUD。实际类图、目录职责、Unity 生命周期、主场景接线和实现边界统一维护在 CurrentArchitecture.md，避免在两份文档中维护重复且容易过时的摘要。
 
-触觉首版也已落地：玩家穿箱/推箱许可、箱子压板与挡弹丸、装饰型环境弹幕、三点生命及短暂受伤保护。实际实现采用 TouchInteractor / TouchDamageReceiver 等小组件，未照搬下面尚未实现的通用 TouchBody 目标接口。说明见 `Docs/TouchSystem.md`。
+继续采用 Unity 组件组合、集中的感官状态、独立世界记录和小型 AI 状态机。当前实际扩展点包括 IChaseTarget、ActorMotor2D、SoundEmitter、Health、Door、PlayerRespawn；不要为了匹配下方规划图而引入尚无需求的通用代理或接口。
 
-采用 **Unity 组件组合 + 集中的感官状态 + 独立的世界刺激 + 小型 AI 状态机**。优先让玩家和怪物复用移动、感知及物理规则，再通过配置与组件组合形成不同角色。扩展性集中在已有需求明确的变化点，不引入通用框架。
-
-当前房间采用半单位 Tilemap，配置见 `Docs/TilemapRoom.md`。TilemapRenderer 负责墙体外观，CompositeCollider2D 合并碰撞边界；WallOutline 提供边界上的局部路径，WallContactPresenter 负责展开与淡出。输入、移动及感官状态不依赖瓦片。WallOutline 同时兼容旧 BoxCollider2D 场景。
-
-PlayerAppearance 承担玩家自身的视觉表现，订阅 SenseController 的视觉状态，在 DiamondVisual 与角色 Sprite 之间切换；VisionPresenter 继续负责世界可见性与墙体反馈。两者读取同一状态，不互相控制，也不修改玩家物理组件。角色图片可在 Player 的 Inspector 中替换。
+场景尺寸、瓦片尺度、镜头和表现参数以 PerceptionWatcher.unity 的用户配置为准；本文不规定需要恢复的默认尺度。架构调整先核对现有实现与实际复用需求，再更新本文件相关规划。
 
 ## 目标总览类图（规划，非当前实现）
 

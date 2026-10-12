@@ -10,6 +10,7 @@ namespace Perception.World
         [Tooltip("测试时跳过开场和自动撞墙，直接交还移动控制；取消勾选恢复完整流程。")]
         [SerializeField] private bool _skipOpening;
         [SerializeField] private OpeningSequenceController _opening;
+        [SerializeField] private OpeningPrelude _prelude;
         [SerializeField] private Transform _worldRoot;
         [SerializeField] private PlayerController _player;
         [SerializeField] private DiamondVisual _diamond;
@@ -23,9 +24,12 @@ namespace Perception.World
         [SerializeField, Min(0f)] private float _impactPause = 0.3f;
         private float _phaseTime;
         public Phase CurrentPhase { get; private set; }
+        public event System.Action GameplayStarted;
 
         private void Awake()
         {
+            if (SaveSession.HasLaunchRequest) _skipOpening = SaveSession.PendingLoad != null;
+            if (_prelude != null) _prelude.Prepare(!_skipOpening);
             if (_opening == null || _worldRoot == null || _player == null || _diamond == null ||
                 _motor == null || _probe == null || _arrivalWall == null || _cameraFollow == null)
             {
@@ -106,6 +110,7 @@ namespace Perception.World
             _motor.Stop();
             CurrentPhase = Phase.Playing;
             _player.enabled = true;
+            GameplayStarted?.Invoke();
         }
     }
 }

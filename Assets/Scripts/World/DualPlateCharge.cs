@@ -22,6 +22,8 @@ namespace Perception.World
         private Health _health;
         private float _progress;
         public bool IsCompleted { get; private set; }
+        public event System.Action Completed;
+        public void RestoreCompleted() { IsCompleted = true; _progress = 0f; }
         public bool IsActivated => isActiveAndEnabled && _area != null && _area.enabled &&
             _plateA != null && _plateB != null && _plateA.isActiveAndEnabled && _plateB.isActiveAndEnabled &&
             _plateA.IsPressed && _plateB.IsPressed;
@@ -86,6 +88,7 @@ namespace Perception.World
             if (_progress < 1f || _door == null || !_door.isActiveAndEnabled) return;
             IsCompleted = true;
             _door.UnlockPermanently();
+            Completed?.Invoke();
         }
 
         private bool OverlapsPlayer()

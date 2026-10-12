@@ -97,7 +97,7 @@ namespace Perception.Player
             voice.Audio.panStereo = Mathf.Clamp(Vector2.Dot(heard.Direction, screenRight.normalized), -1f, 1f);
             float noiseGain = _noiseLoad != null && _noiseLoad.IsExposed ?
                 Mathf.Lerp(1f, _minimumNoiseGain, _noiseLoad.Load) : 1f;
-            voice.Audio.volume = heard.Strength * envelope * _volume * noiseGain;
+            voice.Audio.volume = heard.Strength * envelope * _volume * noiseGain * Perception.UI.AudioPreferences.Effects;
             if (voice.SourceId != sound.SourceId || voice.Sequence != sound.Sequence)
             {
                 voice.Audio.Stop();

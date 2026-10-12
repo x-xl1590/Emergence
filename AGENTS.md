@@ -1,5 +1,15 @@
 # 《感知 / Perception》项目规范
 
+- 新游戏前置文字：Opening Prelude 用两个原 ScreenTextPresenter 实例显示黑底金色诊断与居中独白，之后黑幕淡出衔接原开场；此前阻挡开场推进与旧字幕，不改全局时间。开场 Waiting 无移动延迟显示下方“按 W”，实际向上挣脱后隐藏，替换英文 OnGUI 提示。继续存档/Skip Opening 跳过，参数见 Docs/ScreenText.md。
+
+- 人物四方向行走已用 Animator 接入：PlayerWalkAnimator 读取 ActorMotor2D.MoveIntent，较大分量决定方向，等分量沿用上次方向；顶墙/推箱仍行走，停止保留方向首帧。视觉关闭保留菱形，PlayerAppearance 只管显隐，动画只改 Sprite。原画独立副本切片、5 FPS，可调 Playback Speed；保持原图片高度与碰撞箱。资源、职责与接线见 Docs/PlayerAnimation.md。
+
+- 三槽本地存档已实现，入口 Start Scene，用户将游戏场景改名为 GameScenes。标题与暂停均使用 UGUI；暂停存档也打开三槽选择，覆盖非空槽需确认，另存后自动存档跟随所选槽。保存当前检查点、已解锁感官/拾取物、永久门/蓄力完成及一次性检查点触发结果；继续满血、关闭所有感官、跳过开场，新游戏播放开场。退出后箱子复位，本局重试仍不复位。返回标题保存当前进度。UGUI Slider 调节独立保存的音乐/音效；NPC/怪物/机关/噪声归音效。稳定 SaveIdentity 不得随意重建；复制保存对象后运行接线工具检查重复 ID。职责与配置见 Docs/SaveSystem.md。
+
+- 箱内开启触觉时自动扫描周围实体并向远离障碍的空旷方向受控短推；空地沿当前面向，静止保留最后非零方向。Player/TouchInteractor 配置 Push Speed 和 Push Distance，PushableBox 逐步扫掠实体限距，遇阻停止，仍与玩家重叠时继续忽略这对碰撞直到分离。不得直接恢复重叠碰撞让解算器弹飞玩家。暂停菜单 Retry 经 PlayerRespawn.TryRetry 和 Health.TryEndLife 复用完整死亡重生事件，回当前检查点，保留解锁/永久开门，关闭感官，不复位箱子；主动重试绕过受伤保护，普通伤害不变。
+
+- NPC 对话与密码面板已迁移为 Game HUD 常驻 UGUI/TMP。NpcDialogueView 只读交互状态；PasswordDigitSlot 处理拖动/滚轮，PasswordTerminal 保留数字与校验；PauseMenuController 连接用户暂停/继续按钮并统一 Esc：密码先关闭、对话先结束、普通游玩开菜单；暂停内先关设置/存档子面板，再恢复。禁止叠加夺取密码/解锁演出暂停；控制器常驻，仅隐藏显示子对象。返回标题已接入，接线见 Docs/InteractionUI.md 与 Docs/SaveSystem.md。
+
 - 右下角感官 UI 使用 UGUI Button 原生 Sprite Swap，视觉/听觉/触觉/嗅觉对应数字键 1～4；未解锁或暂不可用隐藏按钮，不显示 locked/unavailable 图片。点击与键盘共用 PlayerController.TryToggleSense，最终调用 SenseController.TryToggle；不能绕过开场、暂停和重生限制。固定槽位避免解锁后位置跳动，暂不添加精神能力。接线见 Docs/SenseHud.md。
 
 - 屏幕字幕已接入：Canvas + TMP 打字机，淡黄色居中偏上；不要求感官、不锁移动、不暂停世界。每个重生目标上的 RespawnHint 独立配置死亡文本，死亡读取当前检查点，空文本回退默认提示；文案由用户填写。普通字幕按触发顺序排队，前句消失后等待可调句间间隔；死亡抢占并清空队列，重生不等待字幕结束；开场按实际阶段或参考飞行秒数触发，区域可设本局一次。当前已接入用户导入的 NotoSansSC-Medium 静态字库，并以 NotoSansJP-Regular 补缺字，见 Docs/ScreenText.md。
@@ -59,7 +69,7 @@
 - 本轮新增箱子、弹丸和碎散效果随视觉关闭隐藏，仅隐藏渲染而保留模拟。**原有撞墙金线和听觉方向短弧继续保留，不受此次隐藏要求影响。** 说明及参数见 `Docs/TouchSystem.md`。
 - 嗅觉轨迹首版：玩家实际移动始终留下有时限的世界记录，未获得或关闭嗅觉也生成；拾取后自动开启，按 4 切换，开启才显示未过期轨迹。默认每 0.18 单位采样、15 秒寿命、最多 512 个样本；静止不堆积。淡烟沿原行进方向轻微流动，新浓旧淡；无视觉仍显示。死亡保留旧迹自然消散，传送和重生断开采样不补长线。本轮没有嗅觉敌人或其他角色轨迹，见 Docs/SmellSystem.md。
 - 固定气味线索由编辑器放置，ScentMarker 支持永久点/路径、颜色浓度和文字；不占玩家轨迹容量。开启嗅觉时只显示摄像机画面内线索，无视觉可见、隔墙可闻。靠近显示最近一条下方淡文字，不影响移动、不进入对话。路径可在 Scene 拖点；粒子改为柔和薄雾、默认 0.3 秒渐隐，显示层抑制轨迹重叠。保留用户主场景轨迹 1000 秒寿命和 2048 容量，见 Docs/ScentMarkers.md。
-- 关卡间沿用同场景传送：LevelEnd 的 Trigger 指向目标起点 Transform；PlayerRespawn 传送玩家并将该起点设为新的重生点。可配置返回出口，往返都会更新检查点；保留过关时的生命与感官状态，不重置世界。落点与出口重叠时需离开再进入，避免循环传送。不新增独立场景或存档，位置由用户摆放。接线见 `Docs/LevelTransfer.md`。
+- 关卡间沿用同场景传送：LevelEnd 的 Trigger 指向目标起点 Transform；PlayerRespawn 传送玩家并将该起点设为新的重生点。可配置返回出口，往返都会更新检查点；保留过关时的生命与感官状态，不重置世界。落点与出口重叠时需离开再进入，避免循环传送。位置由用户摆放，检查点更新现接入三槽自动存档。接线见 `Docs/LevelTransfer.md` 与 `Docs/SaveSystem.md`。
 - 矩形迷宫循环设施只处理玩家：左右互通保留另一轴、上下互通，保持速度方向，拐角同时映射两轴；不生成迷宫墙体、不改变重生点或感官生命。使用 RectangularWrapArea 定义范围及 PlayerRespawn.TryRelocate 执行位移，嗅觉断线、镜头同步；外部传送与重生不触发旧区域循环。场景默认新增未启用实例，范围由用户摆放后开启，见 Docs/RectangularWrapArea.md。
 - 以下问题尚未由大纲完全定义，实施相关机制前说明临时方案并通过原型验证，不擅自认定最终答案：
   - 当前注视者已确定距离与墙体遮挡规则；未来视角锥、其他视觉敌人或画面遮蔽需求需另行明确。
@@ -96,7 +106,7 @@
 - 保持文本序列化与可见 `.meta` 文件。资源与对应 `.meta` 必须一起保存和提交；移动资源优先通过 Unity，保留 GUID。
 - 不手改 `Library/`、`Temp/` 等生成目录；谨慎编辑场景、Prefab 和资产 YAML，不随意重建 GUID。
 - 场景和 Prefab 引用通过 Inspector 明确配置。新增组件时交代挂载对象、必填引用和所需 Layer；不要只交付无法直接接线使用的脚本。
-- 当前唯一主场景是 `PerceptionWatcher.unity`，后续直接迭代该场景，不为每个功能创建新场景。Grid 大小与 Sprite PPU 以用户当前场景配置为准，不恢复旧版默认尺度。保持玩家与交互物原有尺度，不为适配瓦片统一放大对象。墙体碰撞通过 CompositeCollider2D 合并，接触线沿合并后的边界绘制。使用说明见 `Docs/TilemapRoom.md`。
+- 当前游戏主场景是用户改名后的 `GameScenes.unity`，标题使用用户新建的 `Start Scene.unity`；不恢复已删除的 PerceptionWatcher，不为每个功能创建新场景。Grid 大小与 Sprite PPU 以用户当前场景配置为准，不恢复旧版默认尺度。保持玩家与交互物原有尺度，不为适配瓦片统一放大对象。墙体碰撞通过 CompositeCollider2D 合并，接触线沿合并后的边界绘制。使用说明见 `Docs/TilemapRoom.md`。
 
 ## 目录与 C# 约定
 
@@ -125,6 +135,6 @@
 
 - 暗视觉怪物已实现：固定矩形内关闭视觉激活追逐，开启视觉不解除激活，离区立即停止；激活后无视觉接触致死，有视觉进入玩家 VisionSensor.Range 致死并忽略墙体遮挡。未激活安全。两套图片与循环音频，红色声纹受听觉开关控制；死亡复位，预制体由用户摆放，见 Docs/DarknessWatcher.md。
 
-- 密码门已实现：终端无感官交互要求，无视觉隐藏图片但保留提示；E 打开四位滚动数字槽，初始 0000，只有确认/关闭按钮，支持拖拽/滚轮和 Enter/Esc。面板期间世界、怪物、玩家和音频暂停；错误及退出保留输入，正确后本局永久开门，死亡保留、重新开始重置，无存档。见 Docs/PasswordDoor.md。
+- 密码门已实现：终端无感官交互要求，无视觉隐藏图片但保留提示；E 打开四位滚动数字槽，初始 0000，只有确认/关闭按钮，支持拖拽/滚轮和 Enter/Esc。面板期间世界、怪物、玩家和音频暂停；错误及退出保留输入，正确后永久开门，死亡保留、新游戏重置、继续游戏从存档恢复开门结果。见 Docs/PasswordDoor.md。
 
 - 双压力板触觉蓄力装置已实现：两个原压力板同时按下才激活/显示进度；激活且玩家在区域内开启触觉才增长，关闭触觉或离区渐退，与视觉无关。任一板失活立即停用、清零并隐藏进度；未完成死亡清零，满后本局永久开门。两板自身 Door 应留空，由装置控制目标门。见 Docs/DualPlateCharge.md。

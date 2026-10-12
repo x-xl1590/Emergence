@@ -12,6 +12,8 @@ namespace Perception.World
         private Rigidbody2D _body;
         private Vector2 _moveIntent;
         public float MoveSpeed => _moveSpeed;
+        public Vector2 MoveIntent => _moveIntent;
+        public Vector2 FacingDirection { get; private set; } = Vector2.up;
 
         private void Reset()
         {
@@ -39,6 +41,13 @@ namespace Perception.World
         public void SetMoveIntent(Vector2 direction)
         {
             _moveIntent = isActiveAndEnabled ? Vector2.ClampMagnitude(direction, 1f) : Vector2.zero;
+            Face(_moveIntent);
+        }
+
+        /// <summary>保留最后一次非零朝向；停止、碰墙或暂停不改变朝向。</summary>
+        public void Face(Vector2 direction)
+        {
+            if (direction.sqrMagnitude > 0.0001f) FacingDirection = direction.normalized;
         }
 
         public void Stop()

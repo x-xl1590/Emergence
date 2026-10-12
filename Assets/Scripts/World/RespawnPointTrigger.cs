@@ -14,6 +14,8 @@ namespace Perception.World
         [SerializeField] private Transform _destination;
         private BoxCollider2D _trigger;
         private bool _activated;
+        public bool IsActivated => _activated;
+        public void RestoreActivated() => _activated = true;
 
         private void Reset() => GetComponent<BoxCollider2D>().isTrigger = true;
 

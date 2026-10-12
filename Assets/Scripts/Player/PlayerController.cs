@@ -46,6 +46,8 @@ namespace Perception.Player
             }
 
             PlayerInputFrame frame = _input.ReadFrame();
+            // 同一帧改变方向并开启触觉时，挤箱使用本帧方向，不滞后一帧。
+            _motor.Face(frame.Move);
             if (_senses.isActiveAndEnabled)
             {
                 ApplyToggle(frame.ToggleSenses, SenseKind.Vision);

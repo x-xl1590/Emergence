@@ -1,15 +1,23 @@
 # 触觉、箱子与环境弹幕
 
+## 自动避障挤出（当前规则）
+
+箱内开启触觉现调用 `PushableBox.TryPushAwayFromObstacles`：沿箱子实际碰撞形状扫描 16 个方向，综合周围实体距离及可移动空间选择远离障碍的方向。墙角优先向空旷处推出，空地回退玩家面向，完全堵住时不强行穿透。下文沿面向描述仅作为空地回退；逐步扫掠、速度/距离限制、玩家重叠保护和重试不复位箱子的规则保持不变。
+
+箱子 Inspector 新增 `Escape Probe Distance`，默认 0.75 世界单位，从箱子边缘计算；Player 的 `Push Speed` 和 `Push Distance` 继续控制速度与最大位移。无需额外墙体引用或修改场景接线。职责仍由 TouchInteractor 发起，PushableBox 判断方向与执行，不新增运行时类。
+
+已补充墙角自动向外、面向墙内自动反向的测试断言；本次尚未执行新版 Play Mode 测试，下方通过记录对应旧版。
+
 ## 规则
 
 - 触觉拾取物自动解锁并开启触觉，按 3 切换，未获得不能启用。
 - 未获得或关闭触觉时，玩家穿过箱子；开启时通过真实 2D 物理推动箱子。墙、关闭的门和边界不受影响。
 - 箱子始终保留实体，可以被怪物推动、挡弹丸、压住压力板。门洞有箱子时延迟关门，避免夹箱。
-- 玩家在箱子内部开启触觉时，这一对碰撞暂时仍忽略，离开箱子后恢复，防止物理解算把玩家或箱子弹飞。弹丸伤害许可立即跟随触觉，不等待这一碰撞恢复。
+- 玩家在箱内开启触觉时，沿当前面向主动短推箱子，静止沿用最后非零移动方向（初始朝上）。推开速度和最大距离可调，不叠加冲量。逐物理步扫掠墙、门、其他箱子等实体，遇阻提前停止；玩家与箱子仍重叠时保持这一对碰撞忽略，分离后恢复，避免弹飞玩家。其他触觉交互和弹丸伤害许可立即生效。
 - 弹丸的图片、透明度、摆动、旋转、移动路径不读取触觉。未获得/关闭触觉的玩家被命中查询跳过，继续检查同一路径后面的物体。
 - 开启触觉的玩家挡下弹丸并向 Health 请求 1 点伤害；主场景生命为 3，三次有效命中死亡。默认受伤保护 0.5 秒，保护期间弹丸消失但不扣血。怪物保持接触即死，也尊重保护时间。
 - 碰到箱子、墙、关闭的门及其他非 Trigger 碰撞体时消失并轻微碎散。打开的门和拾取物/压力板触发区不阻挡弹丸。弹丸不会推动或伤害箱子、怪物。
-- 死亡只沿用原来的玩家/怪物重生流程：保留感官解锁并全部关闭。箱子位置、既有弹幕和发射进度不重置。
+- 死亡与暂停菜单“重试”共用玩家/怪物重生流程：保留感官解锁并全部关闭。箱子位置、既有弹幕、发射进度和永久开门结果不重置；重试回当前检查点，不重载场景。
 - **无视觉时隐藏新增箱子、弹丸与碎散。原有撞墙金线、听觉方向短弧照常显示。** 普通世界显隐不禁用对象或物理。
 
 ## 主场景接线
@@ -39,6 +47,9 @@
 | 同上 | Scatter Lifetime、Scatter Distance | 三片轻碎散的持续时间与扩散距离 |
 | Player / TouchDamageReceiver | Hit Protection | 有效弹丸伤害后的保护时间，默认 0.5 秒 |
 | Player / Health | Max Health | 玩家最大生命，当前场景 3；重生恢复满值 |
+| Player / TouchInteractor | Push Speed | 箱内开启触觉的短推速度，默认 3 世界单位/秒；作为“力度”调节，0 禁用主动挤箱 |
+| Player / TouchInteractor | Push Distance | 单次最大主动推开距离，默认 0.65；受障碍、阻尼影响实际位移可能更短，0 禁用 |
+| 箱子 / PushableBox | Push Skin | 主动短推与实体的安全间隙，默认 0.01；不是墙体碰撞箱的偏移 |
 | 箱子 / Rigidbody2D | Mass、Linear Drag | 推动阻力与松手后的滑动程度；保持 Gravity Scale=0、冻结旋转 |
 
 可从这些方向调整表现：花瓣使用小偏角、低速、轻摆动和随机旋转；雨使用向下方向、偏角 0、细长图片、初始角度固定、旋转及摆动为 0；雪使用更低速度与更大摆动；星星使用星形图片、小摆动和低转速。生成间距只限制生成时的距离，速度差会让弹丸后来靠近；需要宽而稳定的通路时缩小速度差、增大间隔与间距。
@@ -48,9 +59,11 @@
 ```mermaid
 classDiagram
 TouchInteractor --> SenseController : 触觉许可
-TouchInteractor --> PushableBox : 活动箱子注册列表
+TouchInteractor --> ActorMotor2D : 当前或最后朝向
+TouchInteractor --> PushableBox : 活动列表与TryPush请求
 TouchInteractor --> Physics2D : 玩家与箱子碰撞对
-PushableBox --> Rigidbody2D : 自然受力 无移动指令
+PushableBox --> Rigidbody2D : 普通物理与限距短推
+PushableBox --> Physics2D : Collider扫掠与碰撞配对过滤
 ActorOverlapArea --> PushableBox : 压板与防夹资格
 AmbientProjectileEmitter --> AmbientProjectile : 有限数量 生成配置
 AmbientProjectile --> Physics2D : 初始重叠 与多命中 CircleCast
@@ -65,11 +78,15 @@ PlayerHealthPresenter --> Health : 显示剩余生命与保护
 
 TouchInteractor 在早于普通移动的 FixedUpdate 更新碰撞对，Changed 事件在感官切换当帧立即更新。箱子注册列表只记录活动对象，不进行逐帧全场景查找；OnEnable/OnDisable 成对注册与订阅。
 
+ActorMotor2D 保存最后非零面向；PlayerController 在处理本帧感官切换前先更新 Face，因此同时按方向与 3 使用新方向。TouchInteractor 只在触觉开启事件请求 TryPush，不在每帧反复推；PushableBox 不读取感官，短推期间逐步扫掠并限幅动态刚体速度，达到距离或遇阻时清主动速度，之后恢复普通物理推动。暂停时 FixedUpdate 不执行，短推也暂停。
+
 弹丸在 FixedUpdate 检测和移动；先检查初始重叠，再按距离顺序处理整个步长的 CircleCast 结果，使用可增长的复用列表，不能因为虚化玩家或固定数组容量截断后方障碍。逻辑根对象始终沿直线前进，Visual 在 Update 改变图片子对象。碎散时停止命中，仅延迟销毁图形。
 
 WorldVisualGroup 新增 Register / Unregister 接口，让运行时产生的弹丸立即继承当前显隐，不会闭眼生成后闪现一帧。它只改 forceRenderingOff，不改 enabled，不会重新显示已经进入碎散阶段的主体图片。
 
 ## 验证入口
+
+2026-10-11：Unity 编译、Perception → 触觉 → 验证箱内挤出通过（TOUCH_PUSH_PASS），覆盖朝向/静止、距离上限、墙角向外与沿墙、高速薄墙、其他箱子阻挡、玩家不弹飞、分离后碰撞恢复和重复请求。Perception → UI → 验证对话密码与暂停通过（INTERACTION_UI_PASS），覆盖真实重试按钮、保护期主动死亡、当前检查点复活、能力/永久门保留与箱子不复位。未做最终平台构建。
 
 `Perception.EditorTests.TouchChecks.RunBatch` 在隔离工程验证主场景接线、真实拾取、穿箱/推箱、箱内切换、怪物推动、箱子压板与防夹、多碰撞体虚化玩家后的箱子、薄墙与开关门、外观独立、动态显隐、三次有效命中和重生不复位世界。HearingChecks、PressurePlateChecks、DeathRespawnChecks 用于相关回归。
 

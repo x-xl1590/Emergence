@@ -73,7 +73,7 @@ namespace Perception.Player
                     if (clip.length > 0f) _audio.time = Mathf.Repeat(Time.time, clip.length);
                     _audio.Play();
                 }
-                _audio.volume = Mathf.Clamp01(_maxVolume) * Mathf.Lerp(0.15f, 1f, amount);
+                _audio.volume = Mathf.Clamp01(_maxVolume) * Mathf.Lerp(0.15f, 1f, amount) * Perception.UI.AudioPreferences.Effects;
             }
             if (exposed) _phase += Time.deltaTime * Mathf.Lerp(2f, 12f, amount);
             int count = amount > 0f ? Mathf.CeilToInt(amount * ArcCount) : 0;

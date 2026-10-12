@@ -51,6 +51,16 @@ namespace Perception.Senses
 
         public bool TryToggle(SenseKind kind) => TrySetEnabled(kind, !IsEnabled(kind));
 
+        /// <summary>仅用于载入进度：精确恢复已获得能力，所有感官关闭并通知已有表现订阅者。</summary>
+        public void RestoreUnlocked(SenseKind unlocked)
+        {
+            var previous = State;
+            _state = new SenseState(unlocked, SenseKind.None);
+            foreach (SenseKind kind in new[] { SenseKind.Vision, SenseKind.Hearing, SenseKind.Touch, SenseKind.Smell })
+                if (previous.IsUnlocked(kind) != State.IsUnlocked(kind) || previous.IsEnabled(kind))
+                    Changed?.Invoke(new SenseChange(kind, previous.IsUnlocked(kind), previous.IsEnabled(kind), State.IsUnlocked(kind), false));
+        }
+
         private void OnValidate()
         {
             _initialUnlocked &= SenseKind.All;

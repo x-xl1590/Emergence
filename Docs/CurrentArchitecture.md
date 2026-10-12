@@ -1,694 +1,505 @@
-# 当前代码框架与类图
+# 当前代码架构与类图
 
-本文按截至 2026-10-04 的实际脚本整理，只描述已经存在的代码。当前已接入视觉怪物、压力板与门、听觉接收与歌唱 NPC，以及触觉推箱、箱子压板和环境弹幕。声音引导怪物的闭环尚未完成。未来多通道 AI 等方案见 `Architecture.md`。
+更新：2026-10-11。本文按当前源码及主场景配置整理，描述已实现的类型与职责。[Architecture.md](Architecture.md) 保留初始目标架构，其中规划接口不能当成当前 API。
 
-## 1. 当前分工
+主入口现为 `Assets/Scenes/Start Scene.unity`，游戏场景由用户改名为 `Assets/Scenes/GameScenes.unity`。NPC 对话、密码面板与暂停使用常驻 UGUI，配置见 [InteractionUI.md](InteractionUI.md)。三个存档槽、标题/暂停设置及返回标题已实现，完整类图与接线见 [SaveSystem.md](SaveSystem.md)。图中 `-->` 表示引用/调用，`..>` 表示数据/事件依赖，`*--` 表示拥有，`..|>` 表示实现接口；省略不影响理解的成员。
 
-### 右下角感官 UGUI（2026-10-10）
+## 人物动画表现
 
-背景调整：Button 根对象 Image 显示开场同底色圆盘，子对象 Icon/Image 显示感官图案；Button.targetGraphic 指向 Icon，继续使用原生 Sprite Swap。圆盘随按钮隐藏，未新增运行时组件，尺寸对齐状态图外圈。
+开场前置字幕已接入：`LevelFlow --> OpeningPrelude` 决定新游戏播放/继续跳过；`OpeningPrelude --> ScreenTextPresenter` 复用两段打字机，`OpeningPrelude --> OpeningSequenceController` 阻挡前置阶段推进并读取 Waiting/Rising 状态；UGUI CanvasGroup 负责黑幕淡出，TMP 负责下方 W 提示。`OpeningTextCues` 等前置阶段结束后才触发原开场字幕。新增类位于 `Assets/Scripts/Opening/OpeningPrelude.cs`，只编排开场表现，不处理物理或存档。参数与场景层级见 [ScreenText.md](ScreenText.md)。
 
-主场景新增独立 Sense HUD Canvas、四个固定槽位与标准 UGUI Button，复用 Art/ui_symbol 的四感官图片。按钮原生 Sprite Swap 管理悬停与按下；正常和选中图片随感官开启/关闭更新。未解锁或暂不可用隐藏子按钮，父槽位持续监听。没有精神能力占位，也不新增感官规则。接线与尺寸参数见 [SenseHud.md](SenseHud.md)。
+四方向 Animator 已接入主场景，详细配置见 [PlayerAnimation.md](PlayerAnimation.md)。新增 `PlayerWalkAnimator` 挂 Player，只读取 `ActorMotor2D.MoveIntent` 并设置子对象 Animator 的 Direction/Walking；顶墙与推箱保持行走，停止保留朝向。`PlayerAppearance` 负责同一 SpriteRenderer 的感官显隐与尺寸，Animator 只切换图片帧，不控制物理或感官。
 
 ```mermaid
 classDiagram
-Button --> SenseToggleButton : 持久OnClick事件
-SenseToggleButton --> PlayerController : TryToggleSense与可用性
-SenseToggleButton --> SenseController : 读取状态并订阅Changed
-SenseToggleButton --> Button : 隐藏与正常图片同步
-PlayerController --> SenseController : 键盘与UI共用TryToggle
+PlayerController --> ActorMotor2D : 移动意图
+PlayerWalkAnimator --> ActorMotor2D : MoveIntent
+PlayerWalkAnimator --> Animator : Direction与Walking
+Animator --> SpriteRenderer : 图片帧
+PlayerAppearance --> SenseController : 视觉状态
+PlayerAppearance --> SpriteRenderer : 显隐与尺寸
+PlayerAppearance --> DiamondVisual : 菱形显隐
 ```
 
-新增 UI/SenseToggleButton 是表现与输入之间的适配组件，不保存独立的感官开关状态；放在按钮父槽位上，避免自身隐藏后无法响应解锁。PlayerController 统一操作条件。事件订阅在 OnEnable/OnDisable 成对处理，LateUpdate 检查无事件的暂停和启用状态。Tests/Editor/SenseHudSetup 和 SenseHudChecks 分别负责主场景增量接线与专项验证。
+## 当前瓦片场景接线
 
-### 屏幕字幕（2026-10-10）
-
-后续字体与生命周期修复：主场景字幕使用用户导入的静态 NotoSansSC-Medium，NotoSansJP-Regular 作为缺字后备；当前“沌”由后备补齐。SenseUnlockPresentation.SetBackdrop 在透明度为零时只隐藏已有背景，不再于 OnDisable/场景退出阶段创建对象。无新增运行时类；ScreenTextFontChecks 是字体覆盖与背景隐藏行为的隔离编辑器检查。
-
-新增统一 Canvas + TMP 打字机字幕，不读取感官、不控制移动、不修改世界时间。主场景独立 `Screen Text` 根对象负责显示与死亡事件转接；当前引用的重生目标对象各有空的 RespawnHint。文案均由用户在 Inspector 填写，中文字体需在 Text 子对象配置。现有 PlayerRespawn 仅移除旧 OnGUI 死亡框，传送与重生机制不变，LevelFlow 用户修改保留。详细配置见 [ScreenText.md](ScreenText.md)。
+`World / Room Grid` 使用 0.25 单位网格，原两张墙图合并为一个 `Walls`（18,227 格）。Walls 保留 TilemapCollider2D、Static Rigidbody2D、CompositeCollider2D、WallOutline、WallContactPresenter 与子对象 Contact Gold；Floor 只承担地面渲染。LevelFlow 的 Arrival Wall、VisionPresenter/PlayerRespawn 的墙反馈及 WorldVisualGroup 的渲染引用统一指向保留的墙。没有新增运行时类，仍沿用现有职责分离。庭院图片 PPU 2560，Tile 资产及接线说明见 [TilemapRoom.md](TilemapRoom.md)。
 
 ```mermaid
-classDiagram
-ScreenTextPresenter --> TMP_Text : 打字与淡出
-ScreenTextCue --> ScreenTextPresenter : 普通提示
-ScreenTextTrigger --> ScreenTextCue : 进入区域
-ScreenTextTrigger --> PlayerController : 识别玩家
-OpeningTextCues --> ScreenTextCue : 阶段或飞行秒数
-OpeningTextCues --> OpeningSequenceController : 读取实际演出进度
-OpeningTextCues --> LevelFlow : 读取交接状态
-DeathTextRelay --> Health : 订阅Died
-DeathTextRelay --> PlayerRespawn : 当前重生点
-DeathTextRelay --> RespawnHint : 读取点位文案
-DeathTextRelay --> ScreenTextPresenter : 抢占普通提示
+flowchart LR
+    Walls[Walls / TilemapCollider2D] --> Composite[CompositeCollider2D 连续边界]
+    Composite --> WallOutline
+    WallOutline --> WallContactPresenter
+    WallContactPresenter --> Gold[Contact Gold]
+    LevelFlow --> WallOutline
+    VisionPresenter --> WallContactPresenter
+    PlayerRespawn --> WallContactPresenter
+    WorldVisualGroup --> Renderers[Walls 和 Floor 渲染器]
 ```
 
-Presenter 仅管理表现；Cue 保存可复用的文案入口；World/RespawnHint 是点位数据，World/ScreenTextTrigger 是区域规则；UI/DeathTextRelay 在 OnEnable/OnDisable 配对订阅死亡；Opening/OpeningTextCues 在 LevelFlow 之后的 LateUpdate 观察阶段，每条本局最多一次，跳过开场不触发。ScreenTextPresenter 内部按触发顺序排队普通提示，上一句淡出后等待 Message Gap Seconds（默认 0.8 秒）才开始下一句；不新增运行时类或依赖。死亡打断并清空队列，死亡提示期间拒绝普通提示，禁用组件同样清空。新增编辑器工具 ScreenTextSetup 和隔离检查 ScreenTextChecks 均位于 Tests/Editor。
-
-### 主场景演出接入（2026-10-09）
-
-已授权将参考开场和四感官解锁接入 `PerceptionWatcher.unity`。开场仍由 LevelFlow 在 Awake 传入玩家出生点，反推 180 单位轨迹的原点；符号与引导线作为开场宿主子级一起移动。正式参考轨迹出口速度匹配自动靠墙速度，ActorMotor2D 和 PlayerCameraFollow 接收非零初始速度，碰墙后才停下。旧测试场景仍保留 0 出口速度。
-
-新增 `World/SenseUnlockFlow` 挂在 Player，持有一次拾取的暂停和待提交结果，引用同一 SenseController、Health、ActorMotor2D 和独立 UI/SenseUnlockPresentation。拾取触发后暂停世界/音频；UI 用非缩放时间淡入背景、画符号，RevealWorld 时提交感官，背景淡回后恢复暂停。事件在 OnEnable/OnDisable 配对管理；中断回滚未提交拾取。此组件独立以避免把流程与感官状态/渲染混合。详见 [OpeningIntegration.md](OpeningIntegration.md)。
+## 本次新增：三槽存档与菜单
 
 ```mermaid
 classDiagram
-LevelFlow --> OpeningSequenceController : 出生点与出口速度
-OpeningSequenceController --> ReferenceFlightPose : 52秒轨迹
+SaveMenuController --> SaveSession : 开始或继续
+SaveMenuController --> SaveRepository : 槽信息
+SaveMenuController --> GameSaveController : 选择槽保存
+PauseMenuController --> SaveMenuController : 子面板Esc
+GameSaveController --> SaveData : 进度快照
+GameSaveController --> SaveIdentity : 稳定ID
+GameSaveController --> SaveRepository : 文件写入
+GameSaveController --> PlayerRespawn : 复用检查点重生
+GameSaveController --> SenseController : 恢复解锁并关闭
+GameSaveController --> Door : 永久门
+GameSaveController --> DualPlateCharge : 完成结果
+GameSaveController --> SensePickup : 已领取
+GameSaveController --> RespawnPointTrigger : 已触发
+LevelFlow --> SaveSession : 是否跳过开场
+GameSaveController --> LevelFlow : GameplayStarted事件
+SaveMenuController --> AudioSettingsPanel
+AudioSettingsPanel --> AudioPreferences
+AudioVolumeSource --> AudioPreferences
+HearingPresenter --> AudioPreferences
+HearingNoisePresenter --> AudioPreferences
+```
+
+World 下 SaveData/SaveRepository/SaveSession 分别负责纯数据、文件和跨场景加载意图；SaveIdentity 挂在保存对象上，GameSaveController 挂 Level Flow 并在 Awake 缓存对象、OnEnable/OnDisable 对称订阅。UI 下 SaveMenuController、AudioSettingsPanel 挂标题 Canvas 和 Game HUD；AudioPreferences 独立保存音量，AudioVolumeSource 给普通背景音乐应用音量。机关不依赖菜单或 JSON，复活不负责文件读写。继续游戏重建场景后恢复永久进度，箱子复位；本局重试仍不复位箱子。
+
+## 1. 总览与目录
+
+输入提出请求，感官组件管理状态，世界组件持续模拟，表现组件决定玩家能接收什么信息。玩家与怪物复用 ActorMotor2D，怪物通过 IChaseTarget 更换目标规则。开场、死亡、传送有各自入口，没有统一 GameManager 或全局事件总线。
+
+```mermaid
+classDiagram
+direction LR
+PlayerController --> PlayerInputReader : 读取输入
+PlayerController --> ActorMotor2D : 移动意图
+PlayerController --> SenseController : 请求切换
+SenseToggleButton --> PlayerController : 同一开关入口
+SenseController *-- SenseState
+VisionPresenter --> SenseController
+HearingSensor --> SenseController
+TouchInteractor --> SenseController
+SmellPresenter --> SenseController
+VisionPresenter --> WorldVisualGroup
+HearingSensor --> SoundField
+SmellPresenter --> ScentTrail
+EnemyBrain --> IChaseTarget
+EnemyBrain --> ActorMotor2D
+PlayerRespawn --> Health
+PlayerRespawn --> PlayerController
+LevelFlow --> PlayerController
+```
+
+| 目录（Assets/Scripts 下） | 职责与边界 |
+| --- | --- |
+| Player/ | 玩家输入、协调、相机、交互、感官接收和重生；PlayerController 不包办各系统 |
+| Senses/ | 集中感官状态、视觉/听觉查询与视觉表现入口 |
+| AI/ | 追逐、巡逻、暗视觉规则、接触攻击；目标判定与移动分离 |
+| World/ | 世界记录、物理实体、机关与流程触发；世界记录不依赖玩家是否接收 |
+| Opening/ | 开场动画、飞行与符号时序；部分类仍在 Perception.World 命名空间 |
+| UI/ | 字幕、按钮、密码面板、提示及解锁表现；目前并非全部使用 UGUI |
+
+多数类是 MonoBehaviour。`SenseState`、`OpeningSequenceState`、`OpeningThreadDynamics` 是普通类；`SenseKind` 是枚举，`IChaseTarget` 是接口。`PlayerInputFrame`、`SenseChange`、`HeardSound`、`SoundEvent`、`ReferenceFlightPose`、`ScentTrail.Sample` 是数据结构，不需要挂载。
+
+## 2. 输入、移动、感官状态
+
+```mermaid
+classDiagram
+PlayerInputReader ..> PlayerInputFrame
+PlayerController --> PlayerInputReader : Update读取
+PlayerController --> InteractionController : E与Esc
+PlayerController --> ActorMotor2D : SetMoveIntent
+SenseToggleButton --> PlayerController : TryToggleSense
+PlayerController --> SenseController : TryToggle
+SenseController *-- SenseState
+SenseState ..> SenseKind
+SenseController ..> SenseChange : Changed
+ActorMotor2D --> Rigidbody2D : FixedUpdate
+```
+
+| 类 | 实际职责 |
+| --- | --- |
+| PlayerInputReader / PlayerInputFrame | 旧 Input Manager 的移动、1～4、E、Esc；由控制器调用 ReadFrame，不自行驱动物理 |
+| PlayerController | Update 协调开关、交互与移动意图；TryToggleSense 统一键盘/按钮入口，检查暂停及组件可用性 |
+| ActorMotor2D | FixedUpdate 写物理速度；Face/FacingDirection 保留最后非零朝向，Stop 不清朝向，BeginMoving 衔接开场；玩家/怪物复用 |
+| SenseController | 唯一感官写入口；解锁、开关、查询；先更新状态再发送 Changed |
+| SenseState / SenseKind / SenseChange | 维护“未获得/已获得关闭/开启”；开启集合必须属于解锁集合；通知表现和规则组件 |
+| PlayerCameraFollow | 跟随、开场交接及传送时镜头同步，不控制玩家运动 |
+
+视觉 1、听觉 2、触觉 3、嗅觉 4。新增普通开关入口调用 PlayerController.TryToggleSense；世界拾取经 SenseController 解锁。NPC 交谈只停止玩家移动；密码面板暂停整个世界，二者不能混为同一种限制。
+
+## 3. 视觉与撞墙反馈
+
+```mermaid
+classDiagram
+VisionPresenter --> SenseController
+VisionPresenter --> WorldVisualGroup : 世界可见性
+VisionPresenter --> WallContactPresenter : 无视觉反馈许可
+PlayerAppearance --> SenseController
+PlayerAppearance --> DiamondVisual
+PlayerAppearance --> SpriteRenderer
+WallContactProbe ..> WallContactPresenter : Contact事件
+WallContactProbe --> WallOutline
+WallContactPresenter --> WallOutline : 局部边界
+WallContactPresenter --> LineRenderer
+VisionSensor --> SenseController
+VisionLink --> VisionSensor
+```
+
+| 类 | 职责 |
+| --- | --- |
+| VisionPresenter / WorldVisualGroup | 根据视觉开关隐藏普通 Renderer；支持动态登记，不禁用实体、碰撞或逻辑 |
+| PlayerAppearance / DiamondVisual | 玩家 Sprite 与菱形光点切换；菱形亦用于拾取物；不改物理 |
+| WallContactProbe | 从玩家碰撞提取墙和接触位置，不负责绘制 |
+| WallOutline | 缓存 Box/Composite 边界，提供局部路径；合并瓦片碰撞避免逐砖接缝 |
+| WallContactPresenter | 平滑接触位置、局部线段展开与淡出；开启视觉时禁止激活画线 |
+| VisionSensor | 视觉开关、全周距离、墙体遮挡查询；可明确忽略遮挡 |
+| VisionLink | 将玩家能否看见怪物转换成追逐目标，不绘制或移动怪物 |
+
+世界显示与 AI “看见”分开。`VisionSensor.Range` 是 AI 判定距离，不是摄像机裁剪范围，也不限制普通世界图片的显示距离。
+
+无视觉保留主角菱形、拾取标记、撞墙金线，以及听觉/嗅觉开启时的替代线索和必要 UI。怪物、箱子、弹丸仍继续模拟。详见 [VisionSystem.md](VisionSystem.md)、[TilemapRoom.md](TilemapRoom.md)。
+
+## 4. 怪物组合与复用入口
+
+```mermaid
+classDiagram
+class IChaseTarget {
+  <<interface>>
+  TryGetTarget(out Vector2 position) bool
+}
+VisionLink ..|> IChaseTarget
+DarknessWatcher ..|> IChaseTarget
+VisionLink --> VisionSensor
+DarknessWatcher --> VisionSensor : 范围查询忽略墙
+DarknessWatcher --> Health : 致死及复位
+EnemyBrain --> IChaseTarget
+EnemyBrain --> VisionLink : 默认来源
+EnemyBrain --> PatrolRoute : 可选
+EnemyBrain --> ActorMotor2D
+ContactAttack --> Health
+DarknessWatcherPresenter --> DarknessWatcher
+DarknessWatcherPresenter --> SoundEmitter
+DarknessWatcherPresenter --> SpriteRenderer
+```
+
+| 怪物组合 | 获取目标 | 失联行为 | 攻击/复位 |
+| --- | --- | --- | --- |
+| 普通注视者 | VisionLink：玩家开视觉、距离内、无遮挡 | EnemyBrain 停止 | ContactAttack 接触致死；PlayerRespawn 复位 |
+| 巡逻注视者 | 同上，增加 PatrolRoute | 继续追逐前未完成目标；A→B→C→B→A | 同上，重启 Brain 重置巡逻进度 |
+| 暗视觉怪物 | DarknessWatcher：固定矩形内关闭视觉激活；重开视觉不解除 | 离区立即解除并停止 | 激活后无视觉接触致死，有视觉进入 VisionSensor.Range 致死且无视墙；自行监听死亡复位 |
+
+DarknessWatcherPresenter 配置激活前后图片/循环音频，红色声纹通过 SoundEmitter 接入共同听觉链路；未激活安全，玩家开视觉进入矩形本身不激活。
+
+EnemyBrain 的可选目标来源必须实现 IChaseTarget；未指定时使用 VisionLink。当前仍声明需要同对象 VisionLink，配置暗视觉来源也不要随意删除它。巡逻点与固定活动区须独立于移动怪物。全部变体尚无绕墙寻路。
+
+Prefab 位于 `Assets/Prefabs/Enemies/`：Watcher、PatrollingWatcher、DarknessWatcher。详见 [WatcherMonster.md](WatcherMonster.md)、[PatrollingWatcher.md](PatrollingWatcher.md)、[DarknessWatcher.md](DarknessWatcher.md)。
+
+## 5. 世界声音、NPC 与听觉风险
+
+```mermaid
+classDiagram
+SoundEmitter --> SoundField : 发布维护
+SoundField o-- SoundEvent
+HearingSensor --> SoundField
+HearingSensor --> SenseController
+HearingSensor ..> HeardSound
+HearingPresenter --> HearingSensor
+HearingPresenter --> HearingNoiseLoad : 压低普通音频
+SingingNpc --> SoundEmitter
+InteractionController --> SingingNpc
+InteractionController --> SenseController
+MechanismSoundRelay --> PressurePlate
+MechanismSoundRelay --> Door
+MechanismSoundRelay --> SoundEmitter
+HearingNoiseLoad --> HearingNoiseArea
+HearingNoiseLoad --> SenseController
+HearingNoiseLoad --> Health
+HearingNoisePresenter --> HearingNoiseLoad
+```
+
+| 类 | 职责与规则 |
+| --- | --- |
+| SoundField / SoundEvent | 保存有寿命的世界声音、位置/范围/音频/颜色，不直接播放，不依赖听觉开关 |
+| SoundEmitter | 单次/循环发布、移动同步；记录被清理后循环源可重新发布；Clip 为空仍可有方向提示 |
+| HearingSensor / HeardSound | 开听觉后按距离计算接收强度并排序；穿墙、无墙体衰减 |
+| HearingPresenter | AudioSource 音量/声像与玩家周围方向短弧；关闭听觉清接收反馈 |
+| SingingNpc | 持续唱歌，交谈停歌，结束恢复；内容和声源属于自身 |
+| InteractionController | 搜索 NPC/密码终端、处理 E/Esc 和对话；NPC 交谈要求听觉开启、靠近且交互路径无遮挡 |
+| MechanismSoundRelay | 订阅压力板按下/门打开，将事件转给本地 SoundEmitter |
+| HearingNoiseArea | 固定区域、增长速率与音频配置，登记可用区域 |
+| HearingNoiseLoad | 唯一玩家负荷；重叠取最强；区内开听觉增长，离区/关闭恢复，满值向 Health 请求致死，Revived 清零 |
+| HearingNoisePresenter | 受控噪声音量、红色声纹和预警；听觉关闭后残留随恢复淡去 |
+
+声音穿墙不代表 NPC 可以隔墙对话。噪声风险使用独立负荷链路，不改写 NPC 歌声。复制 NPC 时自身引用指向复制体，SoundField 共用场景实例。详见 [HearingSystem.md](HearingSystem.md)、[HearingNoise.md](HearingNoise.md)。
+
+## 6. 触觉、箱子和环境弹丸
+
+```mermaid
+classDiagram
+TouchInteractor --> SenseController
+TouchInteractor --> PushableBox : 碰撞配对与TryPushAwayFromObstacles
+TouchInteractor --> ActorMotor2D : 面向
+AmbientProjectileEmitter --> AmbientProjectile : Launch
+AmbientProjectile --> TouchDamageReceiver
+TouchDamageReceiver --> SenseController
+TouchDamageReceiver --> Health
+AmbientProjectile --> AmbientProjectileVisual
+AmbientProjectileVisual --> WorldVisualGroup
+PushableBox --> WorldVisualGroup
+PushableBox --> Rigidbody2D
+```
+
+| 类 | 职责 |
+| --- | --- |
+| TouchInteractor | 玩家/箱子 IgnoreCollision；箱内开启触觉时请求自动避障短推，ActorMotor2D 面向作为空地回退，速度/距离可配，仍重叠时保留忽略 |
+| PushableBox | 实体与登记；TryPushAwayFromObstacles 自动选向，TryPush 发起短推，FixedUpdate 扫掠限幅并写刚体速度，完成/遇阻清主动速度；不读取感官，其余时间为普通推箱物理 |
+| TouchDamageReceiver | 玩家弹丸伤害入口，触觉许可后请求 Health；不控制怪物攻击 |
+| AmbientProjectileEmitter | 矩形生成区域、方向、间隔、尺寸/速度与随机变化 |
+| AmbientProjectile | 自身无碰撞体；起点重叠查询及整段 CircleCast，按距离处理多个命中；跳过虚化玩家后继续检查身后物体 |
+| AmbientProjectileVisual | Sprite、旋转/摆动和碎散，不改变实际弹道；接 WorldVisualGroup |
+
+弹丸外观和运动不随触觉改变。墙与关闭的门始终阻挡；怪物接触攻击独立于触觉。详见 [TouchSystem.md](TouchSystem.md)。
+
+## 7. 压力板、蓄力与密码门
+
+```mermaid
+classDiagram
+PressurePlate --> ActorOverlapArea
+PressurePlate --> Door : 可选直接信号
+Door --> ActorOverlapArea : 门洞防夹
+DualPlateCharge --> PressurePlate : 两个输入
+DualPlateCharge --> SenseController
+DualPlateCharge --> Health
+DualPlateCharge --> Door : UnlockPermanently
+ChargeProgressPresenter --> DualPlateCharge
+InteractionController --> PasswordTerminal
+InteractionController --> PasswordPanel
+PasswordPanel --> PasswordTerminal
+PasswordPanel --> PasswordDigitSlot
+PasswordDigitSlot --> PasswordPanel : UGUI指针事件
+NpcDialogueView --> InteractionController : 读取对话提示
+PauseMenuController --> InteractionController : Esc结束交流
+PauseMenuController --> PasswordPanel : Esc关闭密码
+PasswordTerminal --> Door : UnlockPermanently
+```
+
+| 类 | 职责 |
+| --- | --- |
+| ActorOverlapArea | 当前实体占用查询：模拟 Rigidbody2D 上的 ActorMotor2D 或 PushableBox；不依赖退出事件 |
+| PressurePlate | 占用转成 IsPressed/PressedChanged，可直接控制门 |
+| Door | 汇总信号、门洞防夹、永久解锁；普通多板信号为“任一按下”，非“全部按下” |
+| DualPlateCharge | 两块不同板同时按下才激活；区内开触觉增长，关闭触觉/离区渐退；板失活或未完成死亡清零；满值永久开门 |
+| ChargeProgressPresenter | 仅在激活时显示进度，不负责条件判断 |
+| PasswordTerminal | 四位输入、正确密码、解锁状态及门引用；交互无感官限制，图片受视觉控制 |
+| PasswordPanel | 常驻 UGUI 面板控制、确认/关闭/Enter；错误/退出保留输入，持有并恢复本次时间和音频暂停；Esc 优先交给 PauseMenuController |
+| PasswordDigitSlot | 每个数字槽的拖拽/滚轮输入与 TMP 显示；通过 PasswordPanel 修改终端数字 |
+| NpcDialogueView | 常驻 UGUI 的 NPC 名字、正文和共用交互提示，读取 InteractionController，不判断规则 |
+| PauseMenuController | Game HUD 暂停/继续、可用性、Esc 优先级和自身暂停恢复；开场隐藏暂停入口，首次交还玩家控制后显示；禁止与密码/演出暂停叠加 |
+
+双板作为蓄力输入时，各自 Door 留空，仅装置控制门。ActorOverlapArea 不检查触觉，普通压板占用与蓄力的触觉条件是不同规则。
+
+**已发现的实现差异：** 装置完成后，只要两板仍激活，Progress 保持 1；板失活变 0，再激活恢复 1。当前不是“完成后一直清零”。本轮仅记录，没有改玩法代码。
+
+详见 [PressurePlateDoor.md](PressurePlateDoor.md)、[DualPlateCharge.md](DualPlateCharge.md)、[PasswordDoor.md](PasswordDoor.md)。
+
+## 8. 嗅觉轨迹和固定线索
+
+```mermaid
+classDiagram
+ScentTrailEmitter --> ScentTrail : 写采样
+ScentTrail o-- Sample
+SmellPresenter --> ScentTrail
+SmellPresenter --> ScentMarker
+SmellPresenter --> SenseController
+SmellPresenter --> ParticleSystem
+SmellHintPresenter --> ScentMarker
+SmellHintPresenter --> SenseController
+PlayerRespawn --> ScentTrailEmitter : 传送断线
+```
+
+Sample 为嵌套类型 ScentTrail.Sample。
+
+| 类 | 职责 |
+| --- | --- |
+| ScentTrailEmitter | 按真实移动距离记录；嗅觉关闭/未获得仍生成，静止不堆积，位移中断不补长线 |
+| ScentTrail | 时间戳、方向、编号的有限历史；寿命/容量决定保留，与显示无关 |
+| ScentMarker | 编辑器固定点/路径、颜色浓度和文字，独立于玩家历史 |
+| SmellPresenter | ParticleSystem 薄雾，统一显示两类记录，摄像机裁剪、重叠抑制、渐隐；不改真实记录 |
+| SmellHintPresenter | 嗅觉开启时显示附近最近的可见线索文字；不锁移动，不进入 NPC 对话 |
+
+无视觉可闻、隔墙可闻；死亡保留旧迹按寿命消散，传送断开采样。当前无嗅觉怪物。场景中用户已调长寿命，不能用代码默认值覆盖。详见 [SmellSystem.md](SmellSystem.md)、[ScentMarkers.md](ScentMarkers.md)。
+
+## 9. 生命、重生与同场景位置变化
+
+```mermaid
+classDiagram
+ContactAttack --> Health
+TouchDamageReceiver --> Health
+HearingNoiseLoad --> Health
+DarknessWatcher --> Health
+PlayerRespawn --> Health : Died及Revive
+PauseMenuController --> PlayerRespawn : Retry到TryRetry
+PlayerRespawn --> PlayerController
+PlayerRespawn --> ActorMotor2D
+PlayerRespawn --> SenseController
+PlayerRespawn --> EnemyBrain : 旧怪物复位
+PlayerRespawn --> PlayerCameraFollow
+LevelEnd --> PlayerRespawn : TryTransfer
+RespawnPointTrigger --> PlayerRespawn : TrySetRespawnPoint
+RectangularWrapArea --> PlayerRespawn : TryRelocate
+PlayerHealthPresenter --> Health
+DeathTextRelay --> Health
+DeathTextRelay --> PlayerRespawn
+DeathTextRelay --> RespawnHint
+```
+
+| 类 | 职责 |
+| --- | --- |
+| Health | 生命、伤害保护、Died/Revived；危险统一 TryApplyDamage；TryEndLife 只供主动重试结束生命，绕过伤害保护 |
+| PlayerRespawn | 当前检查点、死亡交接、旧怪物复位及位置变化收尾；TryRetry 经 Health 的同一死亡事件进入流程；当前在 Level Flow 上 |
+| LevelEnd | Trigger 指定目标 Transform；传送并更新重生点，可双向配置 |
+| RespawnPointTrigger | 首次成功触发只设新重生点，不移动玩家 |
+| RectangularWrapArea | 矩形四边循环，保留另一轴和速度；位置版本用于识别外部传送 |
+| PlayerHealthPresenter | 生命/保护反馈，不持有生命状态 |
+| RespawnHint | 挂在重生目标上，配置该点的死亡文案 |
+
+需要重新定位玩家时优先复用 PlayerRespawn，避免只改 Transform 而漏掉气味断线、镜头同步、交互清理、触觉碰撞刷新。TryTransfer 与 TryRelocate 的语义不同。
+
+| 动作 | 位置/生命 | 感官 | 世界 |
+| --- | --- | --- | --- |
+| 死亡重生 | 当前检查点、复活与保护 | 保留解锁，全部关闭 | 登记的旧怪物复位，暗视觉自行复位；箱子、拾取状态、永久门不复原 |
+| 暂停菜单重试 | 先恢复暂停，再经死亡流程回当前检查点；受伤保护不阻止主动重试 | 保留解锁，全部关闭 | 同死亡规则，不复位箱子，不重载场景 |
+| LevelEnd | 到目标并设检查点，保留生命 | 保留 | 不重置；重叠出口需离开再进，避免往返循环 |
+| RespawnPointTrigger | 不移动，只设检查点 | 保留 | 保留 |
+| 矩形循环 | 映射位置保留速度，不改检查点/生命 | 保留 | 保留，气味断线 |
+
+死亡字幕不决定复活时机。参考 [LevelTransfer.md](LevelTransfer.md)、[RectangularWrapArea.md](RectangularWrapArea.md)。
+
+## 10. 开场与能力拾取演出
+
+```mermaid
+classDiagram
+LevelFlow --> OpeningSequenceController
+LevelFlow --> PlayerController : 控制交接
+LevelFlow --> ActorMotor2D
+LevelFlow --> PlayerCameraFollow
+LevelFlow --> WallContactProbe
+OpeningSequenceController *-- OpeningSequenceState
+OpeningSequenceController --> OpeningSuspendedDiamond
+OpeningSequenceController ..> ReferenceFlightPose
 OpeningSequenceController --> OpeningSymbolSequence
 OpeningSequenceController --> FlightGuideVisual
-LevelFlow --> ActorMotor2D : 继承速度后物理靠墙
-LevelFlow --> PlayerCameraFollow : 继承镜头速度
-SensePickup --> SenseUnlockFlow : 请求解锁演出
-SenseUnlockFlow --> SenseUnlockPresentation : 播放并订阅完成事件
-SenseUnlockFlow --> SenseController : 演出完成才提交
-SenseUnlockFlow --> Health : 订阅死亡清理
-SenseUnlockFlow --> ActorMotor2D : 暂停前停止移动
+OpeningSuspendedDiamond *-- OpeningThreadDynamics
+OpeningSymbolSequence --> SymbolStrokeReveal
+SensePickup --> SenseUnlockFlow
+SenseUnlockFlow --> SenseController : 演出节点提交
+SenseUnlockFlow --> SenseUnlockPresentation
 SenseUnlockPresentation --> SymbolStrokeReveal
 ```
 
-### 感官符号演出独立测试（2026-10-07）
-
-镜头修订第二轮：FlightGuideVisual 增加后段三层同心圆的弧长绘制，仍只负责表现；OpeningSuspendedDiamond 增加可选背景填充网格，用屏幕 UV 匹配背景暗角并遮挡引导线，生命周期与原动态图形一致。仅 SymbolFlightReferenceTest 开启，旧场景默认关闭。未新增类或修改正式流程。
-
-2026-10-09 镜头修订：新增 `SymbolFlightReferenceTest.unity`，保留用户已修改的旧测试场景与正式主场景。Sandbox 的可选参考模式复用 OpeningSequenceState 的四次挣扎，断线后由新 `ReferenceFlightPose` 计算 52 秒自动向上轨迹：先完全离环，再拉远、巡航、收近，最终恢复相机原 Size；不触发碰墙或游戏交接。新 `FlightGuideVisual` 只画世界空间的纵向与椭圆连线。两者均位于 Opening，分别隔离可验证的轨迹计算和图形资源生命周期。`ReferenceFlightSceneBuilder` 负责新场景接线，`ReferenceFlightChecks` 负责阶段边界验证。
-
-```mermaid
-classDiagram
-SymbolPresentationSandbox --> ReferenceFlightPose : 修订模式计算飞行与镜头
-SymbolPresentationSandbox --> FlightGuideVisual : 设置联系线显现
-SymbolPresentationSandbox --> OpeningSequenceState : 断线前四次挣扎
-FlightGuideVisual --> LineRenderer : 世界空间纵线与椭圆
-ReferenceFlightSceneBuilder ..> SymbolPresentationSandbox : 仅建立修订测试场景
-ReferenceFlightChecks ..> ReferenceFlightPose : 离环及连续性验证
-```
-
-按用户本轮要求新增 `SymbolPresentationTest.unity`，尚未接入唯一正式主场景 `PerceptionWatcher.unity`。实际新增表现组件关系如下；正式感官、拾取、玩家流程不变，接线和参数见 [SymbolPresentation.md](SymbolPresentation.md)。
-
-```mermaid
-classDiagram
-SymbolPresentationSandbox --> OpeningSequenceState : 复用飞行状态
-SymbolPresentationSandbox --> OpeningSuspendedDiamond : 设置测试开场画面
-SymbolPresentationSandbox --> OpeningSymbolSequence : Evaluate飞行时间
-SymbolPresentationSandbox --> SenseUnlockPresentation : 测试解锁与操作锁
-OpeningSymbolSequence --> SymbolStrokeReveal : 四符号错峰绘制
-SenseUnlockPresentation --> SymbolStrokeReveal : 居中绘制与淡出
-SymbolStrokeReveal --> SpriteRenderer : 时间贴图与属性块
-SymbolPresentationSceneBuilder ..> SymbolPresentationSandbox : 创建独立测试接线
-```
-
-`SymbolStrokeReveal` 位于 UI，只控制一个符号；`OpeningSymbolSequence` 位于 Opening，只编排飞行期间的四个符号；`SenseUnlockPresentation` 位于 UI，只编排解锁表现并提供 Started/Completed 事件。三者分离是为了让同一画线效果服务两个演出，不把感官规则和玩家控制混入表现。`SymbolPresentationSandbox` 仅为测试入口，后续不加入正式场景。Awake 初始化可见度，Update 推进演出，OnDisable 释放解锁演出完成通知。
-
-### 主场景镜头与移动参数（2026-10-06）
-
-`PerceptionWatcher.unity` 按开启视觉后的玩家图片高度调参：当前图片为 32×32 像素、128 PPU，Player 与图片缩放均为 1，且图片没有透明留白，因此身体高度为 0.25 世界单位。Main Camera 的 Orthographic Size 从 3.7 调为 2，纵向可视 4 单位（16 个身高），玩家占屏幕高度 6.25%；Player 的 ActorMotor2D / Move Speed 从 3 调为 1 世界单位/秒（每秒 4 个身高），无障碍移动一个纵向视野距离约需 4 秒。
-
-只修改场景序列化参数，现有类图、组件职责及引用不变。ActorMotor2D 仍在 FixedUpdate 驱动物理移动，PlayerCameraFollow 仍在 LateUpdate 跟随；OpeningSequenceController 初始化时读取摄像机 Size，正常结束或跳过开场后恢复到新的 Size 2。开场长距离演出的距离、时长和峰值缩放不变。
-
-无视觉菱形与开场菱形的半径均从 0.2 调为 0.125，基准高度统一为 0.25 单位（不计线宽、柔光与呼吸变化），在新视野中约占屏幕高度 6.25%；线宽同步从 0.024 等比缩为 0.015，保留原有轮廓比例。开场的 Layout Height 保持 10，交接时 HandOffDiamond 会将这组参数传给玩家，正常播放和跳过开场均使用相同大小。玩家 Transform、碰撞体、瓦片与交互物尺度不变。怪物与弹丸参数不变，需要在 Unity Play Mode 试玩较慢移速下的躲避节奏，并检查开场交接、视觉切换和推箱手感。
-
-当前采用 Unity 组件组合，没有统一的 BaseEntity、全局事件总线或大型 GameManager。以下是职责划分，不是独立程序集：
-
-| 目录 | 职责 | 当前实现 |
-| --- | --- | --- |
-| Scripts/Player | 玩家输入、命令分发、碰墙报告、镜头跟随、自身外观 | 不负责房间轮廓算法或感官状态存储 |
-| Scripts/Senses | 感官状态、视觉与听觉接收 | 四种感官有状态；触觉交互与伤害许可在 Player 组件中消费同一状态 |
-| Scripts/World | 通用移动、房间表现、轮廓、拾取与流程 | ActorMotor2D 不依赖玩家输入；SensePickup 当前明确识别 PlayerController |
-| Scripts/Opening | 开场状态计算、演出控制与图形 | 文件归入 Opening，命名空间仍是 Perception.World |
-| Scripts/AI | 怪物决策 | EnemyBrain 当前只有视觉联系下的待机与追逐，移动复用 ActorMotor2D |
-| 各 Editor 目录 | Inspector、场景生成与验证 | 不参与游戏运行，不构成玩法依赖 |
-
-## 2. 输入、移动与感官状态类图
-
-实线箭头表示持有引用或调用，虚线箭头表示数据依赖，菱形表示持有内部状态对象。事件订阅在箭头文字中注明；箭头由订阅者指向发布者，不表示事件传播方向。
-
-```mermaid
-classDiagram
-direction LR
-class PlayerInputFrame {
-  <<struct>>
-  +Move
-  +ToggleSenses
-  +InteractPressed
-  +CancelPressed
-}
-class PlayerInputReader {
-  +ReadFrame() PlayerInputFrame
-}
-class PlayerController {
-  -Update()
-}
-class ActorMotor2D {
-  +SetMoveIntent(direction)
-  +Stop()
-  -FixedUpdate()
-}
-class SenseController {
-  +Unlocked
-  +Enabled
-  +Unlock(kind) bool
-  +TrySetEnabled(kind, enabled) bool
-  +TryToggle(kind) bool
-  +IsUnlocked(kind) bool
-  +IsEnabled(kind) bool
-  +Changed
-}
-class SenseState {
-  +Unlocked
-  +Enabled
-  +IsUnlocked(kind) bool
-  +IsEnabled(kind) bool
-}
-class SenseChange {
-  <<struct>>
-  +Kind
-  +WasUnlocked
-  +WasEnabled
-  +IsUnlocked
-  +IsEnabled
-}
-class SenseKind {
-  <<enumeration>>
-  None
-  Vision
-  Hearing
-  Touch
-  Smell
-  All
-}
-PlayerController --> PlayerInputReader : Update 调用 ReadFrame
-PlayerInputReader ..> PlayerInputFrame : 返回输入快照
-PlayerController --> ActorMotor2D : 设置移动意图
-ActorMotor2D --> Rigidbody2D : FixedUpdate 写入 velocity
-PlayerController --> SenseController : 请求切换感官
-SenseController *-- SenseState : 唯一运行时状态
-SenseController ..> SenseChange : Changed 事件参数
-SenseState ..> SenseKind : 位掩码
-PlayerInputFrame ..> SenseKind : 本帧切换请求
-```
-
-| 脚本 | 实际职责和边界 |
+| 类 | 职责 |
 | --- | --- |
-| PlayerInputReader | 读取旧 Input Manager 的移动轴及 1～4 按键，返回快照。没有自己的 Update，由 PlayerController 主动调用 |
-| PlayerInputFrame | 不可变输入快照。移动向量限制长度，切换字段记录本帧请求，不是持续状态 |
-| PlayerController | 在 Update 把移动交给 ActorMotor2D，把感官开关交给 SenseController；暂停、失焦或禁用时停止移动 |
-| ActorMotor2D | 保存移动意图，在 FixedUpdate 写入 Dynamic Rigidbody2D 的速度，由物理系统解算碰撞；不读取键盘 |
-| SenseKind | 四种感官的位标记，允许用一个掩码表示组合 |
-| SenseState | 纯 C# 状态模型，保证“开启的感官一定已解锁”；写方法为 internal，运行时由控制器调用 |
-| SenseController | 唯一状态修改入口，懒初始化状态对象；状态先修改，再发布 Changed。没有 SenseRules 或 CanEmit 等规划接口 |
-| SenseChange | 携带一种感官变化前后的解锁、开启状态，只读 |
+| LevelFlow | Opening → ApproachWall → ContactPause → Playing 交接；可跳过开场 |
+| OpeningSequenceController | 协调旧状态演出与参考飞行模式；按实际模式提供就绪状态 |
+| OpeningSequenceState | 旧开场阶段推进，不能代替参考飞行的计时 |
+| OpeningSuspendedDiamond / OpeningThreadDynamics | 菱形、线条、背景几何与线条动态；计算和绘制分离 |
+| ReferenceFlightPose | 参考飞行轨迹与姿态计算 |
+| OpeningSymbolSequence / FlightGuideVisual | 飞行符号时序与引导线 |
+| SymbolStrokeReveal | Sprite 材质属性控制笔画显现 |
+| SensePickup | 拾取触发，接已配置的解锁流程；未配置时保留直接解锁路径 |
+| SenseUnlockFlow | 待提交拾取、暂停、提交感官、取消回滚和恢复；不画符号 |
+| SenseUnlockPresentation | 符号/背景表现，使用非缩放时间，发 RevealWorld/Completed |
+| SymbolPresentationSandbox | 演出实验组件，不是主场景入口 |
 
-## 3. 视觉、主角外观和接触轮廓类图
+主场景目前 `_skipOpening = 1`，便于测试；`_useReferenceFlight = 1`，启用开场时采用参考飞行。开场交接和拾取演出是两套流程。字幕本身不暂停，拾取演出会暂停。
+
+详见 [OpeningIntegration.md](OpeningIntegration.md)、[OpeningActOne.md](OpeningActOne.md)、[SymbolPresentation.md](SymbolPresentation.md)。
+
+## 11. 屏幕文字与感官 HUD
 
 ```mermaid
 classDiagram
-direction TB
-SensePickup --> SenseController : Unlock 与 TrySetEnabled
-SensePickup --> PlayerController : 检查玩家已接管
-VisionPresenter --> SenseController : 订阅 Changed 并读取状态
-VisionPresenter --> WorldVisualGroup : SetVisible
-WorldVisualGroup --> Renderer : forceRenderingOff
-VisionPresenter --> WallContactPresenter : SetFeedbackAllowed
-PlayerAppearance --> SenseController : 订阅 Changed 并读取状态
-PlayerAppearance --> DiamondVisual : 控制 enabled
-PlayerAppearance --> Sprite : Inspector 提供图片
-PlayerAppearance --> SpriteRenderer : 创建并控制图片显示
-DiamondVisual --> LineRenderer : 绘制菱形与柔光
-WallContactProbe --> WallOutline : 碰撞中识别墙体
-WallContactPresenter --> WallContactProbe : 订阅 Contact
-WallContactPresenter --> WallOutline : WriteContactSpan
-WallContactPresenter --> LineRenderer : 局部线条展开与淡出
-WallOutline --> BoxCollider2D : 兼容旧矩形墙
-WallOutline --> CompositeCollider2D : 读取合并闭合边界
-TilemapCollider2D --> CompositeCollider2D : 合并相邻墙格碰撞
+OpeningTextCues --> OpeningSequenceController
+OpeningTextCues --> LevelFlow
+OpeningTextCues --> ScreenTextCue
+ScreenTextTrigger --> ScreenTextCue
+ScreenTextCue --> ScreenTextPresenter
+DeathTextRelay --> RespawnHint
+DeathTextRelay --> ScreenTextPresenter : 死亡抢占清队列
+ScreenTextPresenter --> TMP_Text
+SenseToggleButton --> Button : SpriteSwap
+SenseToggleButton --> SenseController
+SenseToggleButton --> PlayerController : TryToggleSense
 ```
 
-| 脚本 | 实际职责和边界 |
+| 类 | 职责和配置 |
 | --- | --- |
-| VisionPresenter | 控制普通世界是否可见，以及是否允许无视觉碰墙反馈；不控制主角 Sprite，不做视野遮挡或敌人识别 |
-| WorldVisualGroup | 持有明确的 Renderer 列表，通过 forceRenderingOff 隐藏图像；不禁用物理或整个对象 |
-| PlayerAppearance | 根据视觉状态切换主角图片与菱形；缺少图片时回退到菱形，不写感官状态或碰撞配置 |
-| DiamondVisual | 动态创建两条 LineRenderer，绘制呼吸菱形与柔光；主角和拾取物可以复用，本身不知道视觉是否开启 |
-| WallContactProbe | 在 OnCollisionEnter2D/Stay2D 识别 WallOutline，发布墙体与第一个接触点；不画线 |
-| WallOutline | 从 Box 或 Composite 闭合轮廓中寻找最近路径，截取接触附近的边界，保留转角；不决定颜色和淡出 |
-| WallContactPresenter | 订阅碰撞，记录接触位置和时间，在 LateUpdate 平滑显示用的接触中心，再向 WallOutline 请求点列并绘制短线；首次接触和大幅跳变直接定位，每个实例跟踪最近一次接触 |
-| SensePickup | OnTriggerEnter2D 确认是已接管的玩家，解锁指定感官，可自动开启，随后隐藏自身；当前不是通用 IInteractable |
+| ScreenTextPresenter | Canvas/TMP、打字速度、停留/淡出/句间间隔；普通请求排队，前句消失后等待再播下一句；使用 unscaled time |
+| ScreenTextCue | 单条文案及 Presenter 引用，供事件或时序触发 |
+| OpeningTextCues | 按实际阶段、参考飞行秒数和游戏开始触发；进入队列后可能延后显示 |
+| ScreenTextTrigger | 玩家区域触发，可设本局一次 |
+| DeathTextRelay | 读取当前检查点 RespawnHint，空文案回退默认；死亡抢占并清空字幕队列 |
+| SenseToggleButton | 固定槽位，未解锁/暂不可用隐藏 Button；状态读取 SenseController，点击经过 PlayerController |
 
-瓦片场景的墙体渲染、碰撞和无视觉短线分别由 TilemapRenderer、CompositeCollider2D、LineRenderer 承担。合并的是碰撞边界，素材自身的拼接仍由美术瓦片决定。
+字幕淡黄色居中偏上，不要求感官、不锁移动、不暂停世界。当前字体为 NotoSansSC-Medium 静态字库，NotoSansJP-Regular 补缺；仍需覆盖实际文案字符。详见 [ScreenText.md](ScreenText.md)。
 
-### 最近新增的 PlayerAppearance 说明
+感官 HUD 使用 UGUI Button 原生 Sprite Swap：槽位父对象常驻，按钮子对象可隐藏；背景 Image 是与图标大小对应的圆盘，颜色沿用开场背景。图标为子 Image，Button.targetGraphic 指向它，因此状态换图不影响圆盘。没有 locked/unavailable 图片。详见 [SenseHud.md](SenseHud.md)。
 
-源码：`Assets/Scripts/Player/PlayerAppearance.cs`。已挂在 `PerceptionTilemap.unity` 的 Player 上，旧场景没有自动补挂。
+NPC 对话/交互提示与密码面板已统一为 UGUI，位于 Game HUD。SmellHintPresenter、ChargeProgressPresenter、PlayerHealthPresenter、HearingNoisePresenter 的部分提示仍使用 OnGUI，开场也有辅助 OnGUI。本轮未扩大迁移范围。
 
-- 为什么单独新增：世界隐藏和玩家外形是两个不同职责。将外观切换放进 PlayerController 会让输入逻辑依赖美术；放进 SenseController 会让状态模型依赖 Renderer。因此新增一个只读取状态的表现组件，与 VisionPresenter 并列。
-- 输入依赖：`_senses` 指向玩家的 SenseController，`_diamond` 指向同一玩家的 DiamondVisual；`_visionSprite`、`_spriteMaterial`、`_spriteScale` 和 `_spriteOffset` 提供图片与显示配置。
-- OnEnable：校验引用，首次创建 `Character Sprite` 子对象及 SpriteRenderer，排序值 12，订阅 Changed 并立即 Refresh。图片子对象当前在运行时生成，不是场景里提前保存的子对象。
-- Refresh：仅在“视觉开启且有图片”时显示 Sprite，并关闭 DiamondVisual；否则显示菱形。只调整图片子对象的缩放和偏移。
-- OnDisable：退订事件，隐藏图片，恢复菱形组件；重新启用会重新读取当前感官状态。
-- 当前范围：单张静态 Sprite，没有 Animator、行走动画、朝向切换或自动调整碰撞箱。图片以场景中 Vision Sprite 插槽的实际配置为准；未指定时回退到菱形。2026-10-04 生成注视者场景时已保留用户指定的 Sprite。
+## 12. 当前主场景接线地图
 
-当前依赖具体的 DiamondVisual 和 SpriteRenderer，尚未抽象“任意角色外观接口”。这符合目前只有两种外观、21 天 Jam 的范围；以后确定动画需求后再调整，不预先建立继承框架。
+以下为原 PerceptionWatcher（现 GameScenes）玩法配置基线；新增标题与存档见本文顶部。Prefab 实例可能继承组件，不能只按场景中的独立 MonoBehaviour 数量判定功能有无。
 
-### 按下 1 后发生什么
-
-```mermaid
-sequenceDiagram
-participant C as PlayerController
-participant I as PlayerInputReader
-participant S as SenseController
-participant M as SenseState
-participant V as VisionPresenter
-participant A as PlayerAppearance
-C->>I: ReadFrame
-I-->>C: ToggleSenses 包含 Vision
-C->>S: TryToggle(Vision)
-S->>M: 校验解锁并修改状态
-alt 已解锁且状态改变
-S-->>V: Changed
-V->>V: 更新世界显示与墙线许可
-S-->>A: Changed
-A->>A: 切换角色图片与菱形
-else 尚未解锁
-S-->>C: false，不发布变化
-end
-```
-
-两名订阅者的执行顺序不应成为规则依赖：它们都读取已经更新的状态，各自完成表现。拾取物调用 Unlock 和 TrySetEnabled 后也走相同通知链，不单独实现另一套换图逻辑。
-
-## 4. 开场、镜头和控制交接类图
-
-```mermaid
-classDiagram
-direction LR
-LevelFlow --> OpeningSequenceController : 等待结束、SkipToGameplay 或传入出生点
-LevelFlow --> PlayerController : 控制输入接管
-LevelFlow --> ActorMotor2D : 自动撞墙阶段设置移动
-LevelFlow --> WallContactProbe : 订阅首次撞墙
-LevelFlow --> WallOutline : 指定到达墙体
-LevelFlow --> DiamondVisual : 传入外观交接目标
-LevelFlow --> PlayerCameraFollow : BeginFollowing
-LevelFlow --> GameObject : 启用房间与玩家，不改位置
-OpeningSequenceController *-- OpeningSequenceState : 演出状态计算
-OpeningSequenceController --> OpeningSuspendedDiamond : 设置姿态、整体平移并转交外观
-OpeningSequenceController --> Camera : 演出期间移动与缩放
-OpeningSuspendedDiamond *-- OpeningThreadDynamics : 悬线动态
-OpeningSuspendedDiamond --> DiamondVisual : HandOffDiamond 复制样式
-OpeningSuspendedDiamond --> LineRenderer : 绳线 菱形 圆环
-OpeningSuspendedDiamond --> Transform : 平移宿主以对齐出生点
-PlayerCameraFollow --> Transform : 保存目标和镜头偏移
-```
-
-| 脚本 | 实际职责 |
+| 场景对象 | 主要接线 |
 | --- | --- |
-| LevelFlow | Opening → ApproachWall → ContactPause → Playing；Awake 把玩家位置交给开场；**接管那一帧**启用房间与玩家并当场锁定镜头跟随偏移（早于自动接近），Playing 后不再写位置。Skip Opening 从开场直接进入 Playing。尚未实现失败重试、结尾或跨房间进度 |
-| OpeningSequenceController | 驱动开场状态、镜头和表现；正常 ReleaseTo 需要演出就绪，SkipToGameplay 直接应用终点构图并交接；SetSpawnTarget 后整套演出平移到出生点 |
-| OpeningSequenceState | 普通 C# 类，计算挣扎次数、阶段、高度、缩放和断线进度，不直接改场景对象 |
-| OpeningSuspendedDiamond | 构建和绘制开场菱形、悬线、圆环及背景；提供序列世界坐标与整体平移，供流程层对齐出生点；HandOffDiamond 把样式交给正式玩家并隐藏开场菱形 |
-| OpeningThreadDynamics | 普通 C# 类，负责单根悬线的动态计算，不管理玩家或关卡 |
-| PlayerCameraFollow | 在调用 BeginFollowing 的那一刻保存摄像机相对玩家的偏移，之后在 LateUpdate 平滑跟随。偏移必须由 LevelFlow 在接管帧（自动接近之前）锁定 |
+| Player | 输入、控制、ActorMotor2D、SenseController、VisionSensor、Health，以及四感官接收/表现、InteractionController、PasswordPanel、SenseUnlockFlow |
+| Main Camera | PlayerCameraFollow |
+| World | WorldVisualGroup |
+| Walls / Walls (1) | WallOutline、WallContactPresenter |
+| Sound Field | 共用 SoundField |
+| Player Scent Trail | 供采样/显示共用的 ScentTrail |
+| Level Flow | LevelFlow、PlayerRespawn；开场控制与当前重生点从这里查 |
+| Player Respawn Point 及副本 | RespawnHint，各自配置死亡文字 |
+| Level End 及副本 / new set | LevelEnd 目的地 / RespawnPointTrigger 的新检查点 |
+| Opening Sequence / Opening Suspended Diamond | 开场控制与几何表现；Flight Guides/Flight Symbols 是辅助表现 |
+| Sense Unlock Presentation | 拾取演出与符号引用 |
+| Screen Text | ScreenTextPresenter、OpeningTextCues、DeathTextRelay；各提示对象有 ScreenTextCue |
+| Vision/Hearing/Touch/Smell Slot | SenseToggleButton 连接各 Button、玩家、感官与状态图 |
+| Game HUD | NpcDialogueView、PauseMenuController；常驻 NPC Dialogue、Interaction Prompt、Password Panel 和用户原有 Pause Panel；控制器常驻，显示子对象按需隐藏 |
+| Pressure Plate / Door 及副本 | 占用、门、可选音效；双板装置目前挂在名为 GameObject 的对象上 |
 
-开场或自动撞墙期间由移动意图控制位移，Playing 阶段由 PlayerController 控制移动。**房间与玩家的位置完全由场景编辑期决定**：LevelFlow 在 Awake 把玩家坐标交给 OpeningSequenceController，后者据此整体平移菱形与镜头起点，使序列终点正好落在出生点，因此不再需要把玩家搬到演出终点。
+PlayerController 在场景里序列化为关闭，由 LevelFlow 交还控制，不等于运行时无法移动。UGUI 迁移增量接线，保留用户原有场景布局与美术修改。
 
-镜头的跟随偏移（`PlayerCameraFollow` 保存的摄像机相对玩家偏移）同样只在**接管那一帧**取一次，此时镜头正停在开场终点构图、玩家尚未被自动接近推动。若推迟到撞墙接触之后再取，接近位移会被算进偏移，角色会长期偏在画面一侧（2026 版修复的缺陷）。接管后镜头立即开始跟随，因此自动接近这段位移也在跟随范围内。
+## 13. 生命周期与执行顺序
 
-测试开关仍借助 OpeningSequenceController 设置终点与外观，因此目前不能直接删除开场对象或清空其引用。
-
-## 5. 当前场景接线
-
-视觉怪物测试入口为 `Assets/Scenes/PerceptionWatcher.unity`，从原瓦片场景复制；玩家新增 VisionSensor，World 下新增注视者预制体实例，怪物 Body 渲染器加入原 WorldVisualGroup。原瓦片场景继续用于玩家和墙体机制测试。完整怪物配置见 `WatcherMonster.md`。
-
-主要测试入口为 `Assets/Scenes/PerceptionTilemap.unity`，Skip Opening 已开启。
-
-| 对象 | 关键组件或关联 |
+| 时机 | 典型工作 |
 | --- | --- |
-| Player | 输入、PlayerController、ActorMotor2D、Rigidbody2D、CircleCollider2D、SenseController、VisionPresenter、PlayerAppearance、DiamondVisual、WallContactProbe |
-| Main Camera | Camera、PlayerCameraFollow |
-| Level Flow | LevelFlow，明确引用开场、玩家、房间、墙体和镜头 |
-| 开场对象 | OpeningSequenceController、OpeningSuspendedDiamond；OpeningSequenceState/OpeningThreadDynamics 是内部对象，不挂 Inspector |
-| World | WorldVisualGroup；持有墙体与地板的渲染器引用 |
-| World / Room Grid / Walls | Tilemap、TilemapRenderer、Static Rigidbody2D、TilemapCollider2D、CompositeCollider2D、WallOutline、WallContactPresenter；Contact Gold 绘制接触线 |
-| World / Room Grid / Floor | Tilemap 与 TilemapRenderer，无墙体碰撞 |
-| 视觉拾取物 | 触发器、SensePickup 和独立的 DiamondVisual |
+| Awake | 缓存引用、创建表现对象、登记初始位置 |
+| OnEnable / OnDisable | 成对订阅/退订，维护对象注册；清反馈或恢复自己持有的暂停 |
+| Update | 输入协调、负荷、面板与字幕时间处理 |
+| FixedUpdate | 移动物理、追逐意图、弹丸扫掠、压板/蓄力/门 |
+| LateUpdate | 接触线平滑、气味显示、声源位置同步、开场交接及字幕观察等 |
 
-玩家图片、玩家菱形、拾取物菱形和 Contact Gold 不交给普通世界渲染组统一隐藏，否则无视觉时必要反馈也会消失。
+显式执行顺序：PauseMenuController -300（优先分配 Esc），TouchInteractor -200，DarknessWatcher -110，EnemyBrain -100；PressurePlate 50 → DualPlateCharge 75 → Door 100，确保同一步先板后装置再门。RectangularWrapArea 100，OpeningTextCues 200。顺序只在对应 Unity 回调阶段内生效，不能把 Update 的顺序当成 FixedUpdate 契约。
 
-**位置约定（2026 版开场衔接）**：Player 的场景坐标就是出生点，World 及其子物体的场景坐标就是正式关卡布局，两者在运行时都不再被搬迁。开场对象与 Main Camera 的编辑期位置只决定开场构图；交接到 Playing 时镜头相对玩家的偏移，由这两者与“演出终点”的相对位置决定，与玩家被放在关卡何处无关。想改出生点，直接拖动 Player；想改自动接近阶段的朝向，改 LevelFlow 的 Approach Direction。
+当前使用互斥暂停入口：PasswordPanel、SenseUnlockFlow、PauseMenuController 各自记录/恢复 Time.timeScale、AudioListener.pause，已有暂停时拒绝新面板抢占。PauseMenuController 统一处理 Esc，但不是通用暂停栈。关闭感官不使用暂停机制。
 
-## 6. 编辑器工具与验证
+## 14. 编辑器工具与实现边界
 
-- `WatcherSceneBuilder`：创建注视者预制体、VisionBlocker 层和独立测试场景。
-- `WatcherChecks`：验证视觉门控、距离、墙体遮挡、真实追逐、即时停止、显示与生命周期。
+- Senses/Editor/SenseControllerEditor：感官 Inspector；World/Editor/ScentMarkerEditor：固定气味路径编辑。
+- Opening/Editor：OpeningIntegrationSetup、ReferenceFlightSceneBuilder、SymbolPresentationSceneBuilder，以及 OpeningSequenceChecks、OpeningFramingChecks、ReferenceFlightChecks。
+- Assets/Tests/Editor：各系统的 *Checks、*Setup、场景构建辅助和 RoomDuplicator。存在检查脚本不代表本轮已经运行或通过。
+- 旧 PlayerFoundationScene、VisionSceneBuilder、TilemapRoomBuilder、WatcherSceneBuilder 等是原型搭建工具，不要为了阅读架构重新执行并覆盖当前主场景。
 
-- `SenseControllerEditor`：感官状态的自定义 Inspector。
-- `RoomDuplicator`：复制选中瓦片房间并清空副本瓦片，按“原件 → 副本”组件映射镜像所有引用原件的数组字段；另含单独清空选中瓦片的菜单。两者都注册 Undo，不参与运行时。
-- `PlayerFoundationScene`、`VisionSceneBuilder`、`TilemapRoomBuilder`：生成或迁移场景，不是运行时流程类。当前位于 `Assets/Tests/Editor`，工具与验证尚未拆目录。
-- `PlayerFoundationChecks`：输入/移动与感官基础检查。
-- `OpeningSequenceChecks`、`OpeningFramingChecks`：开场状态与构图检查。
-- `VisionIntegrationChecks`：轮廓与开场到视觉拾取的集成验证。
-- `TilemapBoundaryChecks`：连续边界、拐角、独立轮廓和几何变化检查；`CheckContactSmoothing` 检查 50 Hz 接触采样下的 120 Hz 显示平滑、跳变定位、反馈恢复及关闭平滑。
+已实现四感官、普通/巡逻/暗视觉怪物、歌唱 NPC、听觉陷阱、箱子/弹丸、压板/密码/蓄力机关、重生/传送、固定气味线索、开场/解锁演出、字幕和感官 HUD。
 
-最近的跳过开场与 PlayerAppearance 检查在隔离工程使用临时检查脚本完成，没有保存为主工程中的永久测试入口。图片切换验证使用临时 Sprite，不能代表最终美术效果已经验收。
+尚未实现或不在当前范围：呼喊/脚步吸引 AI、嗅觉追踪怪物、多通道通用代理、绕墙寻路、云存档。三槽本地存档与返回标题已经实现。Architecture.md 中 PerceptionAgent、SenseRules、SmellSensor、ScentField、TouchBody 等仍是规划名，不可引用为现有类型。
 
-## 7. 当前边界与规划差异
+后续扩展优先复用：怪物接 ActorMotor2D/EnemyBrain/IChaseTarget，声源接 SoundEmitter，伤害接 Health，机关接 Door，重新定位接 PlayerRespawn，字幕接 ScreenTextCue/Presenter。只有实际需求超出现有边界时再提取接口，避免为类图整齐重写已运行系统。
 
-1. SenseController 只有解锁、开关、查询和 Changed；没有 SenseRules、CanReceive、CanEmit 或伤害许可接口。
-2. VisionPresenter 仍只控制整体渲染；新增 VisionSensor 用范围与墙体遮挡决定 AI 联系，不改变世界渲染范围，也没有视野锥。
-3. 听觉已接入声源事件、方向/距离表现和 NPC 对话；触觉已接入玩家穿箱/推箱及弹丸伤害许可。怪物接触攻击仍不依赖触觉；嗅觉尚只有状态入口。
-4. EnemyBrain、VisionSensor、VisionLink 已实现视觉怪物最小闭环；PressurePlate、Door 与 ActorOverlapArea 已实现压力板开门及门洞防夹，现有主场景已经摆放机关。SoundField、HearingSensor 和面向 NPC 的 InteractionController 已实现，PerceptionAgent、声音怪物、ScentField 及通用交互接口尚未实现。
-5. LevelFlow 负责开场交接；感官拾取由 SensePickup 执行；PlayerRespawn 负责死亡复位以及同场景关卡起点移交。LevelEnd 指定目标起点并请求传送，可双向配置；没有独立场景加载或持久存档。
-6. 当前 PlayerAppearance 只配置在瓦片场景；从旧场景重新运行 TilemapRoomBuilder 不会自动补上该组件和 Skip Opening 配置，需要后续同步生成工具。这次仅梳理，不顺带修改玩法或生成逻辑。
+架构核对覆盖脚本、关键引用/事件、主场景配置、文档链接及类图名称。后续 UGUI 迁移已完成 Unity 编译和 InteractionUiChecks 的 Play Mode 回归，详见 InteractionUI.md；未进行最终平台构建。
 
-后续新增代码应先说明归属、职责、依赖和为何需要新增类；完成后同步当前类图、实际场景接线及验证范围。
-
-## 8. 当前视觉怪物类图
-
-```mermaid
-classDiagram
-VisionSensor --> SenseController : 查询视觉状态 订阅 Changed
-VisionSensor --> Physics2D : 范围与墙体遮挡
-VisionLink --> VisionSensor : 玩家能否看见本怪物
-VisionLink --> Renderer : 根据视觉开关管理自身图像
-EnemyBrain --> VisionLink : 获取有效目标 订阅 Broken
-EnemyBrain --> ActorMotor2D : 追逐或停止
-```
-
-VisionSensor 挂在玩家，VisionLink 和 EnemyBrain 挂在怪物。玩家看见怪物才建立联系，失联不继续获得玩家坐标。视觉关闭通过 Invalidated → Broken 事件链立即停止；范围或遮挡变化在下一次物理步进前判定。当前只有视觉输入，直接调用传感器，不提前创建观察快照或多通道调度器。EnemyBrain 使用 -100 执行顺序，保证先决定移动意图，再由 ActorMotor2D 消费。独立工具、默认参数及尚未实现的导航见 `WatcherMonster.md`。
-
-## 9. 当前攻击、死亡与重生类图
-
-```mermaid
-classDiagram
-ContactAttack --> PlayerController : 确认正式玩家已接管
-ContactAttack --> Health : TryApplyDamage
-PlayerRespawn --> Health : 订阅 Died 并 Revive
-PlayerRespawn --> PlayerController : 暂停与恢复输入
-PlayerRespawn --> ActorMotor2D : 清空移动意图
-PlayerRespawn --> Rigidbody2D : 冻结与传送
-PlayerRespawn --> SenseController : 关闭感官 保留解锁
-PlayerRespawn --> EnemyBrain : 暂停并复位房间怪物
-PlayerRespawn --> PlayerCameraFollow : SnapToTarget
-PlayerRespawn --> WallContactPresenter : ClearContact
-PlayerRespawn --> Transform : 固定重生点
-```
-
-新增 Health 位于 World，单独维护生命状态及一次性死亡通知；新增 ContactAttack 位于 AI，单独把碰撞转换为伤害请求；新增 PlayerRespawn 位于 Player，挂在 Level Flow 对象上负责房间重生流程。三者分开，避免 AI 直接传送玩家或生命组件管理摄像机。重生位置直接使用 Transform，不增加新的重生点类。
-
-接触攻击暂不依赖触觉或追逐状态；默认一次接触致死。Health 在发出 Died 前置为死亡，重复伤害不会重复发事件。PlayerRespawn 在同一次死亡通知中关闭输入、冻结玩家和怪物并关闭感官，延时后复位；保持已获得感官与已拾取物状态，不重载场景、不重播开场。复活保护只拒绝伤害，不关闭碰撞；ContactAttack 同时处理 Enter 与 Stay，因此保护结束后仍接触敌人会再次死亡。
-
-现有类只增加两个复位接口：PlayerCameraFollow.SnapToTarget 保留原镜头偏移直接对齐；WallContactPresenter.ClearContact 清除旧位置残影。EnemyBrain 的停止距离配置降为 0.05，使实体能够接触，攻击仍由 ContactAttack 执行。
-
-Editor 新增 RespawnSetup（原地补充主场景接线）与 DeathRespawnChecks（当前场景的隔离 Play Mode 检查）。当前唯一场景为 PerceptionWatcher，旧场景生成工具不再作为开发入口。参数与新增怪物的接线步骤见 `WatcherMonster.md`。
-
-**怪物自身显隐补充**：VisionSensor 增加 HasVision 查询与 VisionStateChanged 通知（开启、关闭和传感器启停）；现有 VisionLink 在 OnEnable 自动缓存子树 Renderer，订阅通知并立即同步。关闭视觉时设置 Renderer.enabled=false，开启时恢复首次缓存的 enabled 状态，不误开启原本禁用的图形。Bind 更换观察者会退订旧事件并立即同步；缺少观察者时隐藏。此处只跟随视觉开关，不将范围/遮挡判定扩展成画面迷雾；Collider、ContactAttack 和 AI 对象保持存在。没有新增运行时类。
-
-## 10. 压力板与门（2026-10-04）
-
-```mermaid
-classDiagram
-PressurePlate --> ActorOverlapArea : 查询实际占用
-PressurePlate --> Door : SetSignal 来源与持续状态
-PressurePlate --> SpriteRenderer : 按下颜色
-Door --> ActorOverlapArea : 门洞防夹查询
-Door --> Collider2D : 开关实体与视觉阻挡
-Door --> SpriteRenderer : 开关图片 enabled
-ActorOverlapArea --> BoxCollider2D : OverlapCollider
-ActorOverlapArea --> ActorMotor2D : 识别玩家与怪物实体
-WorldVisualGroup --> SpriteRenderer : 独立控制 forceRenderingOff
-```
-
-新增运行时三类均位于 Scripts/World：ActorOverlapArea 复用板与门的实体检测；PressurePlate 负责持续信号；Door 负责信号汇总及防夹。检测不依赖感官开关，也不干预 AI 或流程。板在 FixedUpdate（顺序 50）检测，门在更晚的 FixedUpdate（顺序 100）应用信号，下一次模拟使用更新的碰撞体。禁用压力板撤回信号；传送、销毁和暂停刚体模拟由实际重叠查询自动释放。
-
-新增 Editor 类 PressurePlateSetup 提供“Perception → 添加压力板与门”，向当前场景增加一对已接线对象并将图片加入 WorldVisualGroup；不改瓦片、不自动保存。PressurePlateChecks 提供隔离物理验证。现有主场景已由关卡编辑摆放机关，听觉接入保留其布局与引用。详细引用、尺寸、防夹范围和试玩步骤见 [PressurePlateDoor.md](PressurePlateDoor.md)。
-
-## 11. 听觉与歌唱 NPC（2026-10-04）
-
-```mermaid
-classDiagram
-SoundEmitter --> SoundField : 发布 停止 更新位置
-SoundField o-- SoundEvent : 有限容量与寿命
-HearingSensor --> SoundField : 按距离采样
-HearingSensor --> SenseController : 听觉开关
-HearingSensor ..> HeardSound : 方向 距离 强度
-HearingPresenter --> HearingSensor : Collect 与 Invalidated
-HearingPresenter --> AudioSource : 左右声像与音量
-HearingPresenter --> LineRenderer : 主角周围方向短弧
-MechanismSoundRelay --> PressurePlate : 订阅 PressedChanged
-MechanismSoundRelay --> Door : 订阅 OpenChanged
-MechanismSoundRelay --> SoundEmitter : 状态变化发声
-SingingNpc --> SoundEmitter : 唱歌与暂停
-PlayerController --> InteractionController : E 和 Esc 输入
-InteractionController --> SenseController : 听觉许可
-InteractionController --> SingingNpc : 近距离交谈与结束
-PlayerController --> ActorMotor2D : 对话时零移动意图
-```
-
-新增类及独立原因：
-
-| 位置 | 类 | 职责与边界 |
-| --- | --- | --- |
-| Scripts/World | SoundEvent（值类型）、SoundField | 存储独立于玩家开关的世界声音，限制容量与寿命；不负责播放 |
-| Scripts/World | SoundEmitter | 声源位置、范围、强度、空音频引用及一次/循环发声；NPC 和机关复用 |
-| Scripts/Senses | HeardSound（值类型）、HearingSensor | 按当前听觉状态和距离计算接收结果；不做墙体检测，不修改声源 |
-| Scripts/Player | HearingPresenter | 最多六路音频和短弧线；表现调整不改变接收规则 |
-| Scripts/World | MechanismSoundRelay | 将已有机关状态事件转成声音；不介入防夹和开关规则 |
-| Scripts/World | SingingNpc | 对话内容与唱歌状态；不读取键盘或玩家感官 |
-| Scripts/Player | InteractionController | 最近 NPC、听觉与距离检查、线性对话进度及原型对话框；PlayerController 统一分发输入 |
-
-Update 中读取输入与处理对话；机关仍在 FixedUpdate 改变状态。HearingPresenter 在 LateUpdate 接收并呈现声音；循环声源更新位置。事件在 OnEnable/OnDisable 成对订阅退订。关闭听觉立即清理表现，不删除声场事件；重新开启只接收尚未过期的声音。死亡沿用关闭感官及禁用控制的现有流程，结束对话并恢复 NPC 世界歌声。
-
-主场景 `PerceptionWatcher`：Player 新增 HearingSensor、HearingPresenter、InteractionController；独立 Sound Field 对象承载声场；既有每个压力板/门新增 SoundEmitter 与 MechanismSoundRelay；World 下新增 Hearing Pickup 与 Singing NPC。NPC 的 Body 加入 WorldVisualGroup，歌声与交互不会因关闭视觉而停止。拾取物及听觉短弧不加入世界隐藏组。
-
-Editor 新增 HearingSetup（增量接线，手动菜单不保存场景，支持 Undo）与 HearingChecks（隔离主场景 Play Mode 验证）。旧场景生成器不会自动安装听觉；在现有场景运行听觉菜单即可补充引用与新机关的声音组件。详细参数、约定与手动验收见 [HearingSystem.md](HearingSystem.md)。
-
-## 12. 触觉、箱子与环境弹幕（2026-10-04）
-
-```mermaid
-classDiagram
-TouchInteractor --> SenseController : 订阅触觉开关
-TouchInteractor --> PushableBox : 读取活动箱子注册表
-TouchInteractor --> Physics2D : 只忽略玩家与箱子碰撞对
-ActorOverlapArea --> PushableBox : 识别压板与防夹实体
-AmbientProjectileEmitter --> AmbientProjectile : 有限生成 方向间隔随机范围
-AmbientProjectile --> Physics2D : 初始重叠 多命中路径扫掠
-AmbientProjectile --> TouchDamageReceiver : 命中许可
-TouchDamageReceiver --> SenseController : 查询触觉
-TouchDamageReceiver --> Health : 扣血与短暂保护
-AmbientProjectile --> AmbientProjectileVisual : 图片摆动旋转与碎散
-AmbientProjectileVisual --> WorldVisualGroup : 动态图形注册
-PushableBox --> WorldVisualGroup : 显隐
-PlayerHealthPresenter --> Health : 剩余生命 UI
-ContactAttack --> Health : 按当前生命实施接触致死
-```
-
-| 新增位置 | 类 | 独立职责和原因 |
-| --- | --- | --- |
-| Scripts/World | PushableBox | 可推动物体标记、活动注册、图像注册；不挂 ActorMotor2D，不主动覆盖物理速度 |
-| Scripts/Player | TouchInteractor | 玩家触觉对箱子碰撞的许可；不把玩家感官写进箱子或怪物 |
-| Scripts/Player | TouchDamageReceiver | 触觉危险受击许可和保护参数；怪物接触攻击继续独立 |
-| Scripts/World | AmbientProjectileEmitter | 矩形区域、方向、间隔、尺寸和速度随机范围、生成间距和数量上限 |
-| Scripts/World | AmbientProjectile | 直线移动、逐段多命中查询、寿命；根对象无实体碰撞体，不产生推力 |
-| Scripts/World | AmbientProjectileVisual | Sprite 子对象的摆动旋转及三片轻碎散；不读取触觉，不改变命中路径 |
-| Scripts/Player | PlayerHealthPresenter | 小型生命与保护状态 UI，便于验证三次受击；不改变世界显隐 |
-
-既有组件仅扩展实际需要的接口：Health.TryApplyDamage 增加可选受伤保护参数，MaxHealth 供 UI 查询；ContactAttack 增加默认开启的 Instant Kill，保持怪物接触即死；ActorOverlapArea 的实体资格增加 PushableBox；WorldVisualGroup 增加 Register/Unregister 和当前显隐状态以接纳运行时图形。PlayerRespawn 不增加箱子或弹幕复位逻辑。原有 VisionPresenter 和 HearingPresenter 的反馈规则保持不变。
-
-TouchInteractor 的 FixedUpdate 执行顺序为 -200，先恢复/忽略碰撞对再交给普通移动与物理步进；切换事件即时同步。箱内开启触觉暂缓恢复该对碰撞，离开重叠后恢复，弹丸伤害许可不延迟。弹丸在 FixedUpdate 扫掠路径，Visual 在 Update 只修改子对象。世界图形隐藏只改 forceRenderingOff；不暂停箱子、弹丸或机关。
-
-主场景 Player 挂载三项新 Player 组件，Health 配为 3。World 新增 Touch Pickup、Pushable Box、Ambient Projectile Area；预制体位于 Assets/Prefabs/World。箱子默认通过父级 WorldVisualGroup 注册自己的渲染器，发射器明确持有 WorldVisualGroup 引用并传给生成的弹丸。编辑器新增 TouchSetup 增量接线及 TouchChecks 集成验证入口。规则、具体引用、花瓣/雨/雪/星星调参建议和测试步骤见 [TouchSystem.md](TouchSystem.md)。
-
-## 13. 同场景关卡传送与检查点移交
-
-```mermaid
-classDiagram
-LevelEnd --> BoxCollider2D : 触发区
-LevelEnd --> PlayerController : 仅识别正式玩家
-LevelEnd --> Transform : 目标关卡起点
-LevelEnd --> PlayerRespawn : TryTransfer
-PlayerRespawn --> Transform : CurrentRespawnPoint
-PlayerRespawn --> Rigidbody2D : 清速 传送
-PlayerRespawn --> PlayerCameraFollow : 同步镜头
-PlayerRespawn --> LevelEnd : 记录落点重叠出口 离开后解锁
-```
-
-新增 World/LevelEnd 只负责触发检测和目标引用，复用 Player/PlayerRespawn 的传送与重生职责。PlayerRespawn 新增 CurrentRespawnPoint 查询和 TryTransfer 接口：同一次操作更新重生点、清除旧位置反馈、结束对话、清速、传送与镜头同步；不改生命或感官，不复位世界。原死亡路径仍恢复生命并关闭感官。LevelFlow 不承担关卡切换，也不会因传送重播开场。
-
-主场景保留原 Player Respawn Point，新增 World/Level End（BoxCollider2D Trigger + LevelEnd），初始目标引用现有起点，待用户移动或复制起点/出口形成多关布局。反向出口指向上一关起点即可往返，无需独立回程类。重复事件用当帧门控和落点重叠出口列表防循环；FixedUpdate 只检查这份小列表，不全场景搜索。
-
-Editor 新增 LevelTransferSetup（增量接线）和 LevelTransferChecks（实际物理触发、往返及死亡流程验证）。具体摆放步骤和生命周期边界见 [LevelTransfer.md](LevelTransfer.md)。
-
-**2026-10-06 注视者引用修复**：VisionLink → VisionSensor 的依赖关系不变。当前场景中从预制体新放入的怪物未设置 Observer，导致图片持续隐藏且无法追逐，已补齐场景引用。VisionLink.OnEnable 增加一次性缺失引用提示。新增 Editor 类 WatcherBindingChecks 提供“Perception → 补齐怪物玩家引用”和隔离场景验证：只补空引用，保留显式配置；不重建地图、不改预制体速度，不新增运行时架构组件。
-
-**2026-10-06 循环歌声恢复**：既有 `SingingNpc → SoundEmitter → SoundField → HearingSensor → HearingPresenter` 关系不变，无新增运行时组件。SoundField.MoveSource 返回事件是否存在；SoundEmitter.LateUpdate 在循环开启、声场可用且事件缺失时补发，解决声场晚启用或被清空后的永久静默。已有事件保留播放序号及开始时间，交谈停止和一次性声音不自动补发。新增 Editor 测试类 NpcHearingStartupChecks，独立负责主场景真实音频及启动顺序回归，场景引用无需变更。
-
-**2026-10-06 NPC 复制引用检查**：主场景四个 SingingNpc 各自持有 SoundEmitter，共享场景 SoundField；交互控制器通过附近碰撞体寻找 NPC，不维护固定 NPC 列表。WorldVisualGroup 显式登记四个 NPC 的 Body，补齐三个复制体的缺失引用。无新增类，架构依赖不变；后续复制仍需手动登记新 Body，预制体新实例需配置场景声场，见 HearingSystem.md 的复制说明。
-
-## 14. 区域型听觉陷阱
-
-```mermaid
-classDiagram
-HearingNoiseArea --> BoxCollider2D : Trigger 范围
-HearingNoiseLoad --> HearingNoiseArea : 活动区域 重叠取最强
-HearingNoiseLoad --> SenseController : 听觉许可
-HearingNoiseLoad --> Health : 满负荷致死 订阅 Revived
-Health --> PlayerRespawn : 原有 Died 事件
-HearingNoisePresenter --> HearingNoiseLoad : 红色声纹 临界预警
-HearingNoisePresenter --> HearingNoiseArea : 噪声 Clip
-HearingNoisePresenter --> SenseController : 关闭时立即静音
-HearingPresenter --> HearingNoiseLoad : 普通音频接收增益
-```
-
-新增三个运行时组件：World/HearingNoiseArea 定义世界区域，不持有玩家；Player/HearingNoiseLoad 管玩家单份负荷与伤害许可；Player/HearingNoisePresenter 管封顶音频和红弧，独立于世界显隐。这种拆分允许复制不同范围、时长与素材的区域，不重复玩家状态，也不污染 SoundField 的点声源模型。HearingPresenter 只增加噪声遮蔽系数，保留方向和播放进度；Health 增加 Revived 通知，PlayerRespawn 不增加听觉专用分支。
-
-OnEnable/OnDisable 管区域注册和事件订阅；负荷在 Update 根据当前碰撞体重叠更新，传送不会依赖滞后的 Trigger Exit；LateUpdate 更新缓存的 AudioSource 和 16 段 LineRenderer。红弧不加入 WorldVisualGroup，无视觉仍显示。默认 8 秒累积、75% 预警、6 秒恢复，重叠取强，重生清零。
-
-主场景 Player 新挂 HearingNoiseLoad、HearingNoisePresenter，引用玩家自身感官、生命和 OpeningLine 材质；既有 HearingPresenter 引用负荷。根对象 Hearing Noise Area 配 BoxCollider2D Trigger 和 HearingNoiseArea，初始 8×6 区域覆盖已有歌者，Clip 空，供用户继续调整关卡布局。Editor/HearingNoiseSetup 提供增量接线菜单，Editor/HearingNoiseChecks 提供隔离主场景集成测试；参数与边界详见 [HearingNoise.md](HearingNoise.md)。
-
-## 15. 巡逻型注视者
-
-```mermaid
-classDiagram
-EnemyBrain --> VisionLink : 优先查询视觉目标
-EnemyBrain --> PatrolRoute : 失联查询巡逻偏移
-PatrolRoute --> Transform : 往返点位 保留当前目标索引
-EnemyBrain --> ActorMotor2D : 唯一移动意图入口
-PlayerRespawn --> EnemyBrain : 冻结 复位 重新启用
-VisionLink --> VisionSensor : 原视觉和显隐规则
-ContactAttack --> Health : 原接触攻击规则
-```
-
-新增 AI/PatrolRoute 只管理点位与往返进度，不依赖玩家或感官。EnemyBrain 新增可选 `_patrol` 与 Patrol 状态，在原 FixedUpdate 中统一仲裁追逐和巡逻，避免多个脚本争抢刚体；未配置路线的旧怪物仍失联待机。ActorMotor2D 仅新增只读 MoveSpeed，供接近目标时限制步长。追逐与 Broken 事件不改巡逻索引，OnEnable 重置索引以配合原重生流程。
-
-新增 PatrollingWatcher 组合预制体：原 Watcher 嵌套实例加 PatrolRoute，两个初始点位放在并列 Patrol Points 下，不随怪物移动。主场景新增该组合实例，VisionLink.Observer 已指向玩家，EnemyBrain 已追加到原 PlayerRespawn.Enemies；未替换既有怪物。Editor/PatrolWatcherSetup 增量创建资源与接线，Editor/PatrolWatcherChecks 验证物理巡逻和追逐切换。具体参数和无寻路边界见 [PatrollingWatcher.md](PatrollingWatcher.md)。
-
-## 16. 嗅觉与气味轨迹
-
-```mermaid
-classDiagram
-ScentTrailEmitter --> Rigidbody2D : 实际移动距离
-ScentTrailEmitter --> ScentTrail : 记录位置 方向 时间
-ScentTrailEmitter --> Health : 重生重设采样起点
-ScentTrailEmitter --> PlayerController : 流程控制许可
-PlayerRespawn --> ScentTrailEmitter : 传送 BreakTrail
-SmellPresenter --> ScentTrail : 读取未过期样本
-SmellPresenter --> SenseController : 嗅觉显示许可
-SmellPresenter --> ParticleSystem : 世界坐标淡烟
-SensePickup --> SenseController : 解锁并开启 Smell
-```
-
-新增 World/ScentTrail 保存限量限时的 Sample（位置、方向、时间、编号），不依赖感官开关。Player/ScentTrailEmitter 按路程写入，Player/SmellPresenter 只将有效记录表现为淡烟；两者分离让隐藏期间世界仍留迹，也为未来嗅觉敌人保留可读取数据，不提前实现追踪 AI。
-
-ScentTrail.Update 清理过期数据；Emitter.LateUpdate 用缓存刚体位置采样；Presenter.LateUpdate 更新固定缓存粒子数组。嗅觉关闭事件立即隐藏粒子，重新开启依原创建时间重建，不刷新寿命。PlayerRespawn.Teleport 显式断线，Health.Revived 重设起点，死亡不删除旧气味。现有输入已支持按 4，不改动输入链。
-
-主场景新增 Player Scent Trail（ScentTrail）、Smell Pickup（SensePickup + DiamondVisual + Trigger）；Player 增加 Emitter 与 Presenter 并明确引用世界记录、玩家感官和 ScentSmoke 材质。程序烟雾 Shader/Material 位于 Assets/Art/Scent，运行时创建的粒子不加入世界视觉隐藏组。编辑器 SmellSetup 增量接线、SmellChecks 验证拾取与轨迹生命周期。嗅觉怪物、NPC 轨迹和暴露风险未实现，详细参数见 [SmellSystem.md](SmellSystem.md)。
-
-## 17. 矩形边界循环
-
-```mermaid
-classDiagram
-RectangularWrapArea --> BoxCollider2D : 尺寸 中心
-RectangularWrapArea --> PlayerController : 指定玩家
-RectangularWrapArea --> Rigidbody2D : 中心越界判断
-RectangularWrapArea --> PlayerRespawn : TryRelocate PositionRevision
-PlayerRespawn --> PlayerCameraFollow : 镜头同步
-PlayerRespawn --> ScentTrailEmitter : 断开气味采样
-```
-
-新增 World/RectangularWrapArea 只管矩形局部坐标的双轴循环映射，不包含迷宫墙体、输入或重生规则。PlayerRespawn 新增保留速度与检查点的 TryRelocate，沿用既有传送基础设施与防重复门控；PositionRevision 让区域过滤过关与重生这种显式移动。原 LevelEnd.TryTransfer 继续更新检查点，不改变原规则。
-
-主场景新增未启用的 RectangularWrapArea 预制体实例，BoxCollider2D 为 12×8 Trigger，Player 与 Level Flow/PlayerRespawn 引用已配置。用户摆放边界后启用；不改地图、其他角色或已有物体位置。Editor/WrapAreaSetup 提供增量菜单与预制体生成，Editor/WrapAreaChecks 验证双向映射及传送边界。详细使用见 [RectangularWrapArea.md](RectangularWrapArea.md)。
-
-## 固定气味标记与薄雾提示（2026-10-07）
-
-```mermaid
-classDiagram
-ScentMarker --> Vector2 : 点或局部路径
-ScentMarkerEditor --> ScentMarker : Scene 拖点 编辑器专用
-SmellPresenter --> ScentMarker : 永久气味薄雾
-SmellPresenter --> ScentTrail : 玩家历史气味
-SmellPresenter --> SenseController : 淡入淡出许可
-SmellPresenter --> Camera : 画面范围过滤
-SmellHintPresenter --> ScentMarker : 最近点和文字
-SmellHintPresenter --> SenseController : 嗅觉许可
-SmellHintPresenter --> Camera : 排除画面外线索
-```
-
-新增 World/ScentMarker 保存永久点/折线、颜色和文字，通过 OnEnable/OnDisable 注册，不进入玩家气味寿命列表；UI/SmellHintPresenter 独立负责最近一条淡文字，不依赖 PlayerController 或 InteractionController，不捕获输入。已有 Player/SmellPresenter 统一粒子样式与视口过滤，添加开关渐隐和最新轨迹显示格去重；世界气味记录不删除，用户轨迹寿命与容量不变。
-
-World/Editor/ScentMarkerEditor 提供局部路径点的 Scene 编辑和 Undo。Editor/ScentMarkerSetup 增量接线：Player 新挂 SmellHintPresenter，绑定 SenseController 和 Camera；SmellPresenter 绑定同一摄像机；主场景 Scent Marker Examples 放两个可移动预制体示例。ScentPoint / ScentPath 预制体不含玩家场景引用、碰撞或触发逻辑，复制即可使用。Editor/ScentMarkerChecks 验证显隐、范围、最近提示、移动不受影响和轨迹重叠控制。规则与参数见 [ScentMarkers.md](ScentMarkers.md)。
-
-### 玩家气味拐角表现修正（2026-10-07）
-
-沿用上图职责与依赖，无新增运行时组件。Player/SmellPresenter 在 LateUpdate 重建玩家轨迹时使用紧凑烟团并限制方向漂移，解决长雾片沿旧方向伸出拐角的问题；永久 ScentMarker 保持原样式。ScentTrail 和 ScentTrailEmitter 不修改数据或采样规则，传送仍断线。既有场景引用和 Inspector 参数继续有效。
-
-2026-10-08：WallContactPresenter 在 Awake 从现有玩家 WallContactProbe 缓存 SenseController，接触触发与 LateUpdate 均检查视觉；开启视觉时不激活画线并清除旧线。新增依赖 WallContactPresenter → SenseController，不新增组件或场景接线。本次按要求未运行测试。
-
-## 暗视觉怪物（2026-10-08，已实现）
-
-```mermaid
-classDiagram
-IChaseTarget <|.. VisionLink
-IChaseTarget <|.. DarknessWatcher
-EnemyBrain --> IChaseTarget : 可选目标来源
-EnemyBrain --> ActorMotor2D : 复用追逐移动
-DarknessWatcher --> BoxCollider2D : 固定矩形
-DarknessWatcher --> VisionSensor : Range与忽略遮挡检测
-DarknessWatcher --> Health : 致死与死亡复位
-DarknessWatcherPresenter --> DarknessWatcher : 订阅激活变化
-DarknessWatcherPresenter --> SoundEmitter : 切换循环音频
-DarknessWatcherPresenter --> SpriteRenderer : 切换图片
-VisionLink --> Renderer : 视觉显隐
-SoundEmitter --> SoundField : 可选声纹颜色
-SoundField --> SoundEvent : 保留颜色快照
-HearingPresenter --> SoundEvent : 显示红色声纹
-```
-
-新增 AI/IChaseTarget 是两个实际目标来源的共用接口。AI/DarknessWatcher 独立处理固定区域内的激活保持、视觉/接触致死与死亡复位；AI/DarknessWatcherPresenter 独立管理两套素材，避免状态类混入音频和渲染。EnemyBrain 仍统一生成移动意图，未配置新目标来源的旧怪物不变。VisionSensor.CanSee 默认继续检查墙体，仅新怪物显式忽略遮挡。
-
-预制体 DarknessWatcher 根对象为固定 BoxCollider2D Trigger，子对象复用既有 Rigidbody2D、ActorMotor2D、EnemyBrain、VisionLink。新怪物移除无条件 ContactAttack；通过玩家 Health.Died 自行复位，无需加入原重生列表。Editor/DarknessWatcherSetup 生成预制体并提供选中实例接线菜单，不自动改场景。参数与摆放步骤见 [DarknessWatcher.md](DarknessWatcher.md)。
-
-### 旧版怪物自动死亡复位（2026-10-08）
-
-PlayerRespawn.Awake 一次性收集同场景 EnemyBrain（含未启用对象），与旧 Enemies 引用去重并缓存初始位置/旋转；死亡冻结，复活恢复姿态与原启用状态。巡逻路线沿用 EnemyBrain.OnEnable 重置到第一个目标。无需逐个登记复制出的旧怪物；运行中才实例化的怪物暂不自动注册。DarknessWatcher 继续监听 Health 自行复位，PlayerRespawn 跳过它以免双重处理。依赖边界不变，无新增组件或场景修改。
-
-## 密码门（2026-10-08，已实现）
-
-```mermaid
-classDiagram
-InteractionController --> PasswordTerminal : 最近可达终端 无感官限制
-InteractionController --> PasswordPanel : E 打开
-PasswordPanel --> PasswordTerminal : 滚动数字 校验
-PasswordPanel --> Health : 死亡关闭
-PasswordPanel --> Time : 暂停并恢复游戏时间
-PasswordTerminal --> Door : UnlockPermanently
-Door --> MechanismSoundRelay : OpenChanged
-VisionPresenter --> WorldVisualGroup : 隐藏门与终端图片
-```
-
-新增 World/PasswordTerminal 专注密码、本局输入与解锁，UI/PasswordPanel 专注四位滚动输入和暂停恢复，避免把规则、表现与交互入口合并。Player/InteractionController 统一仲裁 NPC 与终端的 E 输入，Door 新增本局永久开门状态，不改变原压力板信号和防夹。开启面板时游戏时间和音频暂停；UI 输入不依赖游戏时间；关闭/死亡/禁用时恢复进入前状态。Update 中的暗视觉致死、听觉负荷和弹幕发射显式尊重暂停。
-
-PasswordDoor 预制体内部配置终端与门；Editor/PasswordDoorSetup 提供“添加密码门”和“接线选中密码门”，补充 Player/PasswordPanel、现有世界视觉组及声场引用。主场景摆放由用户通过菜单完成，无新增游戏场景。配置与验证见 [PasswordDoor.md](PasswordDoor.md)。
-
-## 一次性重生点区域（2026-10-09，已实现）
-
-```mermaid
-classDiagram
-RespawnPointTrigger --> PlayerRespawn : TrySetRespawnPoint
-LevelEnd --> PlayerRespawn : TryTransfer
-```
-
-新增 World/RespawnPointTrigger 只负责首次有效玩家进入检测与本局触发标记；依赖 BoxCollider2D Trigger、现有 PlayerRespawn 和目标 Transform。PlayerRespawn.TrySetRespawnPoint 只更新原重生点引用，TryTransfer 也复用该入口，传送逻辑保持原流程。成功后再次进入不会覆盖其他区域后来设置的重生点；死亡/禁用再启用不清除触发标记，重新加载场景重置。没有新传送或重生系统。
-
-用法：空对象挂 RespawnPointTrigger，勾选 BoxCollider2D.Is Trigger 并调整范围；Respawn 拖 Level Flow 的 PlayerRespawn，Destination 拖指定的新重生点。无需 Rigidbody2D（玩家已有），无需新增 Layer。进入不传送、不恢复生命、不切换感官。按用户要求，本次未运行测试或 Unity 编译。
-
-## 双压力板触觉蓄力（2026-10-09，已实现）
-
-```mermaid
-classDiagram
-DualPlateCharge --> PressurePlate : 两个输入必须同时按下
-DualPlateCharge --> SenseController : 读取触觉
-DualPlateCharge --> BoxCollider2D : 玩家区域重叠
-DualPlateCharge --> Health : 未完成死亡清零
-DualPlateCharge --> Door : 完成后永久解锁
-ChargeProgressPresenter --> DualPlateCharge : 只读激活与进度
-```
-
-新增 World/DualPlateCharge 聚合两个现有压力板，负责触觉/区域条件、进度与完成状态；UI/ChargeProgressPresenter 只负责激活时的进度显示，以免规则与 UI 混合。FixedUpdate 在压力板之后、门之前执行，沿用缩放时间。PressurePlate 的门引用明确为可选，并在禁用时通知失活。场景挂载、Inspector 接线与规则见 [DualPlateCharge.md](DualPlateCharge.md)。
+暂停入口图标（2026-10-11）：复用现有 PauseMenuController → Button → Icon Image，Image 引用 ui_symbol/icons/pause.png；Button 使用 Color Tint 提供反馈。无新增类、运行时依赖或生命周期逻辑，感官按钮仍使用 Sprite Swap。

@@ -44,7 +44,7 @@ NPC 的 Body 当前使用占位图片，替换 SpriteRenderer.sprite 即可；�
 
 没有音频素材时仍发出逻辑声音与短弧，AudioSource 不播放空 Clip。拿到资源后填入对应 SoundEmitter.Clip 即可。一次声音生命周期至少覆盖音频长度；重新打开听觉从事件当前播放进度接入，不从头回放过期声音。交谈结束恢复唱歌时从一轮新歌声开始。
 
-目前对话框使用 IMGUI 作为轻量原型，不新增 Canvas 或对话框架。后续若制作美术 UI，可将 InteractionController 的 OnGUI 提取为独立呈现组件；不改变 NPC 和声场规则。
+2026-10-11 对话框已迁移为 Game HUD 下常驻 UGUI：NpcDialogueView 读取 InteractionController 的名字、正文和交互提示，使用 TMP 显示；InteractionController 不再包含 OnGUI。NPC 内容与声场规则保留，配置见 [InteractionUI.md](InteractionUI.md)。
 
 ## 验证入口与手动体验
 

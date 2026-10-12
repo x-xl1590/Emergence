@@ -34,6 +34,7 @@ namespace Perception.Player
         public bool IsRespawning { get; private set; }
         public Transform CurrentRespawnPoint => _respawnPoint;
         public int PositionRevision { get; private set; }
+        public event System.Action CheckpointChanged;
 
         private struct EnemyPose
         {
@@ -88,6 +89,15 @@ namespace Perception.Player
             if (IsRespawning) CompleteRespawn();
         }
 
+        /// <summary>主动重试走完整死亡事件与当前检查点复活，不重置箱子或本局开门进度。</summary>
+        public bool TryRetry()
+        {
+            if (!isActiveAndEnabled || IsRespawning || _health == null || _health.IsDead || _player == null ||
+                !_player.isActiveAndEnabled || _body == null || !_body.simulated || _respawnPoint == null) return false;
+            // 发出同一死亡事件，让怪物复位、字幕、感官和生命沿用完整死亡重生流程。
+            return _health.TryEndLife();
+        }
+
         /// <summary>仅更新重生点，不移动玩家，也不修改生命、感官或镜头。</summary>
         public bool TrySetRespawnPoint(PlayerController player, Transform destination)
         {
@@ -96,6 +106,30 @@ namespace Perception.Player
                 destination.gameObject.scene != player.gameObject.scene || destination.IsChildOf(player.transform) ||
                 _lastTransferFrame == Time.frameCount) return false;
             _respawnPoint = destination;
+            CheckpointChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>新载入场景后复用重生定位与满血流程，不发出死亡事件、不重播死亡字幕。</summary>
+        public bool RestoreCheckpoint(Transform destination)
+        {
+            if (!TrySetRespawnPoint(_player, destination)) return false;
+            _playerWasEnabled = true;
+            _playerWasSimulated = true;
+            // 怪物已由场景重新创建，不能用尚未记录的死亡前状态覆盖它们。
+            if (_enemyPoses != null)
+                for (int i = 0; i < _enemyPoses.Length; i++)
+                {
+                    var pose = _enemyPoses[i];
+                    pose.WasEnabled = pose.Brain != null && pose.Brain.enabled;
+                    pose.WasSimulated = pose.Body != null && pose.Body.simulated;
+                    _enemyPoses[i] = pose;
+                }
+            foreach (SenseKind kind in new[] { SenseKind.Vision, SenseKind.Hearing, SenseKind.Touch, SenseKind.Smell })
+                if (_senses.IsUnlocked(kind)) _senses.TrySetEnabled(kind, false);
+            _body.simulated = false;
+            CompleteRespawn();
+            if (_player.TryGetComponent(out TouchInteractor touch)) touch.Refresh();
             return true;
         }
 

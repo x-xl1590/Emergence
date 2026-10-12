@@ -21,9 +21,12 @@ namespace Perception.Player
         private PasswordTerminal _terminal;
         private PasswordPanel _passwordPanel;
         private int _lineIndex;
-        private GUIStyle _textStyle, _promptStyle;
         public bool IsTalking => _speaker != null;
         public SingingNpc CurrentSpeaker => _speaker;
+        public string CurrentLine => IsTalking ? _speaker.GetLine(_lineIndex) : "";
+        public string Prompt => IsTalking ? "E · 继续    Esc · 结束" :
+            _terminal != null ? (_terminal.IsUnlocked ? "已解锁" : "按 E 输入密码") :
+            _candidate != null ? "E · 与" + _candidate.DisplayName + "交流" : "";
 
         private void OnEnable()
         {
@@ -141,28 +144,5 @@ namespace Perception.Player
             _lineIndex = 0;
         }
 
-        private void OnGUI()
-        {
-            if (Time.timeScale <= 0f || (!CanListen && _terminal == null)) return;
-            if (_textStyle == null)
-            {
-                _textStyle = new GUIStyle(GUI.skin.label) { fontSize = 19, wordWrap = true };
-                _promptStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
-            }
-            if (IsTalking)
-            {
-                float width = Mathf.Min(640, Screen.width - 32);
-                var panel = new Rect((Screen.width - width) * 0.5f, Screen.height - 180, width, 155);
-                GUI.Box(panel, "");
-                GUI.Label(new Rect(panel.x + 18, panel.y + 12, width - 36, 100),
-                    _speaker.DisplayName + "\n" + _speaker.GetLine(_lineIndex), _textStyle);
-                GUI.Label(new Rect(panel.x, panel.y + 115, width, 30), "E · 继续    Esc · 结束", _promptStyle);
-            }
-            else if (_terminal != null)
-                GUI.Label(new Rect(Screen.width * 0.5f - 140, Screen.height - 85, 280, 32),
-                    _terminal.IsUnlocked ? "已解锁" : "按 E 输入密码", _promptStyle);
-            else if (_candidate != null)
-                GUI.Label(new Rect(Screen.width * 0.5f - 140, Screen.height - 85, 280, 32), "E · 与" + _candidate.DisplayName + "交流", _promptStyle);
-        }
     }
 }

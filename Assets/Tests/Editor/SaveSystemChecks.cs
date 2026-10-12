@@ -1,0 +1,181 @@
+using System;
+using System.IO;
+using System.Linq;
+using Perception.Player;
+using Perception.Senses;
+using Perception.UI;
+using Perception.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace Perception.EditorTests
+{
+    /// <summary>独立目录验证三槽、备份、真实 UGUI 事件和跨场景继续；不覆盖用户存档。</summary>
+    public static class SaveSystemChecks
+    {
+        private const string Pending = "Perception.SaveSystemChecks";
+        private static int _stage;
+        private static double _started;
+        private static string _directory, _checkpointId, _doorId, _chargeId, _pickupId, _boxPath;
+        private static Vector3 _boxStart;
+        private static float _musicBefore, _effectsBefore;
+        private static bool _capturedPreferences;
+
+        [MenuItem("Perception/UI/验证三存档与标题设置")]
+        public static void Run()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (!EditorSceneManager.SaveOpenScenes()) return;
+            EditorSceneManager.OpenScene(SaveSystemSetup.TitleScene);
+            SessionState.SetBool(Pending, true);
+            Attach();
+            EditorApplication.EnterPlaymode();
+        }
+        [InitializeOnLoadMethod]
+        private static void Restore() { if (SessionState.GetBool(Pending, false)) Attach(); }
+        private static void Attach()
+        {
+            _stage = 0; _started = EditorApplication.timeSinceStartup;
+            EditorApplication.update -= Tick; EditorApplication.update += Tick;
+        }
+        private static void Tick()
+        {
+            if (!EditorApplication.isPlaying || EditorApplication.isCompiling) return;
+            try
+            {
+                if (EditorApplication.timeSinceStartup - _started > 120) throw new Exception("检查超时");
+                var menu = Object.FindObjectOfType<SaveMenuController>();
+                if (menu == null) return;
+                if (_stage == 0)
+                {
+                    _directory = Path.Combine(Application.temporaryCachePath, "SaveChecks-" + Guid.NewGuid().ToString("N"));
+                    SaveRepository.EditorTestDirectory = _directory;
+                    CheckRepository();
+                    _musicBefore = AudioPreferences.Music; _effectsBefore = AudioPreferences.Effects; _capturedPreferences = true;
+                    Button("SettingButton").onClick.Invoke();
+                    var settings = Object.FindObjectOfType<AudioSettingsPanel>();
+                    Check(settings.IsOpen, "标题设置按钮打开面板");
+                    settings.transform.Find("SettingPanel/music").GetComponent<Slider>().value = 0.3f;
+                    settings.transform.Find("SettingPanel/sound").GetComponent<Slider>().value = 0.4f;
+                    Check(Mathf.Abs(AudioPreferences.Music - 0.3f) < 0.001f && Mathf.Abs(AudioPreferences.Effects - 0.4f) < 0.001f, "滑条写入两类独立音量");
+                    Check(menu.HandleBack() && !settings.IsOpen, "标题 Esc 关闭设置");
+                    _stage = 1;
+                    // 模拟上局绑定过档位，确认新游戏不会沿用该档或弹出选槽。
+                    SaveSession.SelectSlot(3);
+                    Button("StartButton").onClick.Invoke();
+                    Check(SaveSession.HasLaunchRequest && SaveSession.Slot == 0 && SaveSession.PendingLoad == null,
+                        "开始游戏直接发起新游戏并解除旧槽位绑定");
+                    return;
+                }
+                var flow = Object.FindObjectOfType<LevelFlow>(true);
+                if (_stage == 1)
+                {
+                    if (SceneManager.GetActiveScene().path != SaveSystemSetup.GameScene || flow == null) return;
+                    Check(flow.CurrentPhase == LevelFlow.Phase.Opening && !new SerializedObject(flow).FindProperty("_skipOpening").boolValue, "新游戏强制完整开场");
+                    // 已验证开场开关后，仅测试夹具跳过漫长演出，不修改场景资产。
+                    var so = new SerializedObject(flow); so.FindProperty("_skipOpening").boolValue = true; so.ApplyModifiedPropertiesWithoutUndo();
+                    _stage = 2; return;
+                }
+                if (_stage == 2)
+                {
+                    if (flow == null || flow.CurrentPhase != LevelFlow.Phase.Playing) return;
+                    Check(!SaveRepository.Local.Exists(1) && !SaveRepository.Local.Exists(2) && !SaveRepository.Local.Exists(3),
+                        "新游戏首次手动保存前不写任何槽位");
+                    var player = Object.FindObjectOfType<PlayerController>();
+                    var respawn = Object.FindObjectOfType<PlayerRespawn>();
+                    var senses = player.GetComponent<SenseController>();
+                    var checkpoint = Object.FindObjectsOfType<LevelEnd>(true)
+                        .Select(e => new SerializedObject(e).FindProperty("_destination").objectReferenceValue as Transform)
+                        .FirstOrDefault(t => t != null && t != respawn.CurrentRespawnPoint) ?? respawn.CurrentRespawnPoint;
+                    Check(respawn.TrySetRespawnPoint(player, checkpoint), "设置当前检查点");
+                    _checkpointId = checkpoint.GetComponent<SaveIdentity>().Id;
+                    senses.Unlock(SenseKind.Hearing); senses.TrySetEnabled(SenseKind.Hearing, true);
+                    var door = Object.FindObjectsOfType<Door>(true).First(); _doorId = door.GetComponent<SaveIdentity>().Id; door.UnlockPermanently();
+                    var charge = Object.FindObjectsOfType<DualPlateCharge>(true).First(); _chargeId = charge.GetComponent<SaveIdentity>().Id; charge.RestoreCompleted();
+                    var pickup = Object.FindObjectsOfType<SensePickup>(true).First(p => p.Sense == SenseKind.Hearing);
+                    _pickupId = pickup.GetComponent<SaveIdentity>().Id; pickup.RestoreCollected();
+                    var box = Object.FindObjectsOfType<PushableBox>(true).First();
+                    _boxPath = PathOf(box.transform); _boxStart = box.transform.position;
+                    box.GetComponent<Rigidbody2D>().position += new Vector2(2, 1);
+                    var pause = Object.FindObjectOfType<PauseMenuController>(); pause.Open();
+                    Check(pause.IsOpen && Time.timeScale == 0 && AudioListener.pause, "暂停仍冻结世界与音频");
+                    Button("Settings Button").onClick.Invoke();
+                    pause.HandleEscape(); Check(pause.IsOpen, "Esc 只关闭设置，不解除暂停");
+                    Button("Save Button").onClick.Invoke();
+                    Check(menu.transform.Find("Save Slots").gameObject.activeSelf, "暂停存档打开三槽");
+                    Button("Slot 2").onClick.Invoke();
+                    Check(SaveSession.Slot == 2 && SaveRepository.Local.TryRead(2, out var saved, out _), "另存槽二并切换当前槽");
+                    Button("Save Button").onClick.Invoke(); Button("Slot 2").onClick.Invoke();
+                    Check(menu.transform.Find("Save Confirmation").gameObject.activeSelf, "覆盖需要确认");
+                    Button("Cancel").onClick.Invoke(); Check(menu.transform.Find("Save Slots").gameObject.activeSelf, "取消覆盖保留槽选择");
+                    pause.HandleEscape();
+                    _stage = 3;
+                    Button("Title Button").onClick.Invoke();
+                    return;
+                }
+                if (_stage == 3)
+                {
+                    if (SceneManager.GetActiveScene().path != SaveSystemSetup.TitleScene) return;
+                    Check(Time.timeScale == 1 && !AudioListener.pause, "返回标题解除暂停");
+                    Check(Button("ContinueButton").gameObject.activeSelf, "有效档案显示继续游戏");
+                    Button("ContinueButton").onClick.Invoke();
+                    _stage = 4;
+                    Button("Slot 2").onClick.Invoke();
+                    return;
+                }
+                if (_stage == 4)
+                {
+                    if (SceneManager.GetActiveScene().path != SaveSystemSetup.GameScene || flow == null || flow.CurrentPhase != LevelFlow.Phase.Playing) return;
+                    var respawn = Object.FindObjectOfType<PlayerRespawn>();
+                    var player = Object.FindObjectOfType<PlayerController>(); var senses = player.GetComponent<SenseController>();
+                    Check(respawn.CurrentRespawnPoint.GetComponent<SaveIdentity>().Id == _checkpointId && Vector2.Distance(player.transform.position, respawn.CurrentRespawnPoint.position) < 0.02f, "继续游戏跳过开场并定位检查点");
+                    Check(player.GetComponent<Health>().CurrentHealth == player.GetComponent<Health>().MaxHealth, "继续满血");
+                    Check(senses.IsUnlocked(SenseKind.Hearing) && senses.Enabled == SenseKind.None, "解锁保留且感官全关");
+                    var identities = Object.FindObjectsOfType<SaveIdentity>(true).ToDictionary(i => i.Id);
+                    Check(identities[_doorId].GetComponent<Door>().IsPermanentlyUnlocked, "永久门恢复");
+                    Check(identities[_chargeId].GetComponent<DualPlateCharge>().IsCompleted, "蓄力完成结果恢复");
+                    Check(!identities[_pickupId].gameObject.activeSelf, "拾取物保持已领取");
+                    Check(Vector3.Distance(GameObject.Find(_boxPath).transform.position, _boxStart) < 0.02f, "退出后箱子回初始位置");
+                    Check(Mathf.Abs(AudioPreferences.Music - 0.3f) < 0.001f && Mathf.Abs(AudioPreferences.Effects - 0.4f) < 0.001f, "跨场景保留音量");
+                    Debug.Log("SAVE_CHECKS_PASS：三槽隔离/损坏恢复、UGUI 设置/覆盖确认/暂停、跨场景读档、满血/关闭感官、机关/拾取保留、箱子复位通过。");
+                    Finish();
+                }
+            }
+            catch (Exception error) { Debug.LogError("SAVE_CHECKS_FAIL：" + error); Finish(); }
+        }
+        private static void CheckRepository()
+        {
+            var repository = new SaveRepository(Path.Combine(_directory, "RepositoryOnly"));
+            var data = new SaveData { Slot = 1, ScenePath = "test", CheckpointId = "point", SavedUtc = DateTime.UtcNow.ToString("O") };
+            Check(repository.TryWrite(data, out _), "首次写入");
+            data.CheckpointId = "point-2"; Check(repository.TryWrite(data, out _), "原子覆盖");
+            File.WriteAllText(Path.Combine(_directory, "RepositoryOnly", "slot-1.json"), "broken-json");
+            Check(repository.TryRead(1, out var recovered, out _) && recovered.CheckpointId == "point", "正式文件损坏时回退备份");
+            Check(!repository.TryRead(2, out _, out _) && !repository.TryRead(4, out _, out _), "空槽与非法槽位被拒绝");
+            data.Slot = 2; Check(repository.TryWrite(data, out _), "第二槽独立写入");
+            data.Slot = 3; Check(repository.TryWrite(data, out _), "第三槽独立写入");
+            Check(repository.TryRead(2, out _, out _) && repository.TryRead(3, out _, out _), "三槽独立读取");
+        }
+        private static Button Button(string name) => Object.FindObjectsOfType<Button>(true).First(b => b.name == name);
+        private static string PathOf(Transform target) => target.parent == null ? target.name : PathOf(target.parent) + "/" + target.name;
+        private static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
+        private static void Finish()
+        {
+            EditorApplication.update -= Tick; SessionState.SetBool(Pending, false);
+            if (_capturedPreferences) { AudioPreferences.SetMusic(_musicBefore); AudioPreferences.SetEffects(_effectsBefore); AudioPreferences.Flush(); }
+            // 保留隔离目录直到编辑器完全退出 Play，避免 OnApplicationQuit 写入正式档位。
+            EditorApplication.ExitPlaymode();
+            EditorApplication.playModeStateChanged += AfterExit;
+        }
+        private static void AfterExit(PlayModeStateChange state)
+        {
+            if (state != PlayModeStateChange.EnteredEditMode) return;
+            SaveRepository.EditorTestDirectory = null;
+            EditorApplication.playModeStateChanged -= AfterExit;
+        }
+    }
+}

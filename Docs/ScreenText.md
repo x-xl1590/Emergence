@@ -46,3 +46,13 @@
 填写正式文案并配置中文字体后，在 Unity Play 中查看长句换行、中文缺字、实际字号和开场节奏。批处理检查不能替代这些视觉验收。
 
 2026-10-10：Unity 2022.3.62f3 隔离工程编译与上述 Play Mode 检查通过（`SCREEN_TEXT_CHECKS_PASS`）。正式场景仅合并 6 个检查点的组件列表、新增字幕对象及根列表，其他既有场景块保持原样。未进行中文字体视觉验收或发布构建。
+# 开场前置文字（2026-10-11）
+
+游戏场景新增 `Opening Prelude`（UGUI Canvas）：黑底左侧逐字累积显示五项诊断信息，文字停留并淡出后等待，再在屏幕正中央显示独白；独白完全淡出后黑幕渐退，才允许原开场响应 W。沿用原 ScreenTextPresenter 打字机与已配置金色字体，两个独立实例不会占用死亡/区域提示的队列。
+
+- `Opening Prelude / Opening Prelude`：Diagnostics 五行文字、Narration 独白、Black Pause 两段之间黑场时间、Reveal Seconds 黑幕淡出时间、Hint Delay 开场等待多久提示、Hint Text 默认“按 W”。
+- `Opening Prelude / Blackout / Diagnostics` 与 `Narration` 的 Screen Text Presenter：Characters Per Second 打字速度、Hold Seconds 打完后停留、Fade Seconds 文字淡出；TMP 组件调整字体、字号、颜色、排版。
+- `Movement Hint`：下方居中提示。文字结束并进入原开场 Waiting 后开始计时，实际开始向上挣脱后隐藏，本轮不重复出现；替换原英文 OnGUI 按键提示。
+- LevelFlow 的 Prelude 引用已接好。新游戏播放，继续存档跳过；直接运行 GameScenes 仍尊重原 Skip Opening 测试开关，需要预览完整开场时取消它或从标题开始新游戏。
+- 前置阶段只阻挡 OpeningSequenceController 推进，不设置 Time.timeScale。OpeningTextCues 同步等待，避免旧字幕在黑幕下抢跑。控制器常驻，黑幕子对象结束后隐藏。
+

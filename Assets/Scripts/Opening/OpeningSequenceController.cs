@@ -27,6 +27,8 @@ namespace Perception.World
         private bool _referenceStarted;
         public bool UsesReferenceFlight => _useReferenceFlight;
         public float ReferenceTime => _referenceTime;
+        public bool PreludeBlocked { get; set; }
+        public bool UseExternalPrompt { get; set; }
         public float ExitSpeed => _useReferenceFlight ? _exitSpeed : 0f;
         public void SetExitSpeed(float speed) => _exitSpeed = Mathf.Clamp(speed, 0f, 4f);
 
@@ -127,7 +129,7 @@ namespace Perception.World
 
         private void Update()
         {
-            if (!_initialized || _released) return;
+            if (!_initialized || _released || PreludeBlocked) return;
             if (_useReferenceFlight && _referenceStarted)
             {
                 _referenceTime = Mathf.Min(ReferenceFlightPose.Duration, _referenceTime + Time.deltaTime);
@@ -171,7 +173,7 @@ namespace Perception.World
 
         private void OnGUI()
         {
-            if (!_initialized || _released || State == null) return;
+            if (!_initialized || _released || State == null || PreludeBlocked || UseExternalPrompt) return;
             string prompt = State.CurrentPhase == OpeningSequenceState.Phase.Waiting || State.CurrentPhase == OpeningSequenceState.Phase.Rising
                     ? (State.AwaitingRelease ? "RELEASE W  /  " : "HOLD W  /  ") + State.Attempts + " : 4" : "";
             if (prompt.Length == 0) return;
