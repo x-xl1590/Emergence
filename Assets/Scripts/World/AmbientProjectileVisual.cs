@@ -39,6 +39,12 @@ namespace Perception.World
             _spin = spin;
             _image.enabled = true;
             Register(_image);
+        }
+
+        private void CreateFragments()
+        {
+            // 密集天气的大多数弹丸自然消失；只有撞箱时才创建碎片，避免每颗预建三个 Renderer。
+            if (_image == null || _fragments[0] != null) return;
             for (int i = 0; i < _fragments.Length; i++)
             {
                 var item = new GameObject("Soft Fragment " + i, typeof(SpriteRenderer));
@@ -47,7 +53,7 @@ namespace Perception.World
                 renderer.sprite = _image.sprite;
                 renderer.sharedMaterial = _image.sharedMaterial;
                 renderer.sortingOrder = _image.sortingOrder;
-                renderer.color = tint;
+                renderer.color = _tint;
                 renderer.enabled = false;
                 _fragments[i] = renderer;
                 Register(renderer);
@@ -86,6 +92,7 @@ namespace Perception.World
         }
         public float BreakApart()
         {
+            CreateFragments();
             _broken = true;
             _brokenAt = _age;
             if (_image != null) _image.enabled = false;

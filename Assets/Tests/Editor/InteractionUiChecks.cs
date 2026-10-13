@@ -62,6 +62,13 @@ namespace Perception.EditorTests
                 if (EditorApplication.timeSinceStartup - _started > 90) throw new Exception("验证超时，阶段 " + _stage);
                 if (!EditorApplication.isPlaying || EditorApplication.timeSinceStartup < _next) return;
                 var flow = Object.FindObjectOfType<LevelFlow>();
+                if (flow != null && flow.CurrentPhase == LevelFlow.Phase.Opening)
+                {
+                    // 测试仅在 Play 内跳过演出，避免依赖人工按 W；不保存场景设置。
+                    var setup = new SerializedObject(flow); setup.FindProperty("_skipOpening").boolValue = true; setup.ApplyModifiedPropertiesWithoutUndo();
+                    var prelude = Object.FindObjectOfType<OpeningPrelude>();
+                    if (prelude != null) { prelude.StopAllCoroutines(); prelude.Prepare(false); prelude.enabled = false; }
+                }
                 if (flow == null || flow.CurrentPhase != LevelFlow.Phase.Playing) return;
                 switch (_stage)
                 {

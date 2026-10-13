@@ -2,7 +2,20 @@
 
 游戏场景为 `Assets/Scenes/GameScenes.unity`，正常从 `Start Scene` 进入。新游戏播放开场，继续游戏跳过开场；不要按旧测试场景的说明固定跳过开场。
 
-`World / Room Grid` 下统一使用 `Walls` 承载墙体，`Floor` 承载地面。原 `Walls (1)` 与 `Walls` 的格子没有重叠，合并后共 18,227 格；保留各格的位置、Tile、颜色与变换。开场 Arrival Wall、世界渲染和接触反馈均引用保留的 Walls。原 Wall/Floor 的碰撞类型保持不变，不重画现有关卡。
+2026-10-12：瓦片画布由 30 张整理为 15 张，名称按「关卡编号_用途」区分。`World / Room Grid / ALL_碰撞墙_全关卡` 是原 Walls 对象，只改名，继续承载所有关卡的合并碰撞、视觉遮挡和撞墙金线；开场引用保持原对象。旧灰盒 Floor 已移除，当前外观来自 `World / Integrated Presentation` 下的五区美术。
+
+## 当前画布索引
+
+| 区域 | Active Tilemap 名称 | 所在美术分组 |
+| --- | --- | --- |
+| 全关卡 | `ALL_碰撞墙_全关卡` | World / Room Grid |
+| 第一关 | `L01_地面`、`L01_草地`、`L01_树冠`、`L01_水面`、`L01_补充地面` | 10_Level01_SunlitCourtyard |
+| 第二关 | `L02_雪地`、`L02_道路`、`L02_雪地边缘`、`L02_树篱外观`、`L02_补充地面` | 20_Level02_Snowfield |
+| 第三关 | `L03_洞穴地面`、`L03_岩壁外观` | 30_Level03_UndergroundRain |
+| 第四关 | `L04_浅色地面`、`L04_植被地块` | 40_Level04_Ocean |
+| 第五关 | 无在用 Tilemap 外观；保留原烘焙地形网格 | 50_Level05_StarNight |
+
+第一、二关的补充地面仍有可见内容，不能因为原名同为 Floor Artwork 就删除。清理对象是无玩法引用的空画布及关闭 Renderer 的旧美术叶节点，WorldVisualGroup 注册表同步移除了对应 Renderer。没有删除 Project 中的 Tile、图片、材质或源场景。完整清单、核对结果与整理前场景备份在 `Logs/TilemapOrganization/`。
 
 ## 瓦片可以多小
 
@@ -21,16 +34,20 @@
 
 ## 直接绘制
 
-1. 打开 `Window > 2D > Tile Palette`，选择 `Room Palette`。
-2. 选中 `Room Grid / Walls`，将其设为 Active Tilemap，用墙体瓦片画墙。
-3. 选中 `Room Grid / Floor`，切换 Active Tilemap，用地板瓦片铺地。
-4. 移除墙体时用橡皮擦；墙体内部无需再单独添加 BoxCollider2D 或 LineRenderer。修改后保存场景。
+已按当前场景实际使用的 Tile 创建 `Assets/Art/Tiles/LevelPalettes`：`L01_庭院`、`L02_雪地`、`L03_洞穴`、`L04_浅色庭园`、`ALL_共用碰撞`。在 Tile Palette 左上角选择，内部按目标画布分组并留空行；各行用途见 [LevelPalettes.md](LevelPalettes.md)。复用原 Tile，保留原图片与动画，不改变 Tile 碰撞配置。第五关没有在用美术 Tile，仍是烘焙网格，未生成空调色板。
+
+调色板仅决定“用哪块素材”，Active Tilemap 决定“画到哪里”，切换调色板不会自动切换目标画布。改外观使用 L01～L04 调色板及对应外观画布；改阻挡使用 ALL_共用碰撞及 ALL_碰撞墙_全关卡。调色板中的素材不是 Rule Tile，边角仍需自行选择；第二关道路含四块拼图的切片，需拼接使用。
+
+1. 打开 `Window > 2D > Tile Palette`。从上表选择目标画布，并确认 Active Tilemap 的名称；不要仅依靠 Hierarchy 的选中状态。
+2. 修改道路、地面或墙体图片时选择对应关卡的外观画布。例如第二关道路选 `L02_道路`。可以把 `Assets/Art/Level02SnowGarden/Tiles` 中已有 Tile 资产加入调色板。
+3. 修改阻挡范围时选择 `ALL_碰撞墙_全关卡`，使用 `Room Palette` 中有 Grid 碰撞类型的墙瓦片。此层 Renderer 保持关闭，仍参与物理与视觉遮挡。
+4. 外观与碰撞不自动同步。新增墙或挖出口，要分别修改该关墙体外观与全关卡碰撞墙。用橡皮擦删除，不要给每格再加 BoxCollider2D 或 LineRenderer；完成后保存场景。
 
 资源位于 `Assets/Art/Tiles/PrototypeRoom`。Room Palette 包含原型 Wall/Floor，以及恢复的草地、草地2、地砖、树墙和阴影 Tile；恢复时沿用调色板原有的五个 GUID。庭院原图位于 `Assets/Art/BackGround/瓦片-阳光庭院`，每张按一个完整纹理导入为 Single Sprite，PPU 2560，保留原始图片像素和双线性过滤，不需要缩放 Grid。
 
-新美术 Tile 的 Color 为白色，树墙 Collider Type 为 Grid，草地、草地2、地砖和阴影为 None。原型 **Wall 和 Floor 都保留 Grid**：现有墙体里有 65 格使用原型 Floor，它们仍应阻挡。Floor 地图没有 TilemapCollider2D，因此铺在地面层的原型 Floor 不会阻挡。不要为了名称一致直接更改旧 Floor 的碰撞类型。
+上述原型调色板中的 Tile Color 为白色，树墙 Collider Type 为 Grid，草地、草地2、地砖和阴影为 None。原型 **Wall 和 Floor 都保留 Grid**：碰撞墙里仍有使用原型 Floor 的格子，它们应继续阻挡。美术画布没有 TilemapCollider2D，铺在其中不会产生碰撞。不要为了名称一致直接更改旧 Floor Tile 资产的碰撞类型。
 
-现有关卡仍保留原型美术，避免自动替换改变用户绘制的颜色和内容。可以在 Room Palette 选择新素材，树墙画到 Walls，地面纹理画到 Floor；阴影是透明叠加素材，如要盖在已有地面上，应另建装饰 Tilemap 并登记到 WorldVisualGroup，不要覆盖原地面的同一格。
+现有关卡已接入独立主题美术，原型调色板主要用于碰撞绘制。阴影等透明叠加素材如需独立层，应创建带关卡编号和用途名称的装饰 Tilemap，并登记到 WorldVisualGroup，不要覆盖原地面的同一格。
 
 需要自动选择内角、外角和直边素材时，可以后续将美术瓦片换为 Rule Tile；碰撞与接触线系统仍可复用。合并碰撞只能消除碰撞边界内部的拼接线，素材本身画出来的边框仍需要正确的拼接美术。
 

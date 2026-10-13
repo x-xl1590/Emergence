@@ -15,6 +15,8 @@ namespace Perception.World
         [SerializeField] private Vector2 _direction = Vector2.down;
         [SerializeField, Range(0f, 30f)] private float _directionSpread = 3f;
         [SerializeField] private Vector2 _intervalRange = new Vector2(0.7f, 1.1f);
+        [Tooltip("每次同时发射的数量；增加密度时优先调整这里和 Interval Range，而不是只延长寿命。")]
+        [SerializeField, Min(1)] private int _particlesPerEmission = 1;
         [SerializeField] private Vector2 _speedRange = new Vector2(0.7f, 1.1f);
         [SerializeField] private Vector2 _sizeRange = new Vector2(0.8f, 1.2f);
         [SerializeField] private Vector2 _spinRange = new Vector2(-25f, 25f);
@@ -25,6 +27,9 @@ namespace Perception.World
         [Tooltip("可选多张花瓣、雨滴、雪花或星星图片；为空时沿用预制体的图片。")]
         [SerializeField] private Sprite[] _sprites = new Sprite[0];
         [SerializeField] private Color _tint = new Color(0.88f, 0.79f, 0.88f, 0.5f);
+        [Tooltip("可选飞行范围，相对发射器的本地矩形；宽高均大于零时启用，避免天气飘到其他关卡。")]
+        [SerializeField] private Vector2 _flightAreaSize;
+        [SerializeField] private Vector2 _flightAreaOffset;
         private readonly List<AmbientProjectile> _live = new List<AmbientProjectile>();
         private float _nextEmission;
         public int AliveCount => _live.Count;
@@ -36,7 +41,7 @@ namespace Perception.World
             _live.RemoveAll(item => item == null);
             if (Time.time < _nextEmission) return;
             _nextEmission = Time.time + Sample(_intervalRange, 0.02f);
-            Emit();
+            for (int i = 0; i < Mathf.Max(1, _particlesPerEmission); i++) Emit();
         }
         public AmbientProjectile Emit()
         {
@@ -56,6 +61,15 @@ namespace Perception.World
                 Sprite sprite = _sprites != null && _sprites.Length > 0 ? _sprites[Random.Range(0, _sprites.Length)] : null;
                 projectile.Launch(rotated * Sample(_speedRange, 0f), _lifetime, _worldVisuals, sprite, _tint,
                     Sample(_sizeRange, 0.01f), Random.Range(Mathf.Min(_spinRange.x, _spinRange.y), Mathf.Max(_spinRange.x, _spinRange.y)));
+                if (_flightAreaSize.x > 0f && _flightAreaSize.y > 0f)
+                {
+                    var center = transform.TransformPoint(_flightAreaOffset);
+                    var half = _flightAreaSize * 0.5f;
+                    var x = transform.TransformVector(new Vector3(half.x, 0f, 0f));
+                    var y = transform.TransformVector(new Vector3(0f, half.y, 0f));
+                    Vector2 extent = new Vector2(Mathf.Abs(x.x) + Mathf.Abs(y.x), Mathf.Abs(x.y) + Mathf.Abs(y.y));
+                    projectile.SetFlightBounds(new Rect((Vector2)center - extent, extent * 2f));
+                }
                 _live.Add(projectile);
                 return projectile;
             }
@@ -73,6 +87,11 @@ namespace Perception.World
             Gizmos.DrawWireCube(Vector3.zero, new Vector3(Mathf.Abs(_areaSize.x), Mathf.Abs(_areaSize.y), 0));
             Vector3 direction = _direction.sqrMagnitude > 0 ? (Vector3)_direction.normalized : Vector3.down;
             Gizmos.DrawLine(Vector3.zero, direction);
+            if (_flightAreaSize.x > 0f && _flightAreaSize.y > 0f)
+            {
+                Gizmos.color = new Color(0.4f, 0.8f, 1f, 0.4f);
+                Gizmos.DrawWireCube(_flightAreaOffset, _flightAreaSize);
+            }
             Gizmos.matrix = Matrix4x4.identity;
         }
     }

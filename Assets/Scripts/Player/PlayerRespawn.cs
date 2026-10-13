@@ -32,6 +32,7 @@ namespace Perception.Player
         private readonly List<LevelEnd> _arrivalEnds = new List<LevelEnd>();
         private int _lastTransferFrame = -1;
         public bool IsRespawning { get; private set; }
+        public bool IsRetrying { get; private set; }
         public Transform CurrentRespawnPoint => _respawnPoint;
         public int PositionRevision { get; private set; }
         public event System.Action CheckpointChanged;
@@ -94,8 +95,10 @@ namespace Perception.Player
         {
             if (!isActiveAndEnabled || IsRespawning || _health == null || _health.IsDead || _player == null ||
                 !_player.isActiveAndEnabled || _body == null || !_body.simulated || _respawnPoint == null) return false;
-            // 发出同一死亡事件，让怪物复位、字幕、感官和生命沿用完整死亡重生流程。
-            return _health.TryEndLife();
+            // 复用死亡事件完成复位，但让表现端识别主动重试，不播放死亡提示。
+            IsRetrying = true;
+            try { return _health.TryEndLife(); }
+            finally { IsRetrying = false; }
         }
 
         /// <summary>仅更新重生点，不移动玩家，也不修改生命、感官或镜头。</summary>

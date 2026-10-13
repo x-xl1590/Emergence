@@ -21,6 +21,9 @@ namespace Perception.UI
         private bool _ownsPause;
         private string _message = "";
         public bool IsOpen => _ownsPause;
+        public event System.Action Opened;
+        public event System.Action<bool> ConfirmationAttempted;
+        public event System.Action Closed;
         public string Message => _message;
         public float DragPixelsPerStep => Mathf.Max(4f, _dragPixelsPerStep);
 
@@ -64,6 +67,7 @@ namespace Perception.UI
             BindSlots();
             Refresh();
             SetVisible(true);
+            Opened?.Invoke();
             return true;
         }
 
@@ -80,7 +84,9 @@ namespace Perception.UI
         public bool Confirm()
         {
             if (!IsOpen || _terminal == null) return false;
-            if (!_terminal.TryUnlock())
+            bool accepted = _terminal.TryUnlock();
+            ConfirmationAttempted?.Invoke(accepted);
+            if (!accepted)
             {
                 _message = "密码错误，请重试";
                 Refresh();
@@ -98,6 +104,7 @@ namespace Perception.UI
             _terminal = null;
             Time.timeScale = _previousTimeScale;
             AudioListener.pause = _previousAudioPause;
+            Closed?.Invoke();
         }
 
         private void SetVisible(bool visible)

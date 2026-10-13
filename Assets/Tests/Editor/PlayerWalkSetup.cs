@@ -115,6 +115,7 @@ namespace Perception.EditorTests
             var driver = player.GetComponent<PlayerWalkAnimator>(); if (driver == null) driver = player.gameObject.AddComponent<PlayerWalkAnimator>();
             var driverData = new SerializedObject(driver);
             driverData.FindProperty("_motor").objectReferenceValue = player.GetComponent<ActorMotor2D>();
+            driverData.FindProperty("_respawn").objectReferenceValue = Object.FindObjectOfType<PlayerRespawn>(true);
             driverData.FindProperty("_animator").objectReferenceValue = animator; driverData.ApplyModifiedPropertiesWithoutUndo();
             if (Mathf.Abs(renderer.sprite.bounds.size.y - oldHeight) > 0.001f) throw new Exception("角色图片尺寸校验失败。");
             EditorSceneManager.MarkSceneDirty(player.gameObject.scene);

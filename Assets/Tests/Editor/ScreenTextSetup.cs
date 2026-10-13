@@ -15,6 +15,58 @@ namespace Perception.EditorTests
     /// <summary>增量接线，不修改已有提示文案、关卡布局与开场参数。</summary>
     public static class ScreenTextSetup
     {
+        [MenuItem("Perception/屏幕文字/接入完整中文补缺字体")]
+        public static void InstallChineseFallback()
+        {
+            if (Application.isPlaying) return;
+            const string folder = "Assets/Art/fonts/NotoSansCJK/";
+            var source = AssetDatabase.LoadAssetAtPath<Font>(folder + "NotoSansCJKsc-Regular.otf");
+            if (source == null) throw new InvalidOperationException("请先导入 Noto Sans CJK SC 原始字体。");
+            var fallback = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(folder + "NotoSansCJKsc-Regular Dynamic.asset");
+            if (fallback == null)
+            {
+                fallback = TMP_FontAsset.CreateFontAsset(source, 60, 5,
+                    UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true);
+                if (fallback == null) throw new InvalidOperationException("无法读取字体，请检查 Include Font Data。");
+                fallback.name = "NotoSansCJKsc-Regular Dynamic";
+                AssetDatabase.CreateAsset(fallback, folder + fallback.name + ".asset");
+                fallback.atlasTexture.name = fallback.name + " Atlas";
+                fallback.material.name = fallback.name + " Material";
+                AssetDatabase.AddObjectToAsset(fallback.atlasTexture, fallback);
+                AssetDatabase.AddObjectToAsset(fallback.material, fallback);
+                EditorUtility.SetDirty(fallback);
+                AssetDatabase.SaveAssetIfDirty(fallback);
+            }
+
+            // 保留主字体与薄字材质；缺字优先用简体字形，再保留原日文字库兜底。
+            foreach (string name in new[] { "NotoSansSC-Medium", "NotoSansJP-Regular" })
+            {
+                var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Art/fonts/fonts/" + name + ".asset");
+                if (font == null) throw new InvalidOperationException("找不到原字体：" + name);
+                if (font.fallbackFontAssetTable == null) font.fallbackFontAssetTable = new List<TMP_FontAsset>();
+                if (font.fallbackFontAssetTable.Contains(fallback)) continue;
+                font.fallbackFontAssetTable.Insert(0, fallback);
+                EditorUtility.SetDirty(font);
+                AssetDatabase.SaveAssetIfDirty(font);
+            }
+
+            // 同时覆盖使用其他主字体的 TMP 标签，不改场景中的字体引用。
+            var settings = AssetDatabase.LoadAssetAtPath<TMP_Settings>("Assets/TextMesh Pro/Resources/TMP Settings.asset");
+            var serialized = new SerializedObject(settings);
+            var list = serialized.FindProperty("m_fallbackFontAssets");
+            bool found = false;
+            for (int i = 0; i < list.arraySize; i++)
+                found |= list.GetArrayElementAtIndex(i).objectReferenceValue == fallback;
+            if (!found)
+            {
+                int index = list.arraySize++;
+                list.GetArrayElementAtIndex(index).objectReferenceValue = fallback;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                AssetDatabase.SaveAssetIfDirty(settings);
+            }
+            Debug.Log("CHINESE_FONT_INSTALL_PASS");
+        }
+
         public static void ImportEssentialsBatch()
         {
             if (!Application.isBatchMode) throw new InvalidOperationException("仅供隔离工程。");

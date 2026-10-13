@@ -43,6 +43,7 @@ namespace Perception.EditorTests
             Set(prelude, "_diagnosticsPresenter", Presenter(source, diagnostics));
             Set(prelude, "_narrationPresenter", Presenter(source, narration));
             Set(flow, "_prelude", prelude);
+            ConfigureHints(prelude);
             curtain.SetActive(false); // 编辑态不遮住 Game 预览，运行时由流程决定是否打开。
             EditorSceneManager.MarkSceneDirty(flow.gameObject.scene); EditorSceneManager.SaveScene(flow.gameObject.scene);
             Selection.activeGameObject = root;
@@ -55,6 +56,65 @@ namespace Perception.EditorTests
             label.rectTransform.pivot = new Vector2(0.5f, 0.5f); label.rectTransform.anchoredPosition = Vector2.zero; label.rectTransform.sizeDelta = size;
             label.text = ""; label.alpha = 1; label.maxVisibleCharacters = int.MaxValue; label.raycastTarget = false;
             return label;
+        }
+
+        public static void ConfigureHints(OpeningPrelude prelude)
+        {
+            var scene = prelude.gameObject.scene;
+            var roots = scene.GetRootGameObjects();
+            var cues = System.Linq.Enumerable.Single(System.Linq.Enumerable.SelectMany(roots, g => g.GetComponentsInChildren<OpeningTextCues>(true)));
+            var player = System.Linq.Enumerable.Single(System.Linq.Enumerable.SelectMany(roots, g => g.GetComponentsInChildren<Perception.Player.PlayerController>(true)));
+            var source = cues.GetComponent<ScreenTextPresenter>();
+            var data = new SerializedObject(prelude);
+            var hint = (TMP_Text)data.FindProperty("_movementHint").objectReferenceValue;
+            var diagnostics = (ScreenTextPresenter)data.FindProperty("_diagnosticsPresenter").objectReferenceValue;
+            var diagnosticLabel = (TMP_Text)new SerializedObject(diagnostics).FindProperty("_label").objectReferenceValue;
+            var sourceLabel = (TMP_Text)new SerializedObject(source).FindProperty("_label").objectReferenceValue;
+            data.FindProperty("_screenText").objectReferenceValue = source;
+            data.FindProperty("_player").objectReferenceValue = player;
+            data.FindProperty("_senses").objectReferenceValue = player.GetComponent<Perception.Senses.SenseController>();
+            data.FindProperty("_unlockFlow").objectReferenceValue = player.GetComponent<SenseUnlockFlow>();
+            data.FindProperty("_revealSeconds").floatValue = 3f;
+            data.FindProperty("_hintDelay").floatValue = 2f;
+            data.ApplyModifiedProperties();
+            // 独立材质只收细这两处笔画，不修改共享字库及其他 UI。
+            const string materialPath = "Assets/Art/fonts/OpeningThin.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (material == null)
+            {
+                material = new Material(diagnosticLabel.fontSharedMaterial) { name = "OpeningThin" };
+                material.SetFloat("_FaceDilate", -0.12f);
+                material.SetFloat("_OutlineWidth", 0f);
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+            Undo.RecordObjects(new Object[] { diagnosticLabel, diagnosticLabel.rectTransform, hint, hint.rectTransform }, "调整开场文字与操作提示");
+            diagnosticLabel.fontSharedMaterial = material;
+            diagnosticLabel.fontStyle = FontStyles.Normal;
+            diagnosticLabel.rectTransform.anchorMin = diagnosticLabel.rectTransform.anchorMax = new Vector2(.07f, .60f);
+            hint.fontSharedMaterial = material;
+            hint.fontStyle = FontStyles.Normal;
+            hint.fontSize = sourceLabel.fontSize * .75f;
+            hint.enableAutoSizing = false;
+            hint.alignment = TextAlignmentOptions.Center;
+            hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = new Vector2(.5f, 0f);
+            hint.rectTransform.pivot = new Vector2(.5f, 0f);
+            hint.rectTransform.anchoredPosition = new Vector2(0f, 20f);
+            hint.rectTransform.sizeDelta = new Vector2(240f, hint.fontSize + 20f);
+            foreach (string name in new[] { "Top Line", "Bottom Line" })
+            {
+                var existing = hint.transform.Find(name);
+                var line = existing != null ? existing.gameObject : new GameObject(name, typeof(RectTransform), typeof(Image));
+                if (existing == null) { Undo.RegisterCreatedObjectUndo(line, "添加提示细线"); line.transform.SetParent(hint.transform, false); }
+                var rect = (RectTransform)line.transform;
+                float y = name == "Top Line" ? 1f : 0f;
+                rect.anchorMin = new Vector2(0f, y); rect.anchorMax = new Vector2(1f, y);
+                rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(0f, 1f);
+                var image = line.GetComponent<Image>(); image.color = new Color(hint.color.r, hint.color.g, hint.color.b, .55f); image.raycastTarget = false;
+            }
+            hint.gameObject.SetActive(false);
+            EditorUtility.SetDirty(diagnosticLabel); EditorUtility.SetDirty(hint);
+            EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
         }
         private static ScreenTextPresenter Presenter(ScreenTextPresenter source, TMP_Text label)
         {

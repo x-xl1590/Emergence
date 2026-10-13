@@ -1,4 +1,4 @@
-# 屏幕字幕
+﻿# 屏幕字幕
 
 ## 已实现规则
 
@@ -19,11 +19,15 @@
 
 ## 字体与外观
 
-2026-10-10 字体修复：用户已导入 `Assets/Art/fonts/fonts/NotoSansSC-Medium.asset`，主场景 Text 已改用它及其配套材质。该资产是静态 TMP 字库，源字体未随包导入；当前文案的“沌”缺失，因此在其 Fallback Font Asset Table 中加入同包 `NotoSansJP-Regular`（该字已确认存在）。主字体能覆盖的字仍优先使用简体字体。以后新增文案若缺字，需补充支持该字的后备字库，或导入完整源字体重新生成；不要只把现有静态资产切为 Dynamic。下面导入源字体的步骤仅用于未来替换或扩充字体，不是当前运行的前置要求。
+2026-10-13 字体补全：原 `NotoSansSC-Medium` 和 `NotoSansJP-Regular` 都是缺少源字体的静态子集。现从 Noto 官方仓库导入完整简体中文源字体 `Assets/Art/fonts/NotoSansCJK/NotoSansCJKsc-Regular.otf`，同目录保留 SIL OFL 1.1 的 `LICENSE.txt`。新的 `NotoSansCJKsc-Regular Dynamic.asset` 使用 Dynamic、2048×2048、多图集与源字体数据，在需要时补字，不把整个 CJK 字库预先塞进一张贴图。
 
-- `Screen Text / ScreenTextPresenter`：Characters Per Second 默认 12、Hold Seconds 默认 3、Fade Seconds 默认 0.8、Message Gap Seconds 默认 0.8（句间空白间隔，设为 0 直接衔接）。停留时间从整句显示完开始计算。使用非缩放时间，不改动世界时间，也未增加密码面板协调规则。
+已有两个字体的 Fallback Font Asset Table 和 TMP Settings 的全局 Fallback 已接入该动态字库。现有主字体、金色、薄字材质及场景引用不变；中文主字体缺字时先使用新简体字库，再尝试原日文字库。直接编辑提示文案即可，无需每次生成字体。新建 TMP 标签也可以直接使用这个 Dynamic.asset；不要把 OTF 拖进 TMP 的 Font Asset 栏，也不要删除它，因为运行时补字依赖源文件。字体覆盖广泛的简繁中文与常用符号，但不保证所有 Unicode 生僻扩展字或 emoji。
+
+编辑器维护入口 `Perception → 屏幕文字 → 接入完整中文补缺字体` 位于原 `ScreenTextSetup`，只创建/补接字体资产，不改场景、不增加运行时组件。当前已完成接线，无需再次执行。 Unity 编译与场景文案覆盖检查通过：场景序列化文本内 292 个不同汉字全部可通过后备链显示，其中原两份静态字库均没有的 2 个字已由动态字库成功生成；未进行发布构建。官方来源：https://github.com/notofonts/noto-cjk/blob/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf 。
+
+- `Screen Text / ScreenTextPresenter`：Characters Per Second 默认 12、Hold Seconds 默认 3、Fade Seconds 默认 0.8、Message Gap Seconds 默认 0.8（句间空白与手动换行停顿共用，设为 0 直接衔接）。停留时间从整句显示完开始计算。使用非缩放时间，不改动世界时间，也未增加密码面板协调规则。
 - `Screen Text / Text`：TextMeshProUGUI 的 Font Asset、Font Size、Color，以及 RectTransform 的位置和尺寸。默认按 1920×1080 缩放，锚点 (0.5, 0.62)，字号 30。
-- 已导入 Unity TMP Essential Resources。**自带 LiberationSans 仅用于基础接线，不能完整显示中文。** 项目此前没有中文字体，请导入你有使用授权的中文 `.ttf/.otf`，右键字体 `Create → TextMeshPro → Font Asset`，使用 Dynamic 图集并允许 Multi Atlas Textures（较多中文时），再把生成的 TMP 字体赋给 `Text / Font Asset`。发布时保留源字体、图集和授权文件；也可用 Font Asset Creator 预生成全部最终文案的静态字库。
+- 已导入 Unity TMP Essential Resources。自带 LiberationSans 不覆盖中文，现由全局中文后备字库补齐；发布时保留新字库、源字体和许可文件。
 - 不要把 Screen Text 放到会被开场关闭的 World Root 或玩家对象下面。不要把 UI 纳入世界视觉隐藏组。保持 Raycast Target 关闭。
 
 ## 类职责与生命周期
@@ -50,9 +54,26 @@
 
 游戏场景新增 `Opening Prelude`（UGUI Canvas）：黑底左侧逐字累积显示五项诊断信息，文字停留并淡出后等待，再在屏幕正中央显示独白；独白完全淡出后黑幕渐退，才允许原开场响应 W。沿用原 ScreenTextPresenter 打字机与已配置金色字体，两个独立实例不会占用死亡/区域提示的队列。
 
-- `Opening Prelude / Opening Prelude`：Diagnostics 五行文字、Narration 独白、Black Pause 两段之间黑场时间、Reveal Seconds 黑幕淡出时间、Hint Delay 开场等待多久提示、Hint Text 默认“按 W”。
+- `Opening Prelude / Opening Prelude`：Diagnostics 五行文字、Narration 独白、Black Pause 两段之间黑场时间、Reveal Seconds 黑幕淡出时间、Hint Delay 字幕队列完全结束后的等待时间（2 秒）、Hint Text 默认“按 W”、Vision Off/On Hint 首次视觉开关提示。Reveal Seconds 当前为 3 秒。
 - `Opening Prelude / Blackout / Diagnostics` 与 `Narration` 的 Screen Text Presenter：Characters Per Second 打字速度、Hold Seconds 打完后停留、Fade Seconds 文字淡出；TMP 组件调整字体、字号、颜色、排版。
-- `Movement Hint`：下方居中提示。文字结束并进入原开场 Waiting 后开始计时，实际开始向上挣脱后隐藏，本轮不重复出现；替换原英文 OnGUI 按键提示。
+- `Movement Hint`：下方居中提示。原开场字幕队列全部消失并进入 Waiting 后等待 2 秒，实际接受 W 输入后隐藏。首次获得视觉后复用同一标签：拾取演出与字幕结束后等待 2 秒提示关闭视觉，首次关闭后再等待 2 秒提示开启视觉，完成后不重复；死亡自动关闭不算教学操作，继续存档已有能力不补播。上下细线是标签的 Image 子对象，随文字一起显隐；距底边 20px、字号为原字幕的 75%，以 1920×1080 为基准。
 - LevelFlow 的 Prelude 引用已接好。新游戏播放，继续存档跳过；直接运行 GameScenes 仍尊重原 Skip Opening 测试开关，需要预览完整开场时取消它或从标题开始新游戏。
 - 前置阶段只阻挡 OpeningSequenceController 推进，不设置 Time.timeScale。OpeningTextCues 同步等待，避免旧字幕在黑幕下抢跑。控制器常驻，黑幕子对象结束后隐藏。
 
+
+诊断文字锚点由 (0.12, 0.55) 改为 (0.07, 0.60)。诊断与底部提示使用独立材质 `Assets/Art/fonts/OpeningThin.mat`，Face Dilate=-0.12、无描边，收细笔画而不修改共享字体。OpeningPrelude 以 LateUpdate 250 在 OpeningTextCues 200 之后检查 ScreenTextPresenter.HasPendingMessages，句间有排队字幕时不会提前提示；新的 Screen Text/Player/Senses/Unlock Flow 引用已接好。
+
+
+## 感官拾取文字与觉醒演出（2026-10-13）
+
+四个现有感官拾取物均继续使用 SensePickup → SenseUnlockFlow → SenseUnlockPresentation。没有新增运行时管理器。
+
+- 在每个拾取物的 **Sense Pickup / Unlock Messages** 增加条目，每项一段，支持换行；场景文案全部留空。空项跳过，空数组直接播放符号。同一段中手动换行后也等待 Message Gap Seconds，保留已显示行；自动排版折行不额外停顿。每段打完、停留、完全淡出后，按原 Message Gap Seconds 等待下一段，全部结束才开始符号。
+- **10_Opening 开场演出 / Sense Unlock Presentation**：Backdrop Fade In 为黑幕进入时间（0.6 秒）；原 Draw/Hold/Fade Duration 仍管符号；Awakening Duration 管符号后收尾（2.8 秒）；Backdrop Fade Out 管非视觉感官的背景退出（0.8 秒）；Touch Compression 管轻压回弹（0.12）；Pulse Radius 管贴身细环半径（0.85 世界单位）。
+- 上述对象的 **Unlock Text 解锁文字 / Centered Gold Text 中央金色文字**：Screen Text Presenter 配打字速度、停留、淡出与句间间隔；TMP 复用开场居中独白的字体、字号与金色，可独立调整，不影响原开场。
+- 视觉：柔边可见区域在屏幕中央扩大、轻收，再展开至全屏，不加白闪。听觉：短暂淡青环衔接真实声源方向与淡入音量；没有声源不会虚构方向。触觉：主角图片/菱形压缩回弹和淡金细环，不动碰撞。嗅觉：轻薄气息衔接已有轨迹/固定气味从近到远显现，不新造轨迹。
+- 仍由 SenseUnlockFlow 暂停世界并在符号结束时提交感官；只解锁并按拾取配置开启目标感官，不改变其他感官状态。听觉仅自己的接收 AudioSource 暂时忽略音频暂停，气味只在收尾使用非缩放时间；演出结束或取消恢复。音乐保持原听觉门控与淡化，不提前恢复世界。
+- 演出中只隐藏 Game HUD、Screen Text、Opening Prelude 的 Canvas，控制器不禁用；旧生命/噪声/气味文字/蓄力 OnGUI 仅临时关闭纯表现组件，结束恢复各自原 enabled 状态。提交前取消恢复拾取物，提交后保留已获得能力。重复拾取与继续存档不补播。
+- 编辑器接线入口：Perception/演出/接入感官觉醒文字与收尾；验证入口：Perception/验证/感官觉醒演出。现有场景已经接好，不需要重复运行接线工具。
+
+本次验证：Unity 编译与 Play Mode 四感官顺序、空文案、逐句等待、暂停伤害保护、真实声源/气味、取消回滚、重复拾取、存档恢复和 HUD/缩放恢复检查通过；已查看中央文字与视觉柔边揭幕画面。未执行发布构建。

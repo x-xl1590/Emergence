@@ -26,7 +26,7 @@ namespace Perception.UI
 
         private void OnDied()
         {
-            if (_presenter == null) return;
+            if (_presenter == null || (_respawn != null && _respawn.IsRetrying)) return;
             string text = _defaultDeathText;
             Transform point = _respawn != null ? _respawn.CurrentRespawnPoint : null;
             if (point != null && point.TryGetComponent(out RespawnHint hint) &&

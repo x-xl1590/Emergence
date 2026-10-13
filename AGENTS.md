@@ -1,8 +1,16 @@
-# 《感知 / Perception》项目规范
+﻿# 《感知 / Perception》项目规范
 
-- 新游戏前置文字：Opening Prelude 用两个原 ScreenTextPresenter 实例显示黑底金色诊断与居中独白，之后黑幕淡出衔接原开场；此前阻挡开场推进与旧字幕，不改全局时间。开场 Waiting 无移动延迟显示下方“按 W”，实际向上挣脱后隐藏，替换英文 OnGUI 提示。继续存档/Skip Opening 跳过，参数见 Docs/ScreenText.md。
+- 第一、二关机关采用“逻辑根＋Visual 子对象”：PressurePlate/Door 保留原逻辑根、碰撞与存档身份，图片和 CartoonCourtyardMechanismVisual 收回对应机关，不再集中到 Integrated Presentation。表现只换图/显隐，不逐帧改 Transform；偏移、旋转、缩放由子层级继承。Integrated Presentation 保留地形、灯光和纯装饰。模板见 Assets/Prefabs/World/Mechanisms；使用与接线见 Docs/MechanismEditing.md。不要恢复先前集中机关美术的方案。
 
-- 人物四方向行走已用 Animator 接入：PlayerWalkAnimator 读取 ActorMotor2D.MoveIntent，较大分量决定方向，等分量沿用上次方向；顶墙/推箱仍行走，停止保留方向首帧。视觉关闭保留菱形，PlayerAppearance 只管显隐，动画只改 Sprite。原画独立副本切片、5 FPS，可调 Playback Speed；保持原图片高度与碰撞箱。资源、职责与接线见 Docs/PlayerAnimation.md。
+- 各关调色板位于 `Assets/Art/Tiles/LevelPalettes`：L01_庭院、L02_雪地、L03_洞穴、L04_浅色庭园及 ALL_共用碰撞。复用场景实际使用的原 Tile/动画，按用途分组；第五关为烘焙 Mesh，无美术调色板。调色板选择与 Active Tilemap 独立，索引见 Docs/LevelPalettes.md。LevelTilePaletteBuilder 仅为编辑器创建工具，不挂场景，不覆盖用户已有调色板排布。
+
+- 瓦片画布已统一为「L01～L04_用途」，共 15 张；原 Walls 仅改名为 `ALL_碰撞墙_全关卡`，保留同一对象的合并碰撞、遮挡与接触金线。已清理 15 张无玩法引用的空画布/禁用旧美术，同步移除 WorldVisualGroup 中对应 Renderer；第一、二关仍可见的补充地面保留，第五关使用烘焙网格。美术与碰撞仍分离，修改通路时分别编辑；索引与操作见 Docs/TilemapRoom.md。不得按旧路径重建 Floor 或替换碰撞墙对象。
+
+- GameScenes 层级已整理为系统、开场、玩家、相机、World、常驻区域、UI、旧对象八个入口，配置通过 `Perception/整理/场景配置导航` 定位。按 Docs/SceneHierarchy.md 查当前路径；不要恢复旧 GameObject/new set 名称。依附 Walls 静态刚体的交互保留在 Static Interactions，巡逻点与移动怪物保持兄弟关系，原常驻对象不得为分类方便移入开场会禁用的 World。重分组须保留世界变换、SaveIdentity、Prefab 与 attachedRigidbody。新增整理和导航工具仅用于编辑器。
+
+- 新游戏前置文字：Opening Prelude 用两个原 ScreenTextPresenter 实例显示黑底金色诊断与居中独白，之后黑幕用 3 秒淡出衔接原开场；此前阻挡开场推进与旧字幕，不改全局时间。开场 Waiting 等字幕队列全部消失后再等 2 秒显示下方“按 W”，实际向上挣脱后隐藏；同一底部标签复用首次视觉关闭/开启教学，上下带淡金细线。继续存档/Skip Opening 跳过前置文字，已有视觉不补播教学，参数见 Docs/ScreenText.md。
+
+- 人物四方向行走已用 Animator 接入：PlayerWalkAnimator 在 FixedUpdate 采样刚体实际位移，较大分量决定方向，等分量沿用上次方向；顶墙/推不动箱子时停步，停止保留方向首帧，传送与重生不算行走。视觉关闭保留菱形，PlayerAppearance 只管显隐，动画只改 Sprite。使用 hecai-2 描边人物素材，保留本地切片 GUID、5 FPS 与 Playback Speed；保持原图片高度与碰撞箱。资源、职责与接线见 Docs/PlayerAnimation.md。
 
 - 三槽本地存档已实现，入口 Start Scene，用户将游戏场景改名为 GameScenes。标题与暂停均使用 UGUI；暂停存档也打开三槽选择，覆盖非空槽需确认，另存后自动存档跟随所选槽。保存当前检查点、已解锁感官/拾取物、永久门/蓄力完成及一次性检查点触发结果；继续满血、关闭所有感官、跳过开场，新游戏播放开场。退出后箱子复位，本局重试仍不复位。返回标题保存当前进度。UGUI Slider 调节独立保存的音乐/音效；NPC/怪物/机关/噪声归音效。稳定 SaveIdentity 不得随意重建；复制保存对象后运行接线工具检查重复 ID。职责与配置见 Docs/SaveSystem.md。
 
@@ -12,7 +20,9 @@
 
 - 右下角感官 UI 使用 UGUI Button 原生 Sprite Swap，视觉/听觉/触觉/嗅觉对应数字键 1～4；未解锁或暂不可用隐藏按钮，不显示 locked/unavailable 图片。点击与键盘共用 PlayerController.TryToggleSense，最终调用 SenseController.TryToggle；不能绕过开场、暂停和重生限制。固定槽位避免解锁后位置跳动，暂不添加精神能力。接线见 Docs/SenseHud.md。
 
-- 屏幕字幕已接入：Canvas + TMP 打字机，淡黄色居中偏上；不要求感官、不锁移动、不暂停世界。每个重生目标上的 RespawnHint 独立配置死亡文本，死亡读取当前检查点，空文本回退默认提示；文案由用户填写。普通字幕按触发顺序排队，前句消失后等待可调句间间隔；死亡抢占并清空队列，重生不等待字幕结束；开场按实际阶段或参考飞行秒数触发，区域可设本局一次。当前已接入用户导入的 NotoSansSC-Medium 静态字库，并以 NotoSansJP-Regular 补缺字，见 Docs/ScreenText.md。
+- 屏幕字幕已接入：Canvas + TMP 打字机，淡黄色居中偏上；不要求感官、不锁移动、不暂停世界。每个重生目标上的 RespawnHint 独立配置死亡文本，死亡读取当前检查点，空文本回退默认提示；文案由用户填写。普通字幕按触发顺序排队，前句消失后等待可调句间间隔；死亡抢占并清空队列，重生不等待字幕结束；开场按实际阶段或参考飞行秒数触发，区域可设本局一次。保留 NotoSansSC-Medium 静态主字库，新增官方 NotoSansCJKsc-Regular 完整源字体及 Dynamic 多图集作为两个旧字库和 TMP Settings 的后备；缺字自动补齐，保留源 OTF 与 OFL 许可证，见 Docs/ScreenText.md。
+
+- 感官首次拾取沿用 SenseUnlockFlow / SenseUnlockPresentation：黑底→拾取物 SensePickup.UnlockMessages 金色居中打字机（默认留空，逐句完整结束）→原符号→2.8秒感官觉醒。视觉柔边中心扩大/轻收/全屏揭幕；听觉真实声源淡入；触觉仅图片与菱形压缩回弹；嗅觉真实旧迹由近到远。演出暂停世界并临时隐藏 HUD，符号后提交目标感官，不强制开启其他感官；取消/结束恢复临时表现与 Canvas，重复拾取/继续存档不重播。不得为演出伪造声源方向、气味路径或改动碰撞箱。配置见 Docs/ScreenText.md。
 
 ## 项目定位
 
@@ -65,6 +75,7 @@
 - 当前攻击测试规则：接触怪物即死亡，暂不依赖触觉或怪物追逐状态。死亡保留已获得感官但全部关闭，玩家回到固定重生点，开局自动登记的同场景旧版怪物回到初始位置（无需逐个加入列表，新暗视觉怪物自行复位）；不重播开场、不复原已拾取物。重生保护期间拒绝伤害，默认 1 秒。
 - 区域听觉陷阱已确认：仅区域内开启听觉时积累负荷，默认 8 秒满、最后 2 秒预警；离区或关闭后按满量 6 秒渐进恢复，快速切换不清零。重叠取最强区域，共用玩家负荷；满负荷直接请求致死伤害，沿用 Health 保护，不依赖触觉，重生清零。红色危险声纹无视觉时保留，关闭听觉后残留随负荷淡出；音量封顶、适度压低普通听觉音频，世界声音继续运行。Clip 暂留空，参数与类职责见 Docs/HearingNoise.md。
 - 触觉首版已确认：拾取后自动开启，按 3 切换；未获得或关闭时玩家穿过箱子，开启才可推动。墙、关闭的门与关卡边界始终阻挡。箱子本身保持实体，能被怪物推动、压板、挡弹丸并触发门洞防夹。只忽略玩家与箱子的碰撞对，禁止全局关闭箱子碰撞。箱内开启触觉时等离开重叠后恢复该碰撞对，避免弹飞。
+- 已接入关卡天气：L01 花瓣，L02 大雪地与 L03 上方小迷宫下雪，L05 主区读取原 DualPlateCharge 两板数量，0/1/2 对应雨/雪/花瓣，松开实时回退且保留已发射弹丸。World 根上的 ProjectileEnvironmentCollision 统一控制所有弹幕的墙、门、机关等非 Trigger 环境碰撞，当前默认开启；关闭后穿环境，箱子始终挡弹，玩家受触觉控制。已有/新弹丸实时响应；不修改环境碰撞箱或碰撞矩阵。配置位于各关 70_Areas 区域与弹幕 / Weather，采用分段发射带、批量密度及飞行范围回收，无重生安全缓冲。天气切换由 PressurePlateWeather 负责，参数与接线见 Docs/TouchSystem.md。
 - 环境弹幕外观、移动不随触觉改变；以整段路径的多命中扫掠检测，跳过虚化玩家后继续检查后方障碍。玩家开启触觉时每颗扣 1 点，主场景 3 点生命，受伤保护默认 0.5 秒可调；怪物接触仍直接致死，尊重伤害保护。死亡不复位箱子、不清除弹幕、不暂停发射。
 - 本轮新增箱子、弹丸和碎散效果随视觉关闭隐藏，仅隐藏渲染而保留模拟。**原有撞墙金线和听觉方向短弧继续保留，不受此次隐藏要求影响。** 说明及参数见 `Docs/TouchSystem.md`。
 - 嗅觉轨迹首版：玩家实际移动始终留下有时限的世界记录，未获得或关闭嗅觉也生成；拾取后自动开启，按 4 切换，开启才显示未过期轨迹。默认每 0.18 单位采样、15 秒寿命、最多 512 个样本；静止不堆积。淡烟沿原行进方向轻微流动，新浓旧淡；无视觉仍显示。死亡保留旧迹自然消散，传送和重生断开采样不补长线。本轮没有嗅觉敌人或其他角色轨迹，见 Docs/SmellSystem.md。

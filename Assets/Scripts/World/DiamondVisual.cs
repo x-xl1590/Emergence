@@ -14,6 +14,8 @@ namespace Perception.World
         private LineRenderer _outline;
         private LineRenderer _halo;
         private float _elapsed;
+        // 仅改变线条点位；解锁演出不能缩放玩家根对象或碰撞箱。
+        public Vector2 PresentationScale { get; set; } = Vector2.one;
         private readonly Vector3[] _points = new Vector3[4];
 
         public void Configure(Material material, float radius, float width, Color color,
@@ -74,6 +76,7 @@ namespace Perception.World
             _points[1] = Vector3.right * radius;
             _points[2] = Vector3.down * radius;
             _points[3] = Vector3.left * radius;
+            for (int i = 0; i < _points.Length; i++) _points[i] = Vector2.Scale(_points[i], PresentationScale);
             Apply(_outline, _width, 0.88f + breath * 0.12f);
             Apply(_halo, _width * 3.5f, 0.055f + (breath + 1f) * 0.015f);
         }

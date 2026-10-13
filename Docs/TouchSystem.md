@@ -1,4 +1,4 @@
-# 触觉、箱子与环境弹幕
+﻿# 触觉、箱子与环境弹幕
 
 ## 自动避障挤出（当前规则）
 
@@ -37,11 +37,14 @@
 | 发射区 / AmbientProjectileEmitter | Area Size、Transform 旋转 | 生成区域宽高与朝向；不建议用缩放调整弹丸大小 |
 | 同上 | Direction、Direction Spread | 总体本地方向与随机偏角；设偏角 0 可得到严格平行的遮挡路径 |
 | 同上 | Interval Range、Speed Range | 随机间隔与速度上下限；间隔至少 0.02 秒 |
+| 同上 | Particles Per Emission | 每轮发射数量，与间隔共同控制密度；旧发射器默认 1 |
+| 同上 | Flight Area Size、Flight Area Offset | 本地飞行区域及中心偏移，宽高大于零才启用；超出后回收，蓝色 Gizmo 显示范围 |
 | 同上 | Size Range、Spin Range | 图片随机倍率、每秒旋转角度，不改变命中半径 |
 | 同上 | Min Spawn Separation | 新弹丸与现有飞行弹丸的生成间距；拥挤时跳过本次发射，不补发一大批 |
 | 同上 | Lifetime、Max Alive | 寿命与此发射器的数量上限（含尚在碎散的对象），避免无限积累 |
 | 同上 | Sprites、Tint | 可选图片数组及半透明颜色；空数组使用预制体的图片 |
 | 弹丸预制体 / AmbientProjectile | Hit Radius、Damage、Hit Layers | 沿途扫掠半径、伤害、参与检测的层；默认所有层的非 Trigger 碰撞体 |
+| 同上 | Only Player And Boxes | 无统一组件时的备用规则；场景有 ProjectileEnvironmentCollision 时以统一开关为准 |
 | 弹丸预制体 / AmbientProjectileVisual | Dimensions、Initial Angle Range | 图片尺寸与初始角度，不改变根对象轨迹 |
 | 同上 | Sway Amplitude、Sway Frequency | 图片子对象的轻微横向摆动幅度和频率 |
 | 同上 | Scatter Lifetime、Scatter Distance | 三片轻碎散的持续时间与扩散距离 |
@@ -93,3 +96,43 @@ WorldVisualGroup 新增 Register / Unregister 接口，让运行时产生的弹�
 2026-10-04：Unity 2022.3.62f3 隔离工程编译及上述四项 Play Mode 检查均通过。主场景回写前核对原文件哈希和既有对象，原有位置、旋转、缩放、父级及音频引用保留。听觉回归改为用独立空音频声源测试，不再要求用户场景的音频引用必须为空。未做目标平台构建或最终美术效果验收。
 
 手动体验：拾取触觉，按 3 关闭后穿箱，再开启推箱；把箱子推到压力板或弹幕前；观察弹丸在无触觉时穿过玩家而被箱子挡住；开启触觉连续承受三次有效命中。按 1 关闭视觉后新增对象隐藏，但撞墙金线和听觉短弧仍在。最后按需要替换图片，调整密度并检查空隙是否足够玩家通过。
+
+
+## 关卡天气配置（2026-10-13）
+
+主场景 `World / 20_Levels 关卡玩法 / L01、L02、L03、L05 / 70_Areas 区域与弹幕`：
+
+- L01 的 `Weather 花瓣` 覆盖截图中的完整庭院；L02 的 `Weather 雪` 覆盖大雪地；L03 的 `Weather 雪` 覆盖上方小迷宫。
+- L05 的 `Weather 双板天气` 覆盖截图中的主房间和连接通道，不包含远处未出现在截图中的上方附加区域。根上 `PressurePlateWeather.Source` 指向已有 `L05_DualPlateCharge 双板触觉蓄力`，三个子组分别为 Rain 雨、Snow 雪、Petals 花瓣。
+- 0 块压下发雨、1 块发雪、2 块发花瓣；松开实时回退。只切换后续发射，旧弹丸继续飞行；蓄力完成不锁定天气。它读取原 PressurePlate 的状态，所以箱子或其他有效压板对象都遵守同一规则。
+- 每组内 `Band XX 发射带` 按至多 8 世界单位高度分段。选中可见生成带与蓝色飞行边界。飞行范围相对发射器，不受玩家感官影响；地图玩法、碰撞、出生点均未移动，没有保留安全缓冲区。
+- 旧 `Ambient Projectile Area` 仅禁用组件，保留原配置，避免与新天气叠加。原 `AmbientProjectile.prefab` 不变。
+
+| 天气 | 世界速度/秒 | 方向及随机偏角 | 图片尺寸 | 图片自转/秒 | 摆幅/频率 |
+| --- | --- | --- | --- | --- | --- |
+| 雨 | 1.6～2.0 | (0.02,-1)，±1.5° | 0.07225×0.357 | 0 | 0 |
+| 雪 | 0.68～0.96 | (0.05,-1)，±3° | 0.17×0.17 | -15～15° | 0.04675 / 0.4Hz |
+| 花瓣 | 1.04～1.44 | (0.14,-1)，±7° | 0.153×0.221 | -50～65° | 0.06375 / 0.65Hz |
+
+发射间隔 0.30～0.367 秒；本轮速度变为调整前的 80%、每秒发射量变为 60%，稳态密度约为调整前的 75%（实际受随机、箱子遮挡、边界和数量上限影响）。生成最小间距 0.3，雨随机尺寸 0.85～1.2，其余 0.8～1.25；可以直接调 Particles Per Emission 增减密度。雨和花瓣仍随机使用两张素材；所有雪发射器和雪预制体默认图片只使用 L04_snow_b。
+
+三份弹丸预制体位于 `Assets/Prefabs/World/Weatherrain.prefab`、`Weathersnow.prefab`、`Weatherpetal.prefab`。发射器配置方向、批量、速度、寿命、图片及随机参数；预制体上的 AmbientProjectileVisual 调整图片尺寸、摆动与初始角度，AmbientProjectile 调整命中半径（雨 0.0425，其余 0.06375）。图片大小不自动改变伤害半径。
+
+六张 PNG 复用用户提供工程的 `Level04Rain/Textures` 素材，复制到本工程同名资源目录并独立导入，不修改外部工程。天气弹幕始终保留玩家与 PushableBox 检测；墙、门、机关等其他非 Trigger 实体由统一环境开关决定（当前默认挡弹）。关闭触觉继续穿过玩家检查后方箱子；关闭视觉仅隐藏，模拟继续；雨雪花均扣 1 血。碎片在实际撞箱时才创建，不给每颗飞行弹丸预建三个 Renderer。
+
+`PressurePlateWeather` 位于 Scripts/World，Update 只读取原双板数量，数量变化才启停子组，不接管蓄力、门和存档。`DualPlateCharge.PressedPlateCount` 为只读查询；AmbientProjectileEmitter 管密度与边界，AmbientProjectile 管过滤与伤害，AmbientProjectileVisual 管图片与碎片。验证入口：`Perception/验证/关卡天气弹幕`（运行中测试场景实例，不保存运行时状态）。
+
+首次接入时验证（降难度前）：Unity 编译、真实场景 Play Mode 天气规则检查通过；第二次采样 12 秒后 3543 颗弹丸，编辑器平均帧时间约 19.2ms（仅当前机器/场景采样，不代表发布构建性能）。已查看第五关雨幕的 Game 视图；各关完整难度仍需沿实际路线试玩调节。场景差异检查没有删除已有对象，既有位置、缩放、旋转和父级均未改变。
+
+前次雨幕难度微调：四个雨发射带的速度从 3.6～4.4 降为 2.5～3.1，约慢 30%；每轮从 21 颗减至 15 颗，避免降速后画面密度增加；寿命相应延长以覆盖原范围。雪与花瓣不变。
+
+再次降低全体天气难度：以用户最新雨速 2～2.5 为基准，全部 27 个天气发射带速度再减 20%、间隔除以 0.6（每秒发射量减 40%），图片尺寸和命中半径减 15%，摆幅等比缩小，寿命调整以维持原覆盖范围。13 个雪发射器仅引用 L04_snow_b，雪预制体默认图同步更新；snow_a 资源保留但不再用于天气。本次仅配置调整，核对了场景与预制体差异，未重复运行玩法测试。
+
+
+## 一键环境挡弹开关
+
+`GameScenes / World` 根对象上的 **Projectile Environment Collision** 组件：勾选 **Environment Blocks Projectiles** 时，全部雨、雪、花瓣及原弹幕都被墙、关闭的门、机关等非 Trigger 实体挡住并碎散；取消后穿过这些实体。默认已开启。箱子始终挡弹，玩家仍由触觉决定是否受伤；Trigger 区域不挡弹，打开的门没有启用实体碰撞也不会挡弹。
+
+不必给墙或每个发射器单独接线。`AmbientProjectile.Launch` 从原 WorldVisualGroup 对象缓存此组件引用，每次命中读取最新开关；运行中勾选/取消对已经飞行和新生成的弹丸同时有效。组件禁用相当于关闭环境挡弹。编辑模式修改并保存场景可保留设置，Play 中修改退出后按 Unity 规则恢复。
+
+新类 `Assets/Scripts/World/ProjectileEnvironmentCollision.cs` 只保存统一布尔值，没有逐帧逻辑；`AmbientProjectile` 继续负责沿途多命中筛选、箱子阻挡、触觉伤害和碎散。该组件不修改任何环境 Collider、Physics2D 碰撞矩阵、天气速度或密度。实际场景仍复用同一个 WorldVisualGroup；若将来新建独立组，需要在该组对象上配置对应控制组件。

@@ -12,19 +12,28 @@ namespace Perception.World
         [SerializeField, Min(0.005f)] private float _hitRadius = 0.05f;
         [SerializeField, Min(1)] private int _damage = 1;
         [SerializeField] private LayerMask _hitLayers = ~0;
+        [Tooltip("没有统一环境碰撞组件时的备用规则：只检测玩家与 PushableBox。场景统一开关存在时以统一开关为准。")]
+        [SerializeField] private bool _onlyPlayerAndBoxes;
         private readonly List<RaycastHit2D> _hits = new List<RaycastHit2D>(16);
         private readonly List<Collider2D> _overlaps = new List<Collider2D>(8);
         private AmbientProjectileVisual _visual;
+        private ProjectileEnvironmentCollision _environmentCollision;
         private Vector2 _velocity;
         private float _remaining;
         private bool _initialized;
+        private bool _hasFlightBounds;
+        private Rect _flightBounds;
         public bool IsFlying { get; private set; }
         public Vector2 Velocity => _velocity;
+
+        public void SetFlightBounds(Rect bounds) { _flightBounds = bounds; _hasFlightBounds = true; }
 
         public void Launch(Vector2 velocity, float lifetime, WorldVisualGroup group, Sprite sprite,
             Color tint, float scale, float spin)
         {
             _visual = GetComponent<AmbientProjectileVisual>();
+            // 生成时只取一次引用；碰撞时读取开关当前值，因此在场弹丸也能立即响应。
+            _environmentCollision = group != null ? group.GetComponent<ProjectileEnvironmentCollision>() : null;
             _velocity = velocity;
             _remaining = Mathf.Max(0.02f, lifetime);
             _initialized = true;
@@ -58,12 +67,19 @@ namespace Perception.World
             Vector2 next = origin + _velocity * step;
             transform.position = new Vector3(next.x, next.y, transform.position.z);
             _remaining -= step;
-            if (_remaining <= 0f) { IsFlying = false; Destroy(gameObject); }
+            if (_remaining <= 0f || (_hasFlightBounds && !_flightBounds.Contains(next)))
+            { IsFlying = false; Destroy(gameObject); }
         }
 
         private bool TryImpact(Collider2D collider, Vector2 center)
         {
             var player = collider.GetComponentInParent<PlayerController>();
+            if (player == null && collider.GetComponentInParent<PushableBox>() == null)
+            {
+                bool blocks = _environmentCollision != null
+                    ? _environmentCollision.EnvironmentBlocksProjectiles : !_onlyPlayerAndBoxes;
+                if (!blocks) return false;
+            }
             bool scatter = player == null;
             if (player != null)
             {

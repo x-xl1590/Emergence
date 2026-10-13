@@ -12,13 +12,13 @@ namespace Perception.World
         public IReadOnlyList<SoundEvent> Events => _events;
 
         public void Emit(int sourceId, Vector2 position, float radius, float loudness,
-            float duration, bool loop, AudioClip clip, Color? indicatorColor = null)
+            float duration, bool loop, AudioClip clip, Color? indicatorColor = null, float playbackGain = 1f)
         {
             if (!isActiveAndEnabled) return;
             Stop(sourceId);
             if (_events.Count >= Mathf.Max(1, _capacity)) _events.RemoveAt(0);
             _events.Add(new SoundEvent(sourceId, ++_sequence, position, Mathf.Max(0.01f, radius),
-                Mathf.Clamp01(loudness), Time.time, Mathf.Max(0.01f, duration), loop, clip, indicatorColor));
+                Mathf.Clamp01(loudness), Time.time, Mathf.Max(0.01f, duration), loop, clip, indicatorColor, playbackGain));
         }
 
         public bool MoveSource(int sourceId, Vector2 position)

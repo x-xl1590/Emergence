@@ -1,19 +1,26 @@
-# 当前代码架构与类图
+﻿# 当前代码架构与类图
 
-更新：2026-10-11。本文按当前源码及主场景配置整理，描述已实现的类型与职责。[Architecture.md](Architecture.md) 保留初始目标架构，其中规划接口不能当成当前 API。
+更新：2026-10-12。本文按当前源码及主场景配置整理，描述已实现的类型与职责。[Architecture.md](Architecture.md) 保留初始目标架构，其中规划接口不能当成当前 API。
+
+普通移动怪物图片尺寸：普通注视者和巡逻注视者按主角开启视觉后的 Sprite 高度等比调整 Body 子对象；不改变根 Transform、碰撞箱、移动或 Animator 参数。暗视觉、石像外观及静止陷阱保持各自配置。通过现有编辑器 PresentationIntegrationSetup.MatchMovingEnemyHeight 执行，没有新增运行时类或依赖。
+
+本次完整梳理见 [项目架构与资源审查](ProjectAudit-2026-10-12.md)，包含场景连线、Hierarchy 位置/缩放、重复职责、性能候选项与资源分类建议；122 个 Scripts 源码文件见 [代码索引](CodeInventory.md)。报告中的性能与资源优化方案尚未实施。
+
+2026-10-12 后续已实施第一轮层级整理：GameScenes 根入口收拢为 8 个，当前路径与配置查找方式以 [SceneHierarchy.md](SceneHierarchy.md) 为准。审查报告是整理前快照，其余性能/资源优化尚未实施。
 
 主入口现为 `Assets/Scenes/Start Scene.unity`，游戏场景由用户改名为 `Assets/Scenes/GameScenes.unity`。NPC 对话、密码面板与暂停使用常驻 UGUI，配置见 [InteractionUI.md](InteractionUI.md)。三个存档槽、标题/暂停设置及返回标题已实现，完整类图与接线见 [SaveSystem.md](SaveSystem.md)。图中 `-->` 表示引用/调用，`..>` 表示数据/事件依赖，`*--` 表示拥有，`..|>` 表示实现接口；省略不影响理解的成员。
 
 ## 人物动画表现
 
-开场前置字幕已接入：`LevelFlow --> OpeningPrelude` 决定新游戏播放/继续跳过；`OpeningPrelude --> ScreenTextPresenter` 复用两段打字机，`OpeningPrelude --> OpeningSequenceController` 阻挡前置阶段推进并读取 Waiting/Rising 状态；UGUI CanvasGroup 负责黑幕淡出，TMP 负责下方 W 提示。`OpeningTextCues` 等前置阶段结束后才触发原开场字幕。新增类位于 `Assets/Scripts/Opening/OpeningPrelude.cs`，只编排开场表现，不处理物理或存档。参数与场景层级见 [ScreenText.md](ScreenText.md)。
+开场前置字幕已接入：`LevelFlow --> OpeningPrelude` 决定新游戏播放/继续跳过；`OpeningPrelude --> ScreenTextPresenter` 复用两段打字机，`OpeningPrelude --> OpeningSequenceController` 阻挡前置阶段推进并读取 Waiting/Rising 状态；UGUI CanvasGroup 负责黑幕淡出，TMP 负责下方 W 提示。`OpeningTextCues` 等前置阶段结束后才触发原开场字幕。 `OpeningPrelude` 同时复用底部标签做首次 W/视觉开关提示，依赖 ScreenTextPresenter.HasPendingMessages 等待字幕队列，读取 PlayerController、SenseController 与 SenseUnlockFlow 判断可操作状态；OnEnable/OnDisable 成对订阅感官变化，不处理输入或更改感官。新增类位于 `Assets/Scripts/Opening/OpeningPrelude.cs`，只编排开场表现，不处理物理或存档。参数与场景层级见 [ScreenText.md](ScreenText.md)。
 
-四方向 Animator 已接入主场景，详细配置见 [PlayerAnimation.md](PlayerAnimation.md)。新增 `PlayerWalkAnimator` 挂 Player，只读取 `ActorMotor2D.MoveIntent` 并设置子对象 Animator 的 Direction/Walking；顶墙与推箱保持行走，停止保留朝向。`PlayerAppearance` 负责同一 SpriteRenderer 的感官显隐与尺寸，Animator 只切换图片帧，不控制物理或感官。
+四方向 Animator 已接入主场景，详细配置见 [PlayerAnimation.md](PlayerAnimation.md)。`PlayerWalkAnimator` 挂 Player，采样 `Rigidbody2D.position` 的实际位移并设置子对象 Animator 的 Direction/Walking；顶墙/推不动箱子时停步，成功推动时继续走路，停止保留朝向。显式引用 `PlayerRespawn` 排除传送修订号变化。`PlayerAppearance` 负责同一 SpriteRenderer 的感官显隐与尺寸，Animator 只切换图片帧，不控制物理或感官。
 
 ```mermaid
 classDiagram
 PlayerController --> ActorMotor2D : 移动意图
-PlayerWalkAnimator --> ActorMotor2D : MoveIntent
+PlayerWalkAnimator --> Rigidbody2D : 实际位移
+PlayerWalkAnimator --> PlayerRespawn : PositionRevision
 PlayerWalkAnimator --> Animator : Direction与Walking
 Animator --> SpriteRenderer : 图片帧
 PlayerAppearance --> SenseController : 视觉状态
@@ -99,6 +106,7 @@ LevelFlow --> PlayerController
 | World/ | 世界记录、物理实体、机关与流程触发；世界记录不依赖玩家是否接收 |
 | Opening/ | 开场动画、飞行与符号时序；部分类仍在 Perception.World 命名空间 |
 | UI/ | 字幕、按钮、密码面板、提示及解锁表现；目前并非全部使用 UGUI |
+| Audio/ | 曲目与音效库、播放器及只读玩法音频适配；定位世界声音仍走 SoundField/HearingSensor |
 
 多数类是 MonoBehaviour。`SenseState`、`OpeningSequenceState`、`OpeningThreadDynamics` 是普通类；`SenseKind` 是枚举，`IChaseTarget` 是接口。`PlayerInputFrame`、`SenseChange`、`HeardSound`、`SoundEvent`、`ReferenceFlightPose`、`ScentTrail.Sample` 是数据结构，不需要挂载。
 
@@ -397,6 +405,11 @@ SensePickup --> SenseUnlockFlow
 SenseUnlockFlow --> SenseController : 演出节点提交
 SenseUnlockFlow --> SenseUnlockPresentation
 SenseUnlockPresentation --> SymbolStrokeReveal
+SenseUnlockPresentation --> ScreenTextPresenter : 中央文字队列
+SenseUnlockPresentation --> HearingPresenter : 暂停中的声纹与真实声音淡入
+SenseUnlockPresentation --> SmellPresenter : 真实气味由近到远
+SenseUnlockPresentation --> PlayerAppearance : 仅视觉压缩回弹
+PlayerAppearance --> DiamondVisual : 仅线条点位缩放
 ```
 
 | 类 | 职责 |
@@ -408,9 +421,9 @@ SenseUnlockPresentation --> SymbolStrokeReveal
 | ReferenceFlightPose | 参考飞行轨迹与姿态计算 |
 | OpeningSymbolSequence / FlightGuideVisual | 飞行符号时序与引导线 |
 | SymbolStrokeReveal | Sprite 材质属性控制笔画显现 |
-| SensePickup | 拾取触发，接已配置的解锁流程；未配置时保留直接解锁路径 |
+| SensePickup | 拾取触发及每个拾取物自己的 Unlock Messages；空数组跳过文字，未接流程时仍直接解锁 |
 | SenseUnlockFlow | 待提交拾取、暂停、提交感官、取消回滚和恢复；不画符号 |
-| SenseUnlockPresentation | 符号/背景表现，使用非缩放时间，发 RevealWorld/Completed |
+| SenseUnlockPresentation | 黑幕→原打字机队列→原符号→四感官觉醒；独立计时，收尾开始发 RevealWorld、结束发 Completed；临时隐藏 Canvas 与旧 OnGUI 纯表现，取消恢复原状态及表现参数 |
 | SymbolPresentationSandbox | 演出实验组件，不是主场景入口 |
 
 主场景目前 `_skipOpening = 1`，便于测试；`_useReferenceFlight = 1`，启用开场时采用参考飞行。开场交接和拾取演出是两套流程。字幕本身不暂停，拾取演出会暂停。
@@ -451,25 +464,28 @@ NPC 对话/交互提示与密码面板已统一为 UGUI，位于 Game HUD。Smel
 
 ## 12. 当前主场景接线地图
 
-以下为原 PerceptionWatcher（现 GameScenes）玩法配置基线；新增标题与存档见本文顶部。Prefab 实例可能继承组件，不能只按场景中的独立 MonoBehaviour 数量判定功能有无。
+以下按 2026-10-12 的 GameScenes 场景快照核对；新增标题与存档见本文顶部。Prefab 实例可能继承组件，不能只按场景中的独立 MonoBehaviour 数量判定功能有无。
 
 | 场景对象 | 主要接线 |
 | --- | --- |
 | Player | 输入、控制、ActorMotor2D、SenseController、VisionSensor、Health，以及四感官接收/表现、InteractionController、PasswordPanel、SenseUnlockFlow |
 | Main Camera | PlayerCameraFollow |
 | World | WorldVisualGroup |
-| Walls / Walls (1) | WallOutline、WallContactPresenter |
+| World / Room Grid / Walls | 唯一 TilemapCollider2D + CompositeCollider2D，WallOutline、WallContactPresenter；原两张墙已合并 |
 | Sound Field | 共用 SoundField |
 | Player Scent Trail | 供采样/显示共用的 ScentTrail |
-| Level Flow | LevelFlow、PlayerRespawn；开场控制与当前重生点从这里查 |
+| Level Flow | LevelFlow、PlayerRespawn、GameSaveController；开场控制、当前重生点与保存入口从这里查 |
 | Player Respawn Point 及副本 | RespawnHint，各自配置死亡文字 |
-| Level End 及副本 / new set | LevelEnd 目的地 / RespawnPointTrigger 的新检查点 |
+| Level End 及副本 / L02_CheckpointTrigger 更新重生点 | LevelEnd 目的地 / RespawnPointTrigger 的新检查点；分别放在关卡玩法和常驻区域的 Transfers 分组 |
 | Opening Sequence / Opening Suspended Diamond | 开场控制与几何表现；Flight Guides/Flight Symbols 是辅助表现 |
 | Sense Unlock Presentation | 拾取演出与符号引用 |
 | Screen Text | ScreenTextPresenter、OpeningTextCues、DeathTextRelay；各提示对象有 ScreenTextCue |
 | Vision/Hearing/Touch/Smell Slot | SenseToggleButton 连接各 Button、玩家、感官与状态图 |
 | Game HUD | NpcDialogueView、PauseMenuController；常驻 NPC Dialogue、Interaction Prompt、Password Panel 和用户原有 Pause Panel；控制器常驻，显示子对象按需隐藏 |
-| Pressure Plate / Door 及副本 | 占用、门、可选音效；双板装置目前挂在名为 GameObject 的对象上 |
+| Pressure Plate / Door 及副本 | 占用、门、可选音效；双板装置在常驻第五关的 L05_DualPlateCharge 双板触觉蓄力上 |
+| World / Integrated Presentation | 五区美术、第一关两组灯光/Volume、第一关机关图片；通过表现脚本读取原规则 |
+| Presentation Audio | GameplayAudioDirector、NPC/噪声反馈；Music/SFX 子对象分别承载 MusicManager/SfxManager |
+| Opening Prelude | Canvas 黑幕、两个 ScreenTextPresenter、下方 W 提示；与原开场衔接 |
 
 PlayerController 在场景里序列化为关闭，由 LevelFlow 交还控制，不等于运行时无法移动。UGUI 迁移增量接线，保留用户原有场景布局与美术修改。
 
@@ -483,7 +499,7 @@ PlayerController 在场景里序列化为关闭，由 LevelFlow 交还控制，�
 | FixedUpdate | 移动物理、追逐意图、弹丸扫掠、压板/蓄力/门 |
 | LateUpdate | 接触线平滑、气味显示、声源位置同步、开场交接及字幕观察等 |
 
-显式执行顺序：PauseMenuController -300（优先分配 Esc），TouchInteractor -200，DarknessWatcher -110，EnemyBrain -100；PressurePlate 50 → DualPlateCharge 75 → Door 100，确保同一步先板后装置再门。RectangularWrapArea 100，OpeningTextCues 200。顺序只在对应 Unity 回调阶段内生效，不能把 Update 的顺序当成 FixedUpdate 契约。
+显式执行顺序：PauseMenuController -300（优先分配 Esc），TouchInteractor -200，DarknessWatcher -110，EnemyBrain -100，GameplayAudioDirector -90；PressurePlate 50 → DualPlateCharge 75 → Door 100，确保同一步先板后装置再门。RectangularWrapArea 100，OpeningTextCues 200，CartoonCourtyardMechanismVisual 600，PropAppearance 610。顺序只在对应 Unity 回调阶段内生效，不能把 Update 的顺序当成 FixedUpdate 契约。
 
 当前使用互斥暂停入口：PasswordPanel、SenseUnlockFlow、PauseMenuController 各自记录/恢复 Time.timeScale、AudioListener.pause，已有暂停时拒绝新面板抢占。PauseMenuController 统一处理 Esc，但不是通用暂停栈。关闭感官不使用暂停机制。
 
@@ -503,3 +519,159 @@ PlayerController 在场景里序列化为关闭，由 LevelFlow 交还控制，�
 架构核对覆盖脚本、关键引用/事件、主场景配置、文档链接及类图名称。后续 UGUI 迁移已完成 Unity 编译和 InteractionUiChecks 的 Play Mode 回归，详见 InteractionUI.md；未进行最终平台构建。
 
 暂停入口图标（2026-10-11）：复用现有 PauseMenuController → Button → Icon Image，Image 引用 ui_symbol/icons/pause.png；Button 使用 Color Tint 提供反馈。无新增类、运行时依赖或生命周期逻辑，感官按钮仍使用 Sprite Swap。
+
+## 15. 已接入的 hecai-2 表现层
+
+2026-10-12 选择性接入 `20d1636` 的五区美术、角色动画素材、UGUI 皮肤与音频；GameScenes 单场景功能底座不变。类职责、生命周期、资源和实际场景接线见 [PresentationIntegration.md](PresentationIntegration.md)。
+
+```mermaid
+classDiagram
+LevelFlow --> GameObject : 开场启用World根
+VisionPresenter --> WorldVisualGroup : 视觉开关
+WorldVisualGroup --> Renderer : 包含Integrated Presentation
+CourtyardSunShafts --> SenseController : 灯光门控
+CourtyardSunShafts --> Light2D : 阳光与区域光束
+CartoonCourtyardMechanismVisual --> Door : 只读开关状态
+CartoonCourtyardMechanismVisual --> PressurePlate : 只读按下状态
+CartoonCourtyardMechanismVisual --> SpriteRenderer : 第一与第二关压力板两态图片
+PropAppearance --> SpriteRenderer : 跟随原显隐并隐藏白盒图片
+PropAppearance --> PressurePlate : 只读状态反馈
+PropAppearance --> WorldVisualGroup : 注册附加图片
+FourDirectionAnimator --> Rigidbody2D : 怪物实际位移
+FourDirectionAnimator --> Animator : 外观帧
+GameplayAudioDirector --> SenseController : 只读感官事件
+GameplayAudioDirector --> Health : 死亡与重生事件
+GameplayAudioDirector --> PlayerRespawn : 原检查点选曲
+GameplayAudioDirector --> ScreenTextPresenter : 文字通知
+GameplayAudioDirector --> MusicManager : 请求配乐
+GameplayAudioDirector --> SfxManager : 请求反馈
+MusicManager --> MusicLibrary
+SfxManager --> SfxLibrary
+MusicManager --> AudioPreferences : 音乐设置
+SfxManager --> AudioPreferences : 音效设置
+WorldAudioRelay --> SoundEmitter : 原世界声场
+SoundEmitter --> SoundField
+HearingPresenter --> AudioPreferences : 音效设置
+PasswordAudioFeedback --> PasswordPanel : 只读通知
+NpcDialogueAudioFeedback --> InteractionController : 只读台词
+HearingRiskAudioFeedback --> HearingNoiseLoad : 只读负荷
+UiAudioFeedback --> Button : 原点击事件
+```
+
+新增组件只承担素材播放、表现与声音适配，不新增多场景路由、第二份存档或终局控制器。玩家仍由本地 ActorMotor2D 移动，PlayerWalkAnimator 改读实际位移；原开场前置字幕、UGUI 交互、存档身份和撞墙金线保持。
+
+## 16. 表现与规则的当前依赖边界
+
+下图补充新增内容与原有规则之间的关系。实线为持有引用/调用，虚线为监听或读取状态。`WorldVisualGroup` 不是世界生命周期控制器；开场对 World 的整体启用由 LevelFlow 处理，游玩时关闭视觉只影响表现。
+
+```mermaid
+classDiagram
+direction LR
+SenseController *-- SenseState
+VisionPresenter ..> SenseController : 视觉状态
+VisionPresenter --> WorldVisualGroup : 世界渲染显隐
+LevelFlow --> OpeningPrelude : 前置文字与黑幕
+OpeningPrelude --> ScreenTextPresenter : 两个独立呈现实例
+OpeningPrelude --> OpeningSequenceController : 阻挡与衔接
+OpeningTextCues ..> OpeningSequenceController : 阶段字幕
+DeathTextRelay ..> Health : 死亡事件
+DeathTextRelay --> RespawnHint : 当前点文案
+DeathTextRelay --> ScreenTextPresenter : 真实死亡抢占字幕
+DeathTextRelay ..> PlayerRespawn : 重试跳过字幕
+Door --> SpriteRenderer : 原图片enabled
+PropAppearance ..> SpriteRenderer : 镜像原显隐
+PropAppearance --> WorldVisualGroup : 注册新图片
+CartoonCourtyardMechanismVisual ..> Door : 第一关开关图片
+CartoonCourtyardMechanismVisual ..> PressurePlate : 第一关状态图片
+PlayerAppearance ..> SenseController : 玩家显隐
+PlayerWalkAnimator --> Animator : 玩家帧
+FourDirectionAnimator --> Animator : 怪物帧
+WorldAudioRelay ..> EnemyBrain : 追逐与移动反馈
+WorldAudioRelay --> SoundEmitter : 定位声音
+SoundEmitter --> SoundField
+HearingSensor --> SoundField
+HearingPresenter --> HearingSensor
+GameplayAudioDirector ..> PlayerRespawn : 检查点选曲与重试标记
+GameplayAudioDirector ..> SenseController : 配乐条件
+GameplayAudioDirector --> MusicManager
+GameplayAudioDirector --> SfxManager
+GameSaveController --> PlayerRespawn : 恢复当前点
+GameSaveController --> SaveIdentity : 对象身份
+GameSaveController --> SaveRepository : 保存进度
+```
+
+当前存在两种机关美术适配方式，未统一为新的通用类；两套角色动画也使用各自的 Animator 参数。第一、二关的 CartoonCourtyardMechanismVisual 已收回对应机关根，图片是各自 Visual 子对象；不再逐帧改写 Transform，父子关系负责移动、旋转与缩放。原 PressurePlate/Door 保留碰撞与开门规则，表现只读状态。编辑器 MechanismVisualOrganizer 负责迁移、模板导出和选中实例接线，旧工具入口转发到它，不恢复集中美术结构。第二关门保留原 Visual 显隐方式。审查提出的缓存、暂停协调和目录重组均为建议，不是已经新增的依赖。
+
+审查工具 `Assets/Tests/Editor/ProjectAuditReport.cs` 仅用于编辑器导出：读取场景层级、变换、组件对象引用和依赖，输出 Logs 下的 JSON，不保存场景、不进入运行时类图。菜单为 `Perception/审查/导出场景层级与引用（只读）`；与所有编辑期场景加载一样，会触发场景中 ExecuteAlways 组件的正常生命周期。
+
+## 17. 编辑器层级整理与配置导航
+
+新增两个编辑器类均位于 `Assets/Tests/Editor`，不挂到场景、不加入运行时依赖。Organizer 负责一次性调整组织关系及前后不变量核对；Window 负责只读列出原组件并定位 Inspector。拆开是为了让日常配置导航不执行任何迁移。
+
+```mermaid
+classDiagram
+SceneHierarchyOrganizer --> Undo : 组织变更与撤销
+SceneHierarchyOrganizer --> EditorSceneManager : 备份前保存与结果保存
+SceneHierarchyOrganizer --> PrefabUtility : 保留实例来源和覆盖
+SceneHierarchyOrganizer --> SceneConfigurationWindow : 显示配置入口
+SceneConfigurationWindow --> Selection : 选择原组件
+SceneConfigurationWindow --> EditorApplication : 层级变化时刷新
+```
+
+运行时类图不变：World 仍是原开场启用范围；原常驻对象在独立分组；依附墙静态刚体的交互仍在原 Walls（现名 `ALL_碰撞墙_全关卡`）内；ActorMotor2D 怪物移到关卡玩法组。所有原序列化参数、存档ID和物理归属经过对比，操作说明见 [SceneHierarchy.md](SceneHierarchy.md)。
+
+### 瓦片画布命名与旧层清理
+
+关卡调色板由独立编辑器类 `Assets/Tests/Editor/LevelTilePaletteBuilder.cs` 创建：只读取在用 Tilemap，通过 LoadPrefabContents 的隔离预览场景填入调色板 Prefab，复用原 TileBase 和动画；不保存或改写游戏场景。模板使用原 Room Palette 的合法 GridPalette 子资产结构，新调色板独立保存。与会改场景的 TilemapLayerOrganizer 分开，保证制作调色板不会执行旧层清理。菜单为 `Perception/整理/创建各关卡调色板（不改地图）`；已有同名调色板时拒绝覆盖，避免破坏用户手动排布。无需挂载或场景接线。
+
+```mermaid
+classDiagram
+LevelTilePaletteBuilder --> Tilemap : 只读已使用Tile
+LevelTilePaletteBuilder --> TileBase : 复用原资产
+LevelTilePaletteBuilder --> PrefabUtility : 隔离编辑调色板
+LevelTilePaletteBuilder --> GridPalette : 复用Unity调色板格式
+```
+
+`Assets/Tests/Editor/TilemapLayerOrganizer.cs` 是独立编辑器工具，负责画布清单、引用检查、命名及清理，不挂到任何场景对象。它复用 SceneHierarchyOrganizer 的路径读取，由现有 PresentationIntegrationSetup 命令入口或 Perception/整理 菜单调用。独立于一般层级工具，避免日常整理分组时意外执行删除。
+
+```mermaid
+classDiagram
+TilemapLayerOrganizer --> Tilemap : 读取用途与瓦片数据
+TilemapLayerOrganizer --> SerializedObject : 检查入站引用与比较配置
+TilemapLayerOrganizer --> WorldVisualGroup : 仅移除旧Renderer注册项
+TilemapLayerOrganizer --> CompositeCollider2D : 核对碰撞轮廓不变
+TilemapLayerOrganizer --> Undo : 可撤销编辑
+TilemapLayerOrganizer --> EditorSceneManager : 保存当前内容并备份
+```
+
+当前 30 张画布清理为 15 张，保留图层统一使用关卡与用途命名；碰撞层仅改名。清理前保存编辑器当前内容并备份到 Logs/TilemapOrganization，核对保留瓦片/组件序列化数据、世界变换、启用状态、Collider2D 刚体归属和 CompositeCollider2D 轮廓，失败撤销本轮修改。非旧层、有子物体、承载额外组件、动画祖先或玩法引用的画布不自动清理。画布索引与绘制说明见 [TilemapRoom.md](TilemapRoom.md)。
+
+死亡表现修正：GameplayAudioDirector 在死亡事件开始时记录听觉许可，未解锁或关闭听觉时不播放死亡音乐、字幕入场音及逐字音；自动关闭感官不改变本次死亡的许可。PlayerRespawn.TryRetry 在同步死亡事件派发期间设置 IsRetrying，字幕和音频跳过死亡表现，其他复位订阅者照常执行。无新增运行时组件或 Inspector 接线。
+
+
+## 关卡天气弹幕（2026-10-13）
+
+天气切换组件 `World/PressurePlateWeather` 挂 L05 的 Weather 双板天气，读取现有 DualPlateCharge 的只读压板数量；0/1/2 对应雨/雪/花瓣，松开回退，已生成弹丸独立运行。发射器新增每轮数量与可选飞行边界；环境碰撞由 World 上的统一开关控制，箱子始终挡弹，玩家仍受触觉控制。碰撞碎片延后到命中创建。接线与完整参数见 [TouchSystem.md](TouchSystem.md) 的关卡天气配置。
+
+```mermaid
+classDiagram
+PressurePlateWeather --> DualPlateCharge : PressedPlateCount
+DualPlateCharge --> PressurePlate : 原有两板引用
+PressurePlateWeather --> AmbientProjectileEmitter : 切换雨雪花发射组
+AmbientProjectileEmitter --> AmbientProjectile : 发射数量与飞行边界
+AmbientProjectile --> TouchDamageReceiver : 触觉命中
+AmbientProjectile --> PushableBox : 天气遮挡
+AmbientProjectile --> AmbientProjectileVisual : 图片与按需碎散
+AmbientProjectileVisual --> WorldVisualGroup : 视觉显隐
+```
+
+
+环境挡弹统一开关：`World/ProjectileEnvironmentCollision` 挂主场景 World，只提供 EnvironmentBlocksProjectiles 布尔值。`AmbientProjectile` 在 Launch 时经原 WorldVisualGroup 缓存引用，碰撞时读取当前值；先保留玩家/箱子的固有规则，再决定是否忽略其他非 Trigger 实体。默认开启，覆盖天气和旧弹幕的环境筛选，运行中即时作用于已有弹丸，无全局单例、无逐帧场景查找。
+
+```mermaid
+classDiagram
+WorldVisualGroup -- ProjectileEnvironmentCollision : 同一World对象
+AmbientProjectile --> ProjectileEnvironmentCollision : 读取环境挡弹开关
+AmbientProjectile --> TouchDamageReceiver : 玩家仍受触觉控制
+AmbientProjectile --> PushableBox : 始终挡弹
+```

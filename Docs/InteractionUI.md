@@ -1,4 +1,4 @@
-# 常驻 UGUI 对话、密码与暂停
+﻿# 常驻 UGUI 对话、密码与暂停
 
 暂停按钮在 Awake 隐藏；开场及自动撞墙期间不显示，首次启用 PlayerController、交还控制后显示。之后仍沿用原可交互条件，暂停或死亡不再次隐藏入口，无需新增 Inspector 引用。
 
@@ -33,7 +33,7 @@ UI 使用已有 Screen Text 的 TMP 字体资产。NPC 正文、名字与提示�
 - 密码仍不要求感官；四位初始 0000，各位 0～9 循环；拖动按 Canvas 比例换算，滚轮向上增加、向下减少。
 - Confirm Button 调用 PasswordPanel.ConfirmFromButton；Close Button 调用 Close。Enter 确认，错误保留修改，正确本局永久开门，死亡不清解锁。
 - Pause Button 已移除复制感官按钮遗留的 SenseToggleButton.Toggle 事件，改为 PauseMenuController.Open；Continue Button 调用 Resume。
-- Retry Button 调用 PauseMenuController.Retry → PlayerRespawn.TryRetry → Health.TryEndLife，使用原有 Died 事件和重生流程。主动重试不受复活/受伤保护阻止，普通伤害仍受保护。保留感官解锁、永久门和拾取进度，感官全关，怪物复位；箱子不复位，死亡提示正常触发，不重载场景。
+- Retry Button 调用 PauseMenuController.Retry → PlayerRespawn.TryRetry → Health.TryEndLife，使用原有 Died 事件和重生流程。主动重试不受复活/受伤保护阻止，普通伤害仍受保护。保留感官解锁、永久门和拾取进度，感官全关，怪物复位；箱子不复位；IsRetrying 标记让字幕与音频跳过死亡表现，不重载场景。
 - Esc 由 PauseMenuController 统一分配：密码打开先关闭密码；NPC 对话中先结束对话；普通游戏打开暂停菜单；菜单中恢复。不在同一次 Esc 中连续关闭和再打开。
 - 暂停菜单与密码面板都冻结游戏时间和音频，并恢复进入前数值；不强制总是恢复为 1。两者不叠加，解锁演出已持有暂停时也不能打开菜单。
 - 开场交接前、死亡期间和其他不可操作状态不能打开暂停菜单；NPC 对话中暂停按钮暂不可用，先结束对话。

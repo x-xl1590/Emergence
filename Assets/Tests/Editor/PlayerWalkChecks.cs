@@ -59,24 +59,30 @@ namespace Perception.EditorTests
                 senses.Unlock(SenseKind.Vision); senses.TrySetEnabled(SenseKind.Vision, true);
                 Check(renderer.enabled && !diamond.enabled, "开启视觉显示角色");
                 var update = typeof(PlayerWalkAnimator).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+                var sample = typeof(PlayerWalkAnimator).GetMethod("FixedUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
+                var body = root.GetComponent<Rigidbody2D>();
                 var inputs = new[] { Vector2.down, Vector2.up, Vector2.left, Vector2.right };
                 var names = new[] { "Down", "Up", "Left", "Right" };
                 for (int i = 0; i < 4; i++)
                 {
                     motor.SetMoveIntent(inputs[i]);
-                    root.GetComponent<Rigidbody2D>().velocity = Vector2.zero;
+                    body.velocity = inputs[i] * 4f;
+                    sample.Invoke(driver, null); update.Invoke(driver, null);
+                    Check(!animator.GetBool("Walking"), "有输入但顶墙时停步 " + names[i]);
+                    body.position += inputs[i] * 0.08f;
+                    sample.Invoke(driver, null);
                     update.Invoke(driver, null); animator.Update(0); animator.Update(0.01f);
-                    Check(animator.GetCurrentAnimatorStateInfo(0).IsName("Walk" + names[i]), "静止速度下的行走方向 " + names[i]);
+                    Check(animator.GetCurrentAnimatorStateInfo(0).IsName("Walk" + names[i]), "真实位移决定方向 " + names[i]);
                     animator.Update(0.21f);
                     Check(renderer.sprite.name == names[i] + "_1", "真实动画推进帧 " + names[i]);
-                    motor.Stop(); update.Invoke(driver, null); animator.Update(0); animator.Update(0.01f);
+                    motor.Stop(); sample.Invoke(driver, null); update.Invoke(driver, null); animator.Update(0); animator.Update(0.01f);
                     Check(renderer.sprite.name == names[i] + "_0", "停步站立 " + names[i]);
                 }
-                motor.SetMoveIntent(new Vector2(-1, 1)); update.Invoke(driver, null);
+                body.position += new Vector2(-0.08f, 0.08f); sample.Invoke(driver, null); update.Invoke(driver, null);
                 Check(animator.GetInteger("Direction") == 3, "等分量沿用上次右朝向");
-                motor.SetMoveIntent(new Vector2(-0.2f, 1)); update.Invoke(driver, null);
+                body.position += new Vector2(-0.016f, 0.08f); sample.Invoke(driver, null); update.Invoke(driver, null);
                 Check(animator.GetInteger("Direction") == 1, "较大竖直分量优先");
-                motor.SetMoveIntent(new Vector2(-1, 0.2f)); update.Invoke(driver, null);
+                body.position += new Vector2(-0.08f, 0.016f); sample.Invoke(driver, null); update.Invoke(driver, null);
                 Check(animator.GetInteger("Direction") == 2, "较大水平分量优先");
                 animator.Update(0); animator.Update(0.21f);
                 var frame = renderer.sprite;
@@ -85,7 +91,10 @@ namespace Perception.EditorTests
                 Check(renderer.sprite == frame, "视觉切换不覆盖动画帧");
                 Time.timeScale = 0; motor.Stop(); update.Invoke(driver, null);
                 Check(animator.GetBool("Walking"), "暂停不改变当前动画参数");
-                Debug.Log("PLAYER_WALK_CHECKS_PASS：四向帧推进、顶墙意图、停步、斜向、感官显隐与暂停检查通过。");
+                Time.timeScale = 1; body.position += Vector2.right * 20;
+                sample.Invoke(driver, null); update.Invoke(driver, null);
+                Check(!animator.GetBool("Walking") && animator.GetInteger("Direction") == 2, "传送不走路且保留朝向");
+                Debug.Log("PLAYER_WALK_CHECKS_PASS：真实位移、顶墙停步、四向帧推进、斜向、传送、感官显隐与暂停检查通过。");
             }
             catch (Exception ex) { Debug.LogException(ex); }
             finally
