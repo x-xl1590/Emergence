@@ -1,0 +1,33 @@
+试玩构建（Unity 2022.3.62f3）
+
+当前三个场景：Start Scene → GameScenes → EndingScene。
+手机为横屏，左右方向均可旋转。左下摇杆移动；右侧“交互”；感官使用现有按钮；对话点击继续；菜单、存档、密码沿用现有点击/拖动操作。桌面仍使用 WASD、E、1–4、Esc。
+
+GitHub 流程：.github/workflows/playtest.yml
+在 hecai-3 分支推送时运行；也可在 Actions 选择该分支手动执行。
+Secrets 入口：https://github.com/x-xl1590/Emergence/settings/secrets/actions
+需要有仓库管理权限的人完成配置，不要提交任何账号密码或签名文件。
+
+Unity 授权：UNITY_LICENSE（合法激活的 .ulf 内容）、UNITY_EMAIL、UNITY_PASSWORD。
+官方 GameCI 设置说明：https://game.ci/docs/github/activation/
+本机 Unity 已能运行不代表云端已有授权；没有 Secrets 时流程明确停止，不会伪装成功。
+
+正常构建产物：
+- Emergence-StandaloneWindows64：完整 Windows 文件夹，下载后全部解压再运行 exe。
+- Emergence-Android：Android/Emergence.apk，调试签名，适合侧载试玩，不是商店正式签名。
+- Emergence-iOS：iOS Xcode 工程，不是可安装的 IPA。
+
+要得到能安装到指定 iPhone 的 IPA：
+需 Apple Developer Program 的分发证书、包含测试设备 UDID 的 Ad Hoc 描述文件；Bundle ID 为 com.xxl1590.emergence。
+在 Secrets 添加 IOS_CERTIFICATE_P12（证书 p12 的 Base64）、IOS_CERTIFICATE_PASSWORD（该 p12 的密码）、IOS_PROFILE（描述文件 Base64）。然后手动运行流程并勾选 sign_ios，macOS 作业生成 Emergence-iOS-signed。
+Apple 登录密码不能代替上述签名材料。当前流程不自动上传 TestFlight、不发布商店、不发送给测试者。
+参考：https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications
+参考：https://developer.apple.com/documentation/xcode/distributing-your-app-to-registered-devices
+
+本地命令入口：
+Unity -batchmode -projectPath <项目目录> -executeMethod Perception.BuildTools.PlaytestBuild.Windows -logFile <日志>
+Android 与 IOS 对应替换最后一个方法名。可用 -playtestOutput <目录> 指定产物位置。
+诊断：Windows exe -batchmode -mobilePreview -playtestProbe <证据目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile <日志>。
+诊断不创建存档槽，强制测试跳过演出仅发生在显式命令行模式；正常游戏完全保持原流程。
+
+验收限制：桌面模拟触屏输入和截图不能替代 Android/iPhone 真机；须关注刘海/手势条、同时移动和切换感官、开场向上操作、密码拖动、对话继续、暂停恢复和结局。具体通过结果见交付证据，不应仅根据此说明断言已通过。

@@ -29,7 +29,10 @@ namespace Perception.Player
         public SingingNpc CurrentSpeaker => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.ConversationNpc : _speaker;
         public string CurrentLine => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.CurrentLineText :
             _speaker != null ? (CanHear ? _conversationLines[_lineIndex].Text : SingingNpc.UnheardDialogue) : "";
-        public string Prompt => IsTalking ? (_dialogueFlow != null ? "E · 继续" : "E · 继续    Esc · 结束") :
+        public string Prompt => MobileControls.Enabled ? (IsTalking ? "点击继续" :
+            _terminal != null ? (_terminal.IsUnlocked ? "已解锁" : "点击交互输入密码") :
+            _candidate != null ? "点击交互" : "") :
+            IsTalking ? (_dialogueFlow != null ? "E · 继续" : "E · 继续    Esc · 结束") :
             _terminal != null ? (_terminal.IsUnlocked ? "已解锁" : "按 E 输入密码") :
             _candidate != null ? "E · 与" + _candidate.DisplayName + "交流" : "";
 
