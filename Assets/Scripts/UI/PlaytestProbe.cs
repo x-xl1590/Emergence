@@ -50,10 +50,30 @@ namespace Perception.UI
             yield return new WaitForSecondsRealtime(3);
             Check(FindObjectOfType<MobileControls>() == null, "Title has no movement overlay");
             yield return Capture("Title");
-            yield return SceneManager.LoadSceneAsync("GameScenes");
+            SaveSession.Launch(0, null, "GameScenes");
+            yield return null;
             // 验收直接进入玩法，不执行新建槽位，不改写现有存档。
             var prelude = FindObjectOfType<OpeningPrelude>(true);
             if (prelude != null) { prelude.enabled = false; prelude.Prepare(false); }
+            var opening = FindObjectOfType<OpeningSequenceController>(true);
+            float deadline = Time.realtimeSinceStartup + 12f;
+            while ((opening.State == null || opening.State.CurrentPhase == OpeningSequenceState.Phase.FadeIn) && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Check(opening.State != null && opening.State.CurrentPhase == OpeningSequenceState.Phase.Waiting, "New game waits for touch movement");
+            yield return null;
+            var openingStick = FindObjectOfType<MobileStick>();
+            if (openingStick != null)
+            {
+                var openingRect = (RectTransform)openingStick.transform;
+                var press = new PointerEventData(EventSystem.current) { pointerId = 17,
+                    position = RectTransformUtility.WorldToScreenPoint(null, openingRect.TransformPoint(new Vector3(0,90,0))) };
+                openingStick.OnPointerDown(press);
+                yield return new WaitForSecondsRealtime(.4f);
+                Check(MobileInput.Move.y > .35f && opening.State.CurrentPhase != OpeningSequenceState.Phase.Waiting,
+                    "Opening accepts held upward joystick through phase change");
+                openingStick.OnPointerUp(press);
+            }
+            else Check(false, "Opening movement control is visible");
             var flow = FindObjectOfType<LevelFlow>(true);
             typeof(LevelFlow).GetField("_skipOpening", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(flow, true);
             yield return new WaitForSecondsRealtime(4);

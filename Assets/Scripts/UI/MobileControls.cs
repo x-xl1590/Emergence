@@ -120,7 +120,9 @@ namespace Perception.UI
             bool talking = _dialogue != null && _dialogue.IsPlaying;
             bool opening = _opening != null && _opening.isActiveAndEnabled && !_opening.PreludeBlocked &&
                 _opening.State != null && (_opening.State.CurrentPhase == OpeningSequenceState.Phase.Waiting ||
-                _opening.State.CurrentPhase == OpeningSequenceState.Phase.Ascending);
+                _opening.State.CurrentPhase == OpeningSequenceState.Phase.Rising ||
+                _opening.State.CurrentPhase == OpeningSequenceState.Phase.Recoil ||
+                _opening.State.CurrentPhase == OpeningSequenceState.Phase.Breaking);
             bool moving = !talking && Time.timeScale > 0f && ((_player != null && _player.isActiveAndEnabled) || opening);
             _stick.gameObject.SetActive(moving);
             _interact.gameObject.SetActive(!talking && _hasInteraction && _player != null &&
