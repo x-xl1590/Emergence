@@ -32,7 +32,7 @@ namespace Perception.EditorTests
             if (Application.isPlaying) throw new InvalidOperationException("请先退出运行模式。");
             // 保存已有修改再切换场景，不从磁盘覆盖尚未保存的布局。
             if (!EditorSceneManager.SaveOpenScenes()) throw new InvalidOperationException("保存当前场景失败。");
-            _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Art/fonts/fonts/NotoSansSC-Medium.asset");
+            _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Art/fonts/LXGW975Yuan/LXGW975YuanSC-Regular SDF.asset");
             if (_font == null) throw new InvalidOperationException("缺少现有中文 TMP 字库。");
             EditorSceneManager.OpenScene(GameScene);
             var flow = Object.FindObjectOfType<LevelFlow>(true);
@@ -134,6 +134,7 @@ namespace Perception.EditorTests
             foreach (var item in Object.FindObjectsOfType<Door>(true)) AddTarget(item);
             foreach (var item in Object.FindObjectsOfType<DualPlateCharge>(true)) AddTarget(item);
             foreach (var item in Object.FindObjectsOfType<SensePickup>(true)) AddTarget(item);
+            foreach (var item in Object.FindObjectsOfType<DialogueTrigger>(true)) AddTarget(item);
             foreach (var target in targets) Component<SaveIdentity>(target);
             var used = new HashSet<string>();
             // 层级顺序确保再次执行不重新编号；复制对象只给重复的那一份新 ID。

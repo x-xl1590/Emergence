@@ -17,142 +17,182 @@ MonoBehaviour:
     _clip: {fileID: 8300000, guid: f90bd9a69c5caf040841d661ad6f8543, type: 3}
     _volume: 0.45
     _loop: 1
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 1.05
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: NEW_END_SILENCE
-    _clip: {fileID: 8300000, guid: c99dab8975fed204fb4be9dc980e55bb, type: 3}
+    _clip: {fileID: 8300000, guid: 342833d307ac562ba40b7ab05e134b4b, type: 3}
     _volume: 0.45
     _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: NEW_END_RELIEF
-    _clip: {fileID: 8300000, guid: f345c40f56cd0594f90429d8374a8a6f, type: 3}
+    _clip: {fileID: 8300000, guid: d38267b2ea2553eda82b4ea7b2907a3c, type: 3}
     _volume: 0.45
     _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: NEW_TOUCH_OFF_BGM
     _clip: {fileID: 8300000, guid: 96eb947e0941c184f915345d39b0c22a, type: 3}
     _volume: 0.45
     _loop: 1
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: NEW_L04_THEME
-    _clip: {fileID: 8300000, guid: e2d798a79b277194f98cd55d98af0420, type: 3}
+    _clip: {fileID: 8300000, guid: 358086ae3d1251df84a4a9a010f4b188, type: 3}
     _volume: 0.45
     _loop: 1
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: NEW_END_PARTIAL
     _clip: {fileID: 8300000, guid: 2191c183f6eaea048b256f958b09caea, type: 3}
     _volume: 0.45
     _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: NEW_RAIN_CANDIDATE
-    _clip: {fileID: 8300000, guid: b012640bfbd7c024ba6ed678cd24813f, type: 3}
+    _clip: {fileID: 8300000, guid: 3fc777d5785d5f64b69ae354aaa39478, type: 3}
     _volume: 0.45
     _loop: 1
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: NEW_END_VOCAL
     _clip: {fileID: 8300000, guid: 3cf6a92c3cb4c2649a8cbe18782661e9, type: 3}
     _volume: 0.45
     _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: L01_VISION_ON_cue_file
     _clip: {fileID: 8300000, guid: f52cd523909a3ac4b9f6075a2abbb7e5, type: 3}
     _volume: 0.45
     _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: L01_VISION_ON_loop_file
-    _clip: {fileID: 8300000, guid: 16e1b8b82f786204698de3067b62da80, type: 3}
+    _clip: {fileID: 8300000, guid: 7044c5e3ce7159a89b205d44e15212b0, type: 3}
     _volume: 0.45
     _loop: 1
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: L01_VISION_OFF_cue_file
     _clip: {fileID: 8300000, guid: ce353cd89e74ebf4c908cfe71e73b797, type: 3}
     _volume: 0.45
     _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: L01_VISION_OFF_loop_file
-    _clip: {fileID: 8300000, guid: 863703e063eccfe4bb5f54c461b5b351, type: 3}
+    _clip: {fileID: 8300000, guid: ec5466fdf08e528eb20cf4b33b99c6c4, type: 3}
     _volume: 0.45
     _loop: 1
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: L02_NORMAL_cue_file
     _clip: {fileID: 8300000, guid: ea50c8f010d8d7143a13f1d1d7ad4c9f, type: 3}
     _volume: 0.45
     _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: L02_NORMAL_loop_file
-    _clip: {fileID: 8300000, guid: 9fdfe87f11c770045b1ce450953fe083, type: 3}
+    _clip: {fileID: 8300000, guid: 010133156bec5f7b8c490230328c0779, type: 3}
     _volume: 0.45
     _loop: 1
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: L02_VISION_OFF_SMELL_ON_cue_file
     _clip: {fileID: 8300000, guid: a4f6775cffaf8fb40806389bcedd1df9, type: 3}
     _volume: 0.45
     _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: L02_VISION_OFF_SMELL_ON_loop_file
-    _clip: {fileID: 8300000, guid: 3de6d4dc95eb8b9449da89f5b9ed0b3f, type: 3}
+    _clip: {fileID: 8300000, guid: c7fc0c086db75d3284e01d393c034a17, type: 3}
     _volume: 0.45
     _loop: 1
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
     _priority: 192
   - _id: BGM01
-    _clip: {fileID: 8300000, guid: fc541c22a3ee3434591d9ed509b009b0, type: 3}
+    _clip: {fileID: 8300000, guid: 3fc777d5785d5f64b69ae354aaa39478, type: 3}
     _volume: 0.45
+    _loop: 1
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
+    _priority: 192
+  - _id: BGM06
+    _clip: {fileID: 8300000, guid: ef5244bdbacb58f38b2d83f52e00a4bd, type: 3}
+    _volume: 0.45
+    _loop: 1
+    _startSeconds: 0.0
+    _endSeconds: 0.0
+    _minimumInterval: 0.0
+    _priority: 192
+  - _id: BGM_L03_UNDERGROUND_SNOW
+    _clip: {fileID: 8300000, guid: 46964252e31f5b9b9518dec3ab1c3a81, type: 3}
+    _volume: 0.38
     _loop: 1
     _startSeconds: 0
     _endSeconds: 0
     _minimumInterval: 0
     _priority: 192
-  - _id: BGM06
-    _clip: {fileID: 8300000, guid: 7bfb91dc43d42b948a762d0ea9c39779, type: 3}
-    _volume: 0.45
+  - _id: BGM_L04_FACTORY_RAIN
+    _clip: {fileID: 8300000, guid: 7fe7aa7336ae55c6b4b0761b78fda89e, type: 3}
+    _volume: 0.38
     _loop: 1
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 192
+  - _id: BGM_L04_ANGEL_ACTIVE
+    _clip: {fileID: 8300000, guid: 7c6e10b271e85e239fa8c742904986af, type: 3}
+    _volume: 0.38
+    _loop: 1
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 192
+  - _id: BGM_L03_FOX_REUNION_CG
+    _clip: {fileID: 8300000, guid: 268cfa7aa0495719a9d657a846babbab, type: 3}
+    _volume: 0.38
+    _loop: 0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 192
+  - _id: MUSIC_SNOW_OWL_PENDING
+    _clip: {fileID: 8300000, guid: 00dbd5357aca5893b6033d7dd0fbf082, type: 3}
+    _volume: 0.38
+    _loop: 0
     _startSeconds: 0
     _endSeconds: 0
     _minimumInterval: 0

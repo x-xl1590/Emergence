@@ -19,6 +19,8 @@
 
 ## 字体与外观
 
+2026-10-15 更新：游戏现用主字体已改为霞鹜975圆体 SC；旧 Noto 字库保留用于回退与补缺。当前字体资产与使用方式见 `Typography.md`。以下 2026-10-13 内容为原字库补全记录。
+
 2026-10-13 字体补全：原 `NotoSansSC-Medium` 和 `NotoSansJP-Regular` 都是缺少源字体的静态子集。现从 Noto 官方仓库导入完整简体中文源字体 `Assets/Art/fonts/NotoSansCJK/NotoSansCJKsc-Regular.otf`，同目录保留 SIL OFL 1.1 的 `LICENSE.txt`。新的 `NotoSansCJKsc-Regular Dynamic.asset` 使用 Dynamic、2048×2048、多图集与源字体数据，在需要时补字，不把整个 CJK 字库预先塞进一张贴图。
 
 已有两个字体的 Fallback Font Asset Table 和 TMP Settings 的全局 Fallback 已接入该动态字库。现有主字体、金色、薄字材质及场景引用不变；中文主字体缺字时先使用新简体字库，再尝试原日文字库。直接编辑提示文案即可，无需每次生成字体。新建 TMP 标签也可以直接使用这个 Dynamic.asset；不要把 OTF 拖进 TMP 的 Font Asset 栏，也不要删除它，因为运行时补字依赖源文件。字体覆盖广泛的简繁中文与常用符号，但不保证所有 Unicode 生僻扩展字或 emoji。
@@ -44,6 +46,12 @@
 编辑器工具 `Assets/Tests/Editor/ScreenTextSetup.cs` 增量接线；`ScreenTextChecks.cs` 为隔离工程检查入口。它们不进入发布构建。
 
 ## 验证入口
+
+弹幕致死独立文案：`Screen Text` 上 `DeathTextRelay / Projectile Death Text` 默认“若你选择触碰，便要接受疼痛”，弹幕致死时使用它，不再读取当前重生点的 RespawnHint；留空则不显示这一类死亡字幕。怪物和其他死亡仍沿用原检查点文案，暂停重试不显示死亡字幕。结局则在 `EndingView / Projectile Death Text` 配置同一句，显示于死亡选择说明上方，保留原询问和按钮。
+
+受击画面位于 GameScenes 的 `50_UI 界面/Projectile Hit Feedback 受击反馈` 与 EndingScene 的 `51_HitFeedback 受击反馈`。`ProjectileHitPresenter` 的 Flash Color/Seconds 控制低透明红闪，Number Color/Seconds、Offset、Rise Pixels 控制玩家上方扣血浮字。主场景 Require Vision 开启、结局关闭；只在实际弹幕扣血时响应，开启无敌保护时不重复提示。不改变玩家图片、碰撞、移动或受伤音效。
+
+2026-10-14：两场景受击 UI 增量接线与 Unity 编译通过。隔离 Play Mode 的 ProjectileFeedbackChecks 验证实际扣血、触觉/无敌/视觉过滤、结局无视觉例外、非缩放淡出、致死来源与通知顺序、专用/普通死亡字幕、重试和复活清理通过。不写玩家存档；未进行发布构建。
 
 `Perception.EditorTests.ScreenTextChecks.RunBatch` 只用于隔离工程，检查打字与淡出、跳过开场、阶段只触发一次、死亡抢占、重生后继续播放、切换检查点、默认文案和区域一次性。文字使用临时测试字符串，不保存进正式场景。
 

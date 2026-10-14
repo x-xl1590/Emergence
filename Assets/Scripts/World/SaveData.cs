@@ -23,5 +23,6 @@ namespace Perception.World
         public bool ChargeCompleted;
         public bool PickupCollected;
         public bool CheckpointActivated;
+        public bool DialogueCompleted;
     }
 }

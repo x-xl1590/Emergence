@@ -102,7 +102,7 @@ namespace Perception.Player
         {
             if (_load == null || !_load.isActiveAndEnabled || !_load.IsCritical) return;
             if (_warningStyle == null)
-                _warningStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 18 };
+                _warningStyle = new GUIStyle(GUI.skin.box) { font = Resources.Load<Font>("Fonts/LXGW975YuanSC-400W"), alignment = TextAnchor.MiddleCenter, fontSize = 18 };
             GUI.Box(new Rect(Screen.width * 0.5f - 170f, 45f, 340f, 36f),
                 _load.IsExposed ? "噪声过载 · 按 2 关闭听觉" : "噪声负荷正在恢复", _warningStyle);
         }

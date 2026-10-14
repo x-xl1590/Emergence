@@ -33,6 +33,7 @@ namespace Perception.World
         private readonly List<AmbientProjectile> _live = new List<AmbientProjectile>();
         private float _nextEmission;
         public int AliveCount => _live.Count;
+        public event System.Action<AmbientProjectile> Emitted;
 
         private void OnEnable() => _nextEmission = Time.time + Sample(_intervalRange, 0.02f);
         private void Update()
@@ -71,6 +72,7 @@ namespace Perception.World
                     projectile.SetFlightBounds(new Rect((Vector2)center - extent, extent * 2f));
                 }
                 _live.Add(projectile);
+                Emitted?.Invoke(projectile);
                 return projectile;
             }
             return null;

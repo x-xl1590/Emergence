@@ -12,9 +12,11 @@ namespace Perception.Player
         [SerializeField] private ActorMotor2D _motor;
         [SerializeField] private SenseController _senses;
         [SerializeField] private InteractionController _interaction;
+        [Tooltip("结局挑战关闭此项，只允许死亡选择放弃感官；不影响移动输入。")]
+        [SerializeField] private bool _allowSenseSwitching = true;
 
         /// <summary>键盘与 UI 共用操作条件，避免 UI 绕过开场、重生或暂停限制。</summary>
-        public bool CanToggleSenses => isActiveAndEnabled && Time.timeScale > 0f &&
+        public bool CanToggleSenses => _allowSenseSwitching && isActiveAndEnabled && Time.timeScale > 0f &&
             _input != null && _input.isActiveAndEnabled && _senses != null && _senses.isActiveAndEnabled;
 
         public bool TryToggleSense(SenseKind kind) => CanToggleSenses && _senses.TryToggle(kind);

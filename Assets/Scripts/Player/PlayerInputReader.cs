@@ -22,12 +22,13 @@ namespace Perception.Player
             if (!isActiveAndEnabled || !Application.isFocused) return default;
 
             var move = new Vector2(Input.GetAxisRaw(_horizontalAxis), Input.GetAxisRaw(_verticalAxis));
+            if (MobileInput.Move.sqrMagnitude > move.sqrMagnitude) move = MobileInput.Move;
             SenseKind toggles = SenseKind.None;
             if (Input.GetKeyDown(_visionKey)) toggles |= SenseKind.Vision;
             if (Input.GetKeyDown(_hearingKey)) toggles |= SenseKind.Hearing;
             if (Input.GetKeyDown(_touchKey)) toggles |= SenseKind.Touch;
             if (Input.GetKeyDown(_smellKey)) toggles |= SenseKind.Smell;
-            return new PlayerInputFrame(move, toggles, Input.GetKeyDown(_interactKey), Input.GetKeyDown(_cancelKey));
+            return new PlayerInputFrame(move, toggles, (MobileInput.ConsumeInteract() | Input.GetKeyDown(_interactKey)), Input.GetKeyDown(_cancelKey));
         }
     }
 }

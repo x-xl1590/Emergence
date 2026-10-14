@@ -141,7 +141,7 @@ namespace Perception.World
                 if (_guides != null) _guides.Evaluate(_referenceTime);
                 return;
             }
-            State.Step(Time.deltaTime, Input.GetKey(KeyCode.W));
+            State.Step(Time.deltaTime, (Input.GetKey(KeyCode.W) || Perception.Player.MobileInput.Move.y > .35f));
             if (_useReferenceFlight && State.CurrentPhase == OpeningSequenceState.Phase.Ascending)
             {
                 _referenceStarted = true;
@@ -179,7 +179,7 @@ namespace Perception.World
             if (prompt.Length == 0) return;
             if (_hintStyle == null)
             {
-                _hintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 16 };
+                _hintStyle = new GUIStyle(GUI.skin.label) { font = Resources.Load<Font>("Fonts/LXGW975YuanSC-400W"), alignment = TextAnchor.MiddleCenter, fontSize = 16 };
                 _hintStyle.normal.textColor = new Color(0.65f, 0.73f, 0.71f, 0.8f);
             }
             GUI.Label(new Rect(0f, Screen.height - 65f, Screen.width, 30f), prompt, _hintStyle);

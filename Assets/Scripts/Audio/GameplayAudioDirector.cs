@@ -68,6 +68,7 @@ namespace Perception.Audio
         [Tooltip("正式独立开场场景使用；没有玩家和 LevelFlow 时仍维持静默及柔光事件。")]
         [SerializeField] private bool _openingScene;
         [SerializeField] private InteractionController _interaction;
+        [SerializeField] private DialogueFlow _dialogueFlow;
         [SerializeField] private TouchDamageReceiver _projectileReceiver;
         [SerializeField] private ScreenTextPresenter[] _textPresenters = new ScreenTextPresenter[0];
         [Tooltip("只观察标题面板的实际显隐，不接管开始、返回或重试流程。")]
@@ -92,6 +93,37 @@ namespace Perception.Audio
         [SerializeField, Min(0.05f)] private float _textCharacterInterval = 0.16f;
         [SerializeField, Min(0f)] private float _deathTextStartGap = 0.22f;
         [SerializeField, Range(0f, 1f)] private float _dialogueMusicGain = 0.45f;
+        private sealed class MusicRequest
+        {
+            public UnityEngine.Object Owner; public string Cue; public int Priority;
+            public bool RequiresHearing, IgnorePause;
+        }
+        private readonly List<MusicRequest> _requests = new List<MusicRequest>();
+        private bool _hadOverride;
+        public bool RequestMusic(UnityEngine.Object owner, string cue, int priority = 20, bool requiresHearing = true, bool ignorePause = false)
+        {
+            if (owner == null || _music == null || _music.Library == null || _music.Library.Resolve(cue)?.Clip == null) return false;
+            ReleaseMusic(owner);
+            _requests.Add(new MusicRequest { Owner = owner, Cue = cue, Priority = priority, RequiresHearing = requiresHearing, IgnorePause = ignorePause });
+            return true;
+        }
+        public void ReleaseMusic(UnityEngine.Object owner) => _requests.RemoveAll(r => r.Owner == owner);
+        private MusicRequest ResolveMusicRequest()
+        {
+            MusicRequest best = null;
+            for (int i = _requests.Count - 1; i >= 0; i--)
+            {
+                var request = _requests[i];
+                if (request.Owner == null) { _requests.RemoveAt(i); continue; }
+                if (request.RequiresHearing && !CanHear) continue;
+                if (best == null || request.Priority > best.Priority) best = request;
+            }
+            return best;
+        }
+        [SerializeField] private string _deathFractureCue = "DEATH_FRACTURE_SHORT";
+        [SerializeField] private string _openingHeartCue = "OPENING_CAGE_HEART_LOOP";
+        private float _deathMusicAt;
+        private bool _deathMusicStarted;
         private readonly HashSet<string> _playedShortMusic = new HashSet<string>();
         private SenseKind _pendingAcquire;
         private string _selectionKey;
@@ -142,6 +174,7 @@ namespace Perception.Audio
             _titleWasVisible = false;
             _musicBeforeTitle = null;
             _automaticEndingStarted = false;
+            _requests.Clear(); _hadOverride = false;
         }
 
         private void LateUpdate()
@@ -162,21 +195,34 @@ namespace Perception.Audio
                     _openingAttempts = _opening.State.Attempts;
                     _sfx.PlayOneShot("FAINT_FLICKER", this, true);
                 }
+                // 初始仍静默；第一次真实挣脱/闪光后才出现牢笼脉动。
+                if (_opening != null && _opening.State != null && _opening.State.Attempts > 0 &&
+                    _opening.State.CurrentPhase != OpeningSequenceState.Phase.Settled)
+                    _sfx.PlayLoop(_openingHeartCue, this, true);
+                else _sfx.StopLoop(_openingHeartCue, this);
                 return;
             }
+            if (_openingSilenced) _sfx.StopLoop(_openingHeartCue, this);
             _openingSilenced = false;
             if (_respawn != null && _respawn.PositionRevision != _positionRevision)
             {
                 _positionRevision = _respawn.PositionRevision;
                 _sfx.StopOwner(this);
             }
-            _music.MixGain = _interaction != null && _interaction.IsTalking ? _dialogueMusicGain : 1f;
+            _music.MixGain = ((_dialogueFlow != null && _dialogueFlow.IsPlaying) ||
+                (_interaction != null && _interaction.IsTalking)) ? _dialogueMusicGain : 1f;
             if (_autoPlayEnding && !_automaticEndingStarted && !_dead)
             {
                 _automaticEndingStarted = true;
                 PlayEnding(_automaticEndingMusicId);
             }
-            if (_dead || !string.IsNullOrEmpty(_endingCue)) return;
+            if (_dead)
+            {
+                if (_deathAudioAllowed && !_deathMusicStarted && Time.unscaledTime >= _deathMusicAt)
+                { _deathMusicStarted = true; _music.Play(_deathMusicId, .15f); }
+                return;
+            }
+            if (!string.IsNullOrEmpty(_endingCue)) return;
             UpdateRoomMusic();
         }
 
@@ -224,7 +270,21 @@ namespace Perception.Audio
             string id = room.Resolve(_senses);
             UpdateAmbient(room.AmbientCue, ref _ambientCue);
             UpdateAmbient(room.SecondaryAmbientCue, ref _secondaryAmbientCue);
+            var request = ResolveMusicRequest();
+            if (request != null)
+            {
+                string overrideKey = "override:" + request.Cue;
+                if (_selectionKey == overrideKey && string.IsNullOrEmpty(_music.CurrentCueId))
+                    _requests.RemoveAll(r => r.Cue == request.Cue);
+                else
+                {
+                    if (_selectionKey != overrideKey) { _selectionKey = overrideKey; _music.Play(request.Cue, .4f, request.IgnorePause); }
+                    _hadOverride = true;
+                    return;
+                }
+            }
             string key = index + ":" + id;
+            if (_hadOverride) { _hadOverride = false; _selectionKey = null; _playedShortMusic.Remove(key); }
             if (_selectionKey == key) return;
             _selectionKey = key;
             if (string.IsNullOrEmpty(id)) { _music.Stop(); return; }
@@ -268,17 +328,21 @@ namespace Perception.Audio
             _deathAudioAllowed = CanHear && (_respawn == null || !_respawn.IsRetrying);
             _dead = true;
             _endingCue = null;
-            if (_sfx != null) _sfx.StopAll();
-            if (_music != null)
+            _requests.Clear(); _hadOverride = false;
+            _deathMusicStarted = false; _deathMusicAt = Time.unscaledTime + 1.05f;
+            if (_sfx != null)
             {
-                if (_deathAudioAllowed) _music.Play(_deathMusicId, 0f);
-                else _music.Stop(0f);
+                _sfx.StopAll();
+                // 独立短碎裂先行；快速重生不截断它的尾音，下一次死亡 StopAll 统一清理。
+                _sfx.PlayOneShot(_deathFractureCue, _sfx, _deathAudioAllowed);
             }
+            if (_music != null) _music.Stop(0f);
         }
 
         private void OnRevived()
         {
             _dead = false;
+            _deathAudioAllowed = false;
             _selectionKey = null;
             if (_sfx != null) _sfx.StopOwner(this);
             if (_music != null) _music.Stop(0.15f);

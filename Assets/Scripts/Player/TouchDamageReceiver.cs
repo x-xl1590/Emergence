@@ -28,7 +28,7 @@ namespace Perception.Player
         public bool ReceiveProjectile(int damage)
         {
             if (!IsTangible) return false;
-            if (_health.TryApplyDamage(damage, _hitProtection))
+            if (_health.TryApplyDamage(damage, _hitProtection, Health.DamageSource.Projectile))
                 ProjectileDamageApplied?.Invoke(_health.IsDead);
             // 无敌期间仍挡下弹丸，但不重复扣血；虚化才允许弹丸继续检查后方。
             return true;

@@ -1,4 +1,4 @@
-﻿# 触觉、箱子与环境弹幕
+# 触觉、箱子与环境弹幕
 
 ## 自动避障挤出（当前规则）
 
@@ -103,8 +103,8 @@ WorldVisualGroup 新增 Register / Unregister 接口，让运行时产生的弹�
 主场景 `World / 20_Levels 关卡玩法 / L01、L02、L03、L05 / 70_Areas 区域与弹幕`：
 
 - L01 的 `Weather 花瓣` 覆盖截图中的完整庭院；L02 的 `Weather 雪` 覆盖大雪地；L03 的 `Weather 雪` 覆盖上方小迷宫。
-- L05 的 `Weather 双板天气` 覆盖截图中的主房间和连接通道，不包含远处未出现在截图中的上方附加区域。根上 `PressurePlateWeather.Source` 指向已有 `L05_DualPlateCharge 双板触觉蓄力`，三个子组分别为 Rain 雨、Snow 雪、Petals 花瓣。
-- 0 块压下发雨、1 块发雪、2 块发花瓣；松开实时回退。只切换后续发射，旧弹丸继续飞行；蓄力完成不锁定天气。它读取原 PressurePlate 的状态，所以箱子或其他有效压板对象都遵守同一规则。
+- L05 的 `Weather 双板天气` 覆盖截图中的主房间和连接通道，不包含远处未出现在截图中的上方附加区域。根上 `PressurePlateWeather.Source` 指向已有 `L05_DualPlateCharge 双板触觉蓄力`，三个子组分别为 Rain 雨、Snow 雪、Stars 金色星芒。
+- 0 块压下发雨、1 块发雪、2 块发金色星芒（2026-10-14 替换原第五关花瓣外观，第一关花瓣不变）；松开实时回退。只切换后续发射，旧弹丸继续飞行；蓄力完成不锁定天气。它读取原 PressurePlate 的状态，所以箱子或其他有效压板对象都遵守同一规则。
 - 每组内 `Band XX 发射带` 按至多 8 世界单位高度分段。选中可见生成带与蓝色飞行边界。飞行范围相对发射器，不受玩家感官影响；地图玩法、碰撞、出生点均未移动，没有保留安全缓冲区。
 - 旧 `Ambient Projectile Area` 仅禁用组件，保留原配置，避免与新天气叠加。原 `AmbientProjectile.prefab` 不变。
 
@@ -129,6 +129,24 @@ WorldVisualGroup 新增 Register / Unregister 接口，让运行时产生的弹�
 再次降低全体天气难度：以用户最新雨速 2～2.5 为基准，全部 27 个天气发射带速度再减 20%、间隔除以 0.6（每秒发射量减 40%），图片尺寸和命中半径减 15%，摆幅等比缩小，寿命调整以维持原覆盖范围。13 个雪发射器仅引用 L04_snow_b，雪预制体默认图同步更新；snow_a 资源保留但不再用于天气。本次仅配置调整，核对了场景与预制体差异，未重复运行玩法测试。
 
 
+## 第五关星芒外观（2026-10-14）
+
+第五关双板天气的第三组使用独立 `Assets/Prefabs/World/Weatherstar.prefab`。主体是 0.221×0.221 的金色星芒图片，保留原亮核与柔光；连续渐细光尾由两层 TrailRenderer（亮芯＋柔光）负责，真实 ParticleSystem 只负责稀疏闪点和消散。第一关仍使用原 Weatherpetal 和原花瓣图片；原花瓣预制体没有修改。
+
+图集 `Assets/Art/Level04Rain/Textures/GoldenStarBarrage_Atlas.png` 保留 PNG 原像素和 GUID，仅 GoldenStar_1～3 用作弹丸。GoldenStar_4 是轨迹参考，不参与发射；保留切片以便参考，不删除原图。切片去掉大片透明留白，保留柔光，枢轴对齐亮核。星芒不再横摆或随机自转，亮核保持在原命中中心，窄峰脉冲让尖芒短促亮起再回落，星核始终可见，位置保持在命中中心。
+
+Weatherstar 的 AmbientProjectile 保留原命中半径 0.063750006、伤害 1 和碰撞筛选。第五关原发射速度、密度、方向、寿命、随机尺寸与飞行范围不变，只有图片自转设为 0。`PressurePlateWeather` 的序列化字段 `_petals` 为保持兼容仍保留原名，其引用对象现在显示为 `Stars 金色星芒`。视觉关闭隐藏主体和粒子，模拟继续；切换天气不清除已发射弹丸。
+
+`World/StarProjectileVisual` 是 Weatherstar 独有的表现组件，Awake 缓存原 AmbientProjectile，Begin 缓存主体图片/原始缩放并取得共享粒子系统，LateUpdate 按实际位移取样，不改根 Transform 或碰撞路径。连续光尾默认保留真实路径 0.7 秒，亮芯宽 0.022 世界单位、柔光宽为四倍，向尾端同时收细和降低亮度；共用 MeteorTrail 加色柔边材质，无需开启全屏 Bloom。每 0.045 世界单位取样，每三次出现一个小闪点，0.6 秒消散、透明度 0.5；主体使用 1.4 Hz 窄峰闪光，Twinkle Amount 为 0.24。暂停不继续取样或闪烁。参数在星芒预制体可调整，原场景装饰星尘不变。
+
+`World/StarParticleField` 按 WorldVisualGroup 共用一个世界空间 ParticleSystem，最多 4096 个粒子；所有粒子为无碰撞的纯表现，不承担伤害、追踪或路径判定。使用共享 `Assets/Art/Level04Rain/StarDustParticle.mat` 与同名程序化 Shader，避免每颗弹丸创建材质或多个粒子系统。尾迹停留在真实经过的位置，粒子颜色/大小随寿命衰减；碰撞散出 6 个小星点，寿命/越界结束散出 3 个更暗星点。主体回收后粒子继续衰减，不延长危险存在时间。
+
+AmbientProjectileVisual 只在有 StarProjectileVisual 时转交表现，雨雪花瓣沿用原 Update 与碎片。AmbientProjectile 的结束分支仅通知表现，命中筛选、速度积分与伤害规则不变。StarParticleField 创建时注册 WorldVisualGroup，销毁时退注册并清理缓存，不新增全局事件。`StarWeatherEffectsSetup` 仅编辑器接线，`StarWeatherEffectsChecks` 在隔离工程检查状态和原天气回归，均不挂场景。
+
+2026-10-14 补全验证：STAR_EFFECTS_PASS，覆盖原雨雪花瓣碰撞/触觉伤害与天气回归、星芒位移尾迹/闪烁/碰撞和寿命消散、关闭视觉、暂停、主体销毁后粒子衰减及 250 颗星芒复用一个系统。密集测试仅核对系统数量和粒子上限，不作为发布性能结论。
+
+首次仅替换图片的检查记录为 GOLDEN_STAR_PASS；本次已按用户澄清改为前三款主体与独立粒子表现。未验证发布构建。
+
 ## 一键环境挡弹开关
 
 `GameScenes / World` 根对象上的 **Projectile Environment Collision** 组件：勾选 **Environment Blocks Projectiles** 时，全部雨、雪、花瓣及原弹幕都被墙、关闭的门、机关等非 Trigger 实体挡住并碎散；取消后穿过这些实体。默认已开启。箱子始终挡弹，玩家仍由触觉决定是否受伤；Trigger 区域不挡弹，打开的门没有启用实体碰撞也不会挡弹。
@@ -136,3 +154,7 @@ WorldVisualGroup 新增 Register / Unregister 接口，让运行时产生的弹�
 不必给墙或每个发射器单独接线。`AmbientProjectile.Launch` 从原 WorldVisualGroup 对象缓存此组件引用，每次命中读取最新开关；运行中勾选/取消对已经飞行和新生成的弹丸同时有效。组件禁用相当于关闭环境挡弹。编辑模式修改并保存场景可保留设置，Play 中修改退出后按 Unity 规则恢复。
 
 新类 `Assets/Scripts/World/ProjectileEnvironmentCollision.cs` 只保存统一布尔值，没有逐帧逻辑；`AmbientProjectile` 继续负责沿途多命中筛选、箱子阻挡、触觉伤害和碎散。该组件不修改任何环境 Collider、Physics2D 碰撞矩阵、天气速度或密度。实际场景仍复用同一个 WorldVisualGroup；若将来新建独立组，需要在该组对象上配置对应控制组件。
+
+2026-10-14 流星表现修订：StarParticleField 同时登记连续光尾的显隐与生命周期；命中或仅组件关闭时停止发射并将无碰撞尾迹转交给共享对象，0.7 秒后退注册并销毁。若弹丸或祖先 GameObject 正在停用，OnDisable 只停止并清空尾迹，不修改父层级；共享组件下一次 LateUpdate 回收，退出运行/卸载时随父对象销毁，避免 Unity 禁止停用期间 SetParent 的报错。暂停遵循游戏时间。没有新增 MonoBehaviour，也没有改变弹丸速度、发射方向、伤害或场景接线；Weatherstar 新增 Trail Material（MeteorTrail.mat）、Tail Width、Tail Time，已经配好。原前三张星芒图和第四张参考图保持原像素。新增 Play Mode 检查覆盖双层真实轨迹、收尖曲线、闭眼隐藏、主体销毁后保留尾迹及到期清理。
+
+2026-10-14：所有场景取消弹幕受伤数字飘字，ProjectileHitPresenter 仅保留轻闪与原视觉过滤；不改实际扣血。GameScenes 的 PlayerHealthPresenter 血量调试框默认关闭，可用 Show Debug Health 临时查看。结局关闭感官后的碎散规则见 CurrentArchitecture.md。

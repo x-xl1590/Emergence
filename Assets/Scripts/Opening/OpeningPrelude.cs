@@ -98,13 +98,13 @@ namespace Perception.World
                 // 只认开场实际接受的 W 输入，黑场期间提前按键不会跳过教学。
                 if (phase != OpeningSequenceState.Phase.FadeIn && phase != OpeningSequenceState.Phase.Waiting)
                     _hasMoved = true;
-                else if (phase == OpeningSequenceState.Phase.Waiting) hint = _hintText;
+                else if (phase == OpeningSequenceState.Phase.Waiting) hint = MobileControls.Enabled ? "向上推动摇杆" : _hintText;
             }
             if (hint == null && _player != null && _player.CanToggleSenses && _senses != null &&
                 (_unlockFlow == null || !_unlockFlow.IsPresenting))
             {
-                if (_visionStep == 1 && _senses.IsEnabled(SenseKind.Vision)) hint = _visionOffHint;
-                else if (_visionStep == 2 && !_senses.IsEnabled(SenseKind.Vision)) hint = _visionOnHint;
+                if (_visionStep == 1 && _senses.IsEnabled(SenseKind.Vision)) hint = MobileControls.Enabled ? "点击眼睛关闭视觉" : _visionOffHint;
+                else if (_visionStep == 2 && !_senses.IsEnabled(SenseKind.Vision)) hint = MobileControls.Enabled ? "点击眼睛开启视觉" : _visionOnHint;
             }
             // 在 OpeningTextCues(200) 之后检查，包含字幕句间的待播队列。
             if (hint == null || Time.timeScale <= 0f || (_screenText != null && _screenText.HasPendingMessages))

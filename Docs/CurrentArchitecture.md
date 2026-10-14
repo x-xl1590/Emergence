@@ -1,6 +1,41 @@
-﻿# 当前代码架构与类图
+# 当前代码架构与类图
 
-更新：2026-10-12。本文按当前源码及主场景配置整理，描述已实现的类型与职责。[Architecture.md](Architecture.md) 保留初始目标架构，其中规划接口不能当成当前 API。
+更新：2026-10-14（对话与弹幕受击部分）。本文按当前源码及主场景配置整理，描述已实现的类型与职责。[Architecture.md](Architecture.md) 保留初始目标架构，其中规划接口不能当成当前 API。
+
+## 立绘对话与区域镜头
+
+巡逻怪物美术现使用 `OwlPatrol.overrideController`，复用 `FourDirectionAnimator → Animator → SpriteRenderer` 与原黑影状态机，只替换方向动画帧。三处场景实例和 `PatrollingWatcher.prefab` 已同步；没有新增运行时类、AI 规则或碰撞修改。原图像素整理、独立狐狸、两个编辑器工具的职责与配置见 [PatrollingWatcher.md](PatrollingWatcher.md) 的猫头鹰美术章节。
+
+NPC 交谈改由 `DialogueFlow` 暂停世界；区域只有主角独白。主角左侧完整立绘、NPC 右侧，View 以非缩放时间打字。第一关六怪区域要求视觉，闭眼不消耗、留区开眼触发，无跳过；完成后通过原存档保存，新游戏重置。新增类的位置、单一职责、生命周期、实际场景接线和 Timeline 操作见 [DialogueUpgrade.md](DialogueUpgrade.md)。下文早期 NPC“不暂停世界”的描述已由本节替代。
+
+NPC 听觉门控已改为内容遮蔽：`InteractionController` 只检查交谈距离和遮挡，`DialogueFlow` 根据 `SenseController` 为本次会话选择完整原文或一句 `............`，`NpcDialogueView` 只显示已选内容。未获得和关闭听觉行为一致，区域独白不遮蔽，NPC 原文不被改写；没有新增运行时类。`NpcUnheardDialogueChecks` 仅作隔离 Play Mode 回归。
+
+```mermaid
+classDiagram
+InteractionController --> DialogueFlow : NPC许可后请求
+SingingNpc --> DialogueLine : 双方内容
+SingingNpc --> NpcSmellDialogue : 会话开始时选择可选台词
+NpcSmellDialogue --> SenseController : 只读嗅觉是否已解锁
+NpcSmellDialogue --> DialogueLine : 嗅觉解锁后的完整对话
+DialogueTrigger --> DialogueLine : 主角独白
+DialogueTrigger --> DialogueFlow : 重叠和视觉门控
+DialogueFlow --> NpcDialogueView : 立绘和文字
+DialogueFlow --> DialogueCameraSequence : 单目标等待阅读／双目标完整巡看后阅读
+DialogueCameraSequence --> PlayableDirector : 非缩放时间轴
+DialogueCameraSequence --> PlayerCameraFollow : 临时接管后恢复
+DialogueCameraSequence ..|> IAnimationWindowPreview : 仅编辑器预览生命周期
+DialogueCameraSequenceEditor --> DialogueCameraSequence : Inspector诊断与Timeline入口
+DialogueFlow --> SenseController : 只读许可
+DialogueFlow --> MusicManager : 暂停中保留配乐
+GameSaveController --> DialogueTrigger : 完成事件与恢复
+GameSaveController --> SavedWorldObject : DialogueCompleted
+```
+
+镜头编辑预览已实现：原 `DialogueCameraSequence` 的 `.Preview.cs` partial 通过 Unity 预览回调记录和恢复相机，动画属性求值后更新镜头，退出/保存/重载时清理；不新增场景组件，不触发对话或暂停。`Opening/Editor/DialogueCameraSequenceEditor` 只负责配置诊断和打开当前 Timeline；隔离检查位于 `Tests/Editor/DialogueCameraPreviewChecks`。共享镜头 Timeline 使用 Based On Clips，避免固定总长截断 4 秒动画；运行时拒绝不覆盖 Hold Time 的时间轴。复用及验证说明见 [DialogueUpgrade.md](DialogueUpgrade.md)。
+
+第五关双压力板复用同一组件：可选 `Second Focus` 配合独立 `L05DualPlates` Timeline 的 `_blend`、`_secondBlend`，先左板停留、再右板停留、返回玩家后由原 `DialogueFlow` 开始对白。第二目标为空仍保留第一、二关原流程；双目标不在 Hold Time 暂停。暂停、UI 和存档没有第二套管理器，演出期间不显示对白，完整读完才标记完成。场景接线与时间表见同一说明的“双压力板”章节；`DualPlateTourChecks` 仅用于隔离回归。
+
+可选 `World/NpcSmellDialogue` 已实现，等待用户手动挂在指定 SingingNpc 同一对象。它只提供嗅觉已解锁后的整段台词，不管理感知、交互或暂停；SingingNpc 在会话开始时读取，未挂载/禁用/空内容均回退原文。嗅觉关闭仍有效，无听觉仍由 DialogueFlow 遮蔽为省略号；不新增存档字段。Inspector、职责与接线见 [DialogueUpgrade.md](DialogueUpgrade.md) 的可选台词章节。
 
 普通移动怪物图片尺寸：普通注视者和巡逻注视者按主角开启视觉后的 Sprite 高度等比调整 Body 子对象；不改变根 Transform、碰撞箱、移动或 Animator 参数。暗视觉、石像外观及静止陷阱保持各自配置。通过现有编辑器 PresentationIntegrationSetup.MatchMovingEnemyHeight 执行，没有新增运行时类或依赖。
 
@@ -234,7 +269,7 @@ HearingNoisePresenter --> HearingNoiseLoad
 | HearingSensor / HeardSound | 开听觉后按距离计算接收强度并排序；穿墙、无墙体衰减 |
 | HearingPresenter | AudioSource 音量/声像与玩家周围方向短弧；关闭听觉清接收反馈 |
 | SingingNpc | 持续唱歌，交谈停歌，结束恢复；内容和声源属于自身 |
-| InteractionController | 搜索 NPC/密码终端、处理 E/Esc 和对话；NPC 交谈要求听觉开启、靠近且交互路径无遮挡 |
+| InteractionController | 搜索 NPC/密码终端、处理交互入口；NPC 需靠近且交互路径无遮挡，无听觉也能交谈但只显示省略号，主场景内容和暂停交给 DialogueFlow |
 | MechanismSoundRelay | 订阅压力板按下/门打开，将事件转给本地 SoundEmitter |
 | HearingNoiseArea | 固定区域、增长速率与音频配置，登记可用区域 |
 | HearingNoiseLoad | 唯一玩家负荷；重叠取最强；区内开听觉增长，离区/关闭恢复，满值向 Health 请求致死，Revived 清零 |
@@ -282,6 +317,9 @@ DualPlateCharge --> SenseController
 DualPlateCharge --> Health
 DualPlateCharge --> Door : UnlockPermanently
 ChargeProgressPresenter --> DualPlateCharge
+ChargeAreaVisual --> DualPlateCharge : 只读激活与进度
+ChargeAreaVisual --> BoxCollider2D : 读取区域尺寸与偏移
+ChargeAreaVisual --> LineRenderer : 淡金边界与柔光
 InteractionController --> PasswordTerminal
 InteractionController --> PasswordPanel
 PasswordPanel --> PasswordTerminal
@@ -299,6 +337,7 @@ PasswordTerminal --> Door : UnlockPermanently
 | PressurePlate | 占用转成 IsPressed/PressedChanged，可直接控制门 |
 | Door | 汇总信号、门洞防夹、永久解锁；普通多板信号为“任一按下”，非“全部按下” |
 | DualPlateCharge | 两块不同板同时按下才激活；区内开触觉增长，关闭触觉/离区渐退；板失活或未完成死亡清零；满值永久开门 |
+| ChargeAreaVisual | 已挂第五关原蓄力对象；独立读取激活/进度与 BoxCollider2D，LateUpdate 更新淡金边界及亮度，激活可见、失活隐藏，无视觉也保留；不修改碰撞、感官或开门规则 |
 | ChargeProgressPresenter | 仅在激活时显示进度，不负责条件判断 |
 | PasswordTerminal | 四位输入、正确密码、解锁状态及门引用；交互无感官限制，图片受视觉控制 |
 | PasswordPanel | 常驻 UGUI 面板控制、确认/关闭/Enter；错误/退出保留输入，持有并恢复本次时间和音频暂停；Esc 优先交给 PauseMenuController |
@@ -644,14 +683,33 @@ TilemapLayerOrganizer --> Undo : 可撤销编辑
 TilemapLayerOrganizer --> EditorSceneManager : 保存当前内容并备份
 ```
 
-当前 30 张画布清理为 15 张，保留图层统一使用关卡与用途命名；碰撞层仅改名。清理前保存编辑器当前内容并备份到 Logs/TilemapOrganization，核对保留瓦片/组件序列化数据、世界变换、启用状态、Collider2D 刚体归属和 CompositeCollider2D 轮廓，失败撤销本轮修改。非旧层、有子物体、承载额外组件、动画祖先或玩法引用的画布不自动清理。画布索引与绘制说明见 [TilemapRoom.md](TilemapRoom.md)。
+整理时 30 张画布清理为 15 张，之后第五关迁移增加两张，当前共 17 张。保留图层统一使用关卡与用途命名；碰撞层仅改名。清理前保存编辑器当前内容并备份到 Logs/TilemapOrganization，核对保留瓦片/组件序列化数据、世界变换、启用状态、Collider2D 刚体归属和 CompositeCollider2D 轮廓，失败撤销本轮修改。非旧层、有子物体、承载额外组件、动画祖先或玩法引用的画布不自动清理。画布索引与绘制说明见 [TilemapRoom.md](TilemapRoom.md)。
+
+### 第五关地形外观 Tilemap（已实现）
+
+不新增运行时脚本。原 `World / Integrated Presentation / 50_Level05_StarNight / Artwork Grid` 下新增 `L05_地面`、`L05_墙体外观`，仅包含 Transform、Tilemap、TilemapRenderer；两张新 Renderer 替换原 28 张地形 Renderer 在 WorldVisualGroup 中的登记，沿用视觉显隐。原网格只禁用 Renderer，星尘、机关、怪物、碰撞及 SaveIdentity 不变。
+
+编辑器类 `Assets/Tests/Editor/Level05TilemapMigration.cs` 从原 Mesh 四边形及 UV 推导每格图片，复制原图集为 Multiple Sprite（256 像素 / PPU 1024），创建 ColliderType.None 的 Tile。地面 Anchor (0.5,0.5,0)、墙体 Anchor (0,0,0) 保持原半格对齐差异；原 Grid 变换不改。它依赖 Unity Sprite 数据提供接口和 LevelTilePaletteBuilder，不挂场景，不参与 Update/FixedUpdate；独立于运行时系统，避免运行时重建或覆盖用户瓦片。已有输出时拒绝重跑覆盖。菜单操作完成后仍需手动保存场景。
+
+`LevelTilePaletteBuilder.CreateLevel05` 仅创建 `L05_星夜` 调色板，四列分为地面 16 块和墙体 15 块，保留已有其他关卡调色板。`Assets/Tests/Editor/Level05TilemapChecks.cs` 仅在 Logs 下的隔离工程批处理：核对所有原组件、世界变换及碰撞刚体归属，比较地形渲染前后四个视图，验证视觉显隐、调色板绘制/擦除及场景重载后的格子布局。它们均为编辑器工具，没有新增 Inspector 运行时引用。
+
+```mermaid
+flowchart LR
+    Level05TilemapMigration -->|读取几何及UV| 原地形Mesh
+    Level05TilemapMigration -->|复制切片| Tile与Sprite
+    Level05TilemapMigration -->|填入原Grid| 两张外观Tilemap
+    Level05TilemapMigration -->|替换渲染器登记| WorldVisualGroup
+    Level05TilemapMigration --> LevelTilePaletteBuilder
+    LevelTilePaletteBuilder --> L05_星夜调色板
+    Level05TilemapChecks -->|隔离迁移及验证| Level05TilemapMigration
+```
 
 死亡表现修正：GameplayAudioDirector 在死亡事件开始时记录听觉许可，未解锁或关闭听觉时不播放死亡音乐、字幕入场音及逐字音；自动关闭感官不改变本次死亡的许可。PlayerRespawn.TryRetry 在同步死亡事件派发期间设置 IsRetrying，字幕和音频跳过死亡表现，其他复位订阅者照常执行。无新增运行时组件或 Inspector 接线。
 
 
 ## 关卡天气弹幕（2026-10-13）
 
-天气切换组件 `World/PressurePlateWeather` 挂 L05 的 Weather 双板天气，读取现有 DualPlateCharge 的只读压板数量；0/1/2 对应雨/雪/花瓣，松开回退，已生成弹丸独立运行。发射器新增每轮数量与可选飞行边界；环境碰撞由 World 上的统一开关控制，箱子始终挡弹，玩家仍受触觉控制。碰撞碎片延后到命中创建。接线与完整参数见 [TouchSystem.md](TouchSystem.md) 的关卡天气配置。
+天气切换组件 `World/PressurePlateWeather` 挂 L05 的 Weather 双板天气，读取现有 DualPlateCharge 的只读压板数量；0/1/2 对应雨/雪/金色星芒，松开回退，已生成弹丸独立运行。第五关第三组使用独立 Weatherstar 预制体及 GoldenStarBarrage_Atlas 前三款切片，第四款只作轨迹参考。StarProjectileVisual 只负责主体闪烁与真实位移取样，StarParticleField 让同一世界共用一个无碰撞 ParticleSystem（上限 4096），形成闪点和短暂消散，同时登记每颗星芒的双层连续渐细光尾（TrailRenderer）及其脱离主体后的清理；主体亮于装饰星尘。第一关仍使用原 Weatherpetal；星芒去掉花瓣横摆和随机自转，原根对象移动、密度、伤害与碰撞规则不变。原 `_petals` 字段保留以兼容序列化，引用对象名为 Stars 金色星芒。发射器新增每轮数量与可选飞行边界；环境碰撞由 World 上的统一开关控制，箱子始终挡弹，玩家仍受触觉控制。碰撞碎片延后到命中创建。接线与完整参数见 [TouchSystem.md](TouchSystem.md) 的关卡天气配置。
 
 ```mermaid
 classDiagram
@@ -675,3 +733,190 @@ AmbientProjectile --> ProjectileEnvironmentCollision : 读取环境挡弹开关
 AmbientProjectile --> TouchDamageReceiver : 玩家仍受触觉控制
 AmbientProjectile --> PushableBox : 始终挡弹
 ```
+
+
+## 弹幕受击与专用死亡提示（2026-10-14）
+
+```mermaid
+classDiagram
+TouchDamageReceiver --> Health : Projectile 来源
+EndingProjectile --> Health : Projectile 来源
+Health --> ProjectileHitPresenter : Damaged 实际扣血量与来源
+ProjectileHitPresenter --> SenseController : 命中时判断视觉许可
+DeathTextRelay --> Health : 读取致死来源
+EndingView --> Health : 死亡选择页读取致死来源
+```
+
+新增 `Assets/Scripts/UI/ProjectileHitPresenter.cs`，只负责常驻 UGUI 的轻微红闪与玩家上方扣血浮字；GameScenes 需要命中时开启视觉，EndingScene 不要求视觉。组件明确引用 Health、SenseController、玩家、Camera 与自身 Canvas/Image/TMP，不控制生命、重生、玩家 Transform 或全局暂停。实际扣血才响应，淡出用非缩放时间，复活/禁用时清除，不拦截点击。
+
+原 `Health` 增加 Other/Projectile 来源与 `Damaged` 事件，扣血与来源先提交，再通知受击，最后通知死亡，避免死亡关闭感官后漏掉致命反馈。无敌挡弹、关闭触觉穿弹不触发；主动重试不发受击事件，复活清除来源。普通弹幕原音效事件保留，无重复声音。
+
+`DeathTextRelay.Projectile Death Text` 默认“若你选择触碰，便要接受疼痛”，弹幕致死时直接替代重生点文字；其他死亡仍读取 RespawnHint，主动重试仍不播字幕。`EndingView` 的同名字段显示在原死亡选择说明上方，保留原询问、继续和放弃按钮，避免另外播放会被菜单清空的字幕。
+
+## 检查点切换过渡（2026-10-13）
+
+`LevelEnd` 的传送请求和首次检查点触发请求经原 `PlayerRespawn` 控制顺序：锁定切换、暂停世界和音频 → 黑幕完全覆盖 → 提交重生点/按需传送 → 金色打字机 → 淡出并恢复。读取存档、普通死亡/重试及结局入口原有演出不进入此流程。一次性标记在真正提交时更新，再通知自动存档；中途禁用流程会释放暂停。
+
+```mermaid
+classDiagram
+LevelEnd --> PlayerRespawn : TryTransfer
+RespawnPointTrigger --> PlayerRespawn : TryActivateCheckpoint
+PlayerRespawn --> RespawnTransition : 读取目标点配置
+PlayerRespawn --> CheckpointTransitionPresenter : 按步骤迭代演出
+CheckpointTransitionPresenter --> ScreenTextPresenter : 独立实例复用打字机
+CheckpointTransitionPresenter --> CanvasGroup : 非缩放时间淡入淡出
+```
+
+- 新增 `Assets/Scripts/World/RespawnTransition.cs`：挂目标重生点，只存图片、文案和时间参数，便于每关单独配置，不接管重生状态。
+- 新增 `Assets/Scripts/UI/CheckpointTransitionPresenter.cs`：挂 `50_UI 界面/Checkpoint Transition 检查点过渡`，只管理遮幕/图片/专用字幕；暂停、传送与防重入仍由原 `PlayerRespawn` 管理，不创建第二套重生管理器。
+- 原 `ScreenTextPresenter` 仅增加实例计时配置方法；字幕队列与换行停顿不复制。目标点未挂配置或关闭 Play Transition 时沿用即时切换。
+- 编辑器 `CheckpointTransitionSetup` 增量接线，保留位置、SaveIdentity 与已有配置，不挂运行场景。参数及配置步骤见 `Docs/LevelTransfer.md`。
+
+## 独立结局弹幕挑战（2026-10-13）
+
+`Assets/Scenes/EndingScene.unity` 已加入 Build Settings。主场景只新增 `40_Independent 常驻区域/L05 第五关/30_Mechanisms 机关/L05_EndingEntrance 结局入口`、入口检查点与淡出 Canvas。入口位于双板装置目标门上方 2 单位；位置可直接移动。Trigger 默认 2.4×0.65，检查点在入口下方 1 单位，须保留在触发范围外。要求四感官均已解锁，不要求当前开启；有当前存档槽时复用 GameSaveController 保存入口前检查点和机关状态。EndingScene 不挂普通 GameSaveController/PlayerRespawn，结局内放弃和坚持次数不写回关卡存档。
+
+```mermaid
+classDiagram
+EndingEntrance --> PlayerRespawn : 入口检查点
+EndingEntrance --> GameSaveController : 保存现有槽
+EndingEntrance --> SceneManager : 加载EndingScene
+EndingBattle --> PlayerController : 冻结与交还移动
+EndingBattle --> Health : 死亡与满血重试
+EndingBattle --> SenseController : 尚存感官
+EndingBattle --> EndingBarrage : 生存阶段编排与无害升空
+EndingBattle --> EndingView : UGUI和CG顺序
+EndingBattle --> SenseUnlockPresentation : PlayReverse
+EndingBarrage --> EndingProjectile : 预警和发射参数
+EndingProjectile --> Health : 对应感官伤害
+EndingProjectile --> EndingSenseParticle : 共享材质粒子表现
+EndingView --> ScreenTextPresenter : 可配置打字机
+EndingView --> VideoPlayer : 可选CG
+```
+
+新增运行时类均在 `Assets/Scripts/Ending`，共五类，没有新的全局管理器或事件总线：
+
+| 类 | 挂载与职责 | 为什么独立 |
+| --- | --- | --- |
+| EndingEntrance | GameScenes 结局入口，资格检查、保存和切场淡出 | 不让主地图持有结局战斗状态 |
+| EndingBattle | EndingScene/00_Flow，三个生存计时阶段、死亡选择、暂停、三结局及固定镜头 | 特殊重试保留尚存感官，不改变普通重生规则 |
+| EndingBarrage | 40_Barrage，四种参数、扇形/双拍/碎片节奏与原地气味预告 | 调弹幕无需改流程和 UI |
+| EndingProjectile | Assets/Prefabs/Ending/EndingProjectile，共享材质绘制、预警和相对位移扫掠 | 普通天气弹丸依赖触觉/环境碰撞；结局按各感官伤害，避免给原类加入大量特例 |
+| EndingView | 50_UI，常驻 UGUI/TMP、文案、死亡/确认/暂停/结果页面及空 CG 槽位 | 修改文字、界面、媒体不改结局判定 |
+
+复用 ActorMotor2D、PlayerInputReader、PlayerController、Health、SenseController、DiamondVisual、ScreenTextPresenter 与 SymbolStrokeReveal。PlayerController 只新增 Allow Sense Switching（普通关卡默认 true，结局 false）。SenseUnlockPresentation 只新增 PlayReverse：从原符号完整笔画倒退到零，黑幕退出后结束，不触发 RevealWorld 或解锁觉醒；原正向拾取流程不变。
+
+### 场景与 Inspector
+
+- **00_Flow 结局流程 / EndingBattle**：Width/Height Diameters=26/16，Segment Seconds=60/60/60，共180秒。场地中心固定(0,0)，按实际存活时间推进，与坐标无关；暂停、死亡和演出停表。当前速度1.5、碰撞直径0.4，场地10.4×6.4。玩家物理尺寸不改，结局菱形提亮、轮廓宽0.035。Hit Protection=0.7，Retry Protection=1.5，Spawn Grace=1.2，Required Continues=5；Opening Background 读取原开场材质颜色。
+- **30_Arena 固定生存场地**：四边实体与四条参考线。00_Flow/Boundaries按左、右、下、上接线，进入Play时按宽高同步；镜头适配屏幕宽高比，完整显示场地，不跟随玩家。移除旧四段长通路与阶段起点。
+- **40_Barrage / EndingBarrage**：Patterns 顺序为视觉、听觉、触觉、嗅觉；每种可配间隔、速度倍率、尺寸倍率、碰撞比例、预警、颜色和Warning Clip。听觉已接原0.28秒BULLET_PREVIEW_TICK，两拍都发声、左右声像交替、增益上限0.35并受音效设置控制。弹丸上限240、气味上限10；尺寸/速度随机±4%，节奏不随机。
+- 视觉：基准1.25秒/扇、0.6倍速度、0.42D尺寸、0.68碰撞比例、0.72秒预告；两个上方固定光源交替，100度扇形按12秒周期扫角22度。每阶段射线数9/11/13，扇内留一条随方向变化的缺口。
+- 听觉：基准5.4秒/组、两拍相隔0.72秒，0.72倍速度、0.42D、0.68碰撞比例、0.9秒预告；真正从左右侧边交替横穿，组内共享缺口，下组改变高度；与视觉没有公共安全走廊。
+- 触觉：基准3.2秒、0.32倍速度、1.12D、0.64碰撞比例、1.05秒预告；上下交错斜穿三条路线，第一阶段每轮一块，后两阶段两块。
+- 嗅觉：基准0.8秒尝试采样，采样即显示原地淡迹，2秒历史延迟+0.85秒预告后危险3.4秒；1.65D、0.78碰撞比例。移动约0.75D或停留0.9秒允许下次记录，因此站定也积累危险；它与后续扇形/声波一起影响玩家折返路线。
+- 三阶段发射间隔倍率1.4/1/0.82，只增加密度、不突然加速。第一阶段前8秒逐步引入四类，其后持续组合；后两阶段重试快速错峰恢复组合。换阶段调用AdvanceStage保留旧弹，只有重试调用ResetSegment清场。放弃后不补偿剩余类型密度。
+- **EndingProjectile预制体**：Particle Material接`Assets/Art/Ending/EndingSenseParticle.mat`；Glow Intensity、Trail Opacity、Detail Amount调柔光/尾纹/细节。共享4顶点网格+材质，PropertyBlock传每弹参数，不创建逐弹材质或ParticleSystem。视觉聚焦光梭、听觉重复波包、触觉切面碎屑、嗅觉卷动微粒；预告无伤、激活有亮芯，装饰不参与碰撞。命中立即无害，0.18秒碎散；排序10，保留主角11/12层可辨。
+- **50_UI 结局界面 / EndingView**：流程文案、五次询问、阶段提示、感官名称、确认、全部按钮、HUD格式和结局说明均可编辑。HUD支持`{感官}`、`{生命}`、`{上限}`、`{阶段}`、`{总阶段}`、`{剩余}`，按整秒更新。控制器常驻，仅隐藏菜单子对象；全部UGUI/TMP。
+- **50_UI / Narration**：ScreenTextPresenter 控制打字速度、停留、淡出、句间/换行间隔，沿用中文后备字体和金色。
+- **50_UI / EndingView / Birth**：四项按视觉、听觉、嗅觉、触觉播放，每项 Clip 暂空，Text 为可改的占位演出。真结局播四项，普通结局只播尚存感官项；No Self Cg 用于“行至无我”。空引用使用文字继续，视频准备错误/超时不会卡住，片尾后自动到结果页。实际 CG 内容须按对应感官制作；没有听觉时视频音频静音。
+- **60_Symbols**：复制的是现有符号图、笔画时间图和材质引用。关闭感官时倒放对应图，序号仍是视觉0/听觉1/嗅觉2/触觉3；结束后才关闭并重试。Draw/Hold/Backdrop Fade 调节倒放与黑幕时间。
+
+### 规则与边界
+
+死亡冻结战场0.6秒后询问；每次最多放弃一种并二次确认，本局不可恢复。满血回场地中心，当前阶段计时清零，已完成阶段保留，清掉旧弹幕与气味，尚存感官重新开启。Esc暂停提供继续、重试、返回标题；主动重试不累计坚持、不打开放弃选项。完整四感官连续五次死亡选择继续，或完整四感官完成180秒，进入真结局；部分保留完成为普通结局；全放弃不等待剩余阶段，三秒无害过渡后进入“行至无我”。坚持计数不显示、不跨场景保存。
+
+真结局先关闭伤害，再让现存弹幕1.5秒内转向上方，保留5.5秒可移动收尾后进CG。无视觉时场地参考线隐藏，尚存感官的危险表现仍可见，包括触觉碎片，避免盲躲。伤害按自身感官门控，放弃触觉不免疫其他三种。这是结局专用规则，未改普通关卡。
+
+编辑器工具在同目录Editor：EndingSceneSetup创建场景和入口；“更新为三阶段固定场地”只更新结局场地/弹幕，保留自定义文案与CG引用；不重建主地图。EndingChecks检查实际自然发射、物理边界及三结局；运行副本不写存档。CG仍为空引用。
+
+固定场地版本验证：Unity 2022.3.62f3隔离副本编译/Shader渲染与Play Mode通过。检查180秒配置、固定镜头/四边实际物理阻挡、位置不能通关、暂停/死亡停表、当前阶段复位、换段不清旧弹、UGUI选择、感官伤害、倒放与三结局。自然发射按三个阶段分别采样35/25/25游戏秒，场内峰值78/112/160、含场外回收区平均60/105/153；左右声波与扇形方向均实测，中心静止约9.98秒死亡。截图检查了光芯、波包、碎片、烟雾和玩家层次。主编辑器先保存用户未保存的结局场景，隔离更新后按源文件哈希确认未被再次修改，再回写同GUID场景与预制体；临时桥接命令已恢复。未做发布构建或真人完整180秒平衡试玩，密度统计不代表所有路线都已验证可躲。
+
+
+第五关星芒新增类职责：`World/StarProjectileVisual` 挂 Weatherstar，依赖 AmbientProjectile.Velocity/IsFlying、原 SpriteRenderer 和共享材质；Awake 缓存原弹丸，Begin 初始化，LateUpdate 只改变图片明暗/缩放并按位移发粒子；Begin 创建双层 TrailRenderer，命中或仅组件关闭时将尾迹转交 StarParticleField，随游戏时间自然消退再退注册销毁；若 GameObject 层级已停用，OnDisable 只清空尾迹并标记立即回收，不调用 SetParent，避免停用层级时的生命周期冲突。`World/StarParticleField` 在首颗星芒发射时按 WorldVisualGroup 创建一个世界空间粒子系统，注册显隐，OnDestroy 退注册并清理按世界分组的缓存；本地暂停遵循 Time.timeScale。拆成两类是为了让每颗弹丸保留自己的闪烁/采样状态，同时共用粒子模拟和材质，避免一颗弹丸附带多套粒子系统；连续光尾使用每颗两条 TrailRenderer，残余尾迹由共享组件统一清理。AmbientProjectileVisual 检测可选组件并转交星芒表现；AmbientProjectile 仅在已有结束分支通知消散，碰撞/伤害逻辑不变。参数与验证见 TouchSystem.md。
+
+```mermaid
+flowchart LR
+    AmbientProjectile -->|结束通知| AmbientProjectileVisual
+    AmbientProjectileVisual -->|仅星芒| StarProjectileVisual
+    StarProjectileVisual -->|位移粒子与残余光尾管理| StarParticleField
+    StarProjectileVisual -->|亮芯与柔光| TrailRenderer
+    StarParticleField -->|共享无碰撞模拟| ParticleSystem
+    StarParticleField -->|显隐注册与退订| WorldVisualGroup
+```
+
+### 结局界面黑金样式与面板分区（2026-10-14）
+
+- `EndingView` 继续作为常驻 UI 控制器，`Awake` 只连接原按钮事件；`Menu` 切换子面板，`ShowSenses` 单独启用感官区，不禁用控制器，也不改变 `EndingBattle` 的暂停、死亡选择和永久放弃规则。
+- `50_UI 结局界面/MenuOverlay 菜单遮罩` 下分为 `HeaderPanel 标题与说明`、`DeathPanel 继续或放弃`、`PausePanel 暂停操作`、`SensePanel 感官四宫格`、`ConfirmPanel 放弃确认`、`NavigationPanel 返回与标题`。结局结果复用标题说明和返回标题区。`_actionPanels` 接四个操作区，`_sensePanel` 指向四宫格。
+- 四宫格固定为左上视觉、右上听觉、左下触觉、右下嗅觉；使用 `Assets/Art/ui_symbol/states` 中对应 on/focused/pressed 图片，UGUI Sprite Swap 处理反馈。已经放弃的感官隐藏并保留空槽；点击后仍需确认，不直接永久关闭。
+- 普通按钮使用纯黑底及四条金色细线，文字随悬停/按压变化。暂停按钮沿用 GameScenes 的图片、状态与 RectTransform；字体和字号分别读取该场景暂停面板标题、按钮，以及 DeathTextRelay 指向的字幕实例。
+- 新增 `Ending/Editor/EndingUiSetup` 是独立编辑器接线工具，不挂场景，不参与运行。菜单 `Perception/结局/整理黑金界面与感官四宫格` 原位更新已有 EndingScene，复用按钮身份和引用，备份后只保存结局场景，不保存主场景；已有主场景打开时读取其当前内存配置。将接线与预览留在 Editor 内，是为了避免运行时查找其他场景或创建 UI。
+
+```mermaid
+classDiagram
+EndingView --> EndingBattle : 原按钮请求
+EndingView --> ScreenTextPresenter : 字幕
+EndingView --> GameObject : 操作面板显隐
+EndingUiSetup ..> EndingView : 仅编辑器接线与预览
+EndingUiSetup ..> PauseMenuController : 读取主场景UI样式
+EndingUiSetup ..> DeathTextRelay : 读取主场景字幕样式
+```
+
+### 结局场景极简化与死亡继续（2026-10-14，替代上节暂停/HUD配置）
+
+- 游玩只显示黑底、菱形玩家与弹幕。`EndingBattle.Awake` 设置黑色镜头并关闭旧外框 Renderer，保留四面不可见 BoxCollider2D；`LateUpdate` 不再按视觉状态恢复外框。`Start` 直接进入战斗，不播放开场说明；换段与全放弃后的短暂行走不再显示字幕。三种结局演出、文案与最终返回标题仍保留。
+- `EndingView.Awake` 隐藏旧暂停/HUD/主动重试对象并停止连接其事件；旧引用留作迁移兼容，不再提供暂停操作。Esc 在战斗中不响应，仅在死亡选择中返回二选一。死亡菜单只显示继续和放弃感官，放弃仍经过四宫格与确认。
+- `EndingBattle.RestartSegment(bool preserveBarrage)` 区分新挑战/放弃感官后的初始化与死亡继续。普通死亡继续传入 true，只将当前阶段计时归零、满血回中心、恢复原重生保护与感官状态，不调用 `EndingBarrage.ResetSegment`：已有弹丸、嗅觉残留、发射时钟和待发节拍均沿冻结前状态继续。完成阶段与五次坚持真结局规则不变；放弃感官后的重置、全放弃和结局清场仍沿用原流程。
+- 没有新增运行时类。`EndingUiSetup.Simplify` 仅在编辑器隐藏对应对象、关闭外框并保存镜头/幕布黑色配置，不删除边界或重建引用。菜单为 `Perception/结局/简化为黑底弹幕界面`。
+- `EndingChecks` 新增真实弹丸保留与发射时钟/计划不变断言，并检查隐藏 HUD/外框、死亡没有返回标题按钮，替换已取消的主动暂停重试测试。
+
+### 结局开场文字恢复（2026-10-14）
+
+恢复结局开场黑幕及 Inspector 配置的 `_introduction` 文案：`EndingBattle.Start` 通过协程冻结玩家/世界，等待原 `EndingView.Introduction` 打字机播放和黑幕淡出，再启动首阶段计时。上节“不播放开场说明”作废；战斗 HUD、暂停、外框和阶段字幕仍停用，死亡继续保留弹幕与发射节奏不变。不新增组件，不改用户已有文案与字幕时间参数。
+
+### 结局感官碎散与隐藏数值 UI（2026-10-14）
+
+- `EndingProjectile.Shatter` 复用原命中碎散材质，立即标为无害，约 0.18 秒后销毁。`EndingBarrage.ShatterSense` 只通知对应类型；`EndingBattle.Relinquish` 在实际提交关闭感官时调用，恢复战斗时不再重置整套弹幕，避免吞掉碎散效果或清除其他类型。全部放弃也先让残余弹丸碎散，再进入原无害过渡。弹丸的 FixedUpdate 同时检测自身感官是否关闭，覆盖其他合法关闭入口；真结局升空不会被碎散覆盖。
+- `ProjectileHitPresenter` 在所有场景均停止写入/显示伤害数字，Awake/OnEnable/OnDisable 清理旧标签，只保留原受伤轻闪和视觉过滤。旧序列化引用保留，避免损坏已有接线；真实扣血、保护时间、死亡事件不变。
+- `PlayerHealthPresenter` 新增默认关闭的 `_showDebugHealth`。GameScenes 原 OnGUI 血量框不再绘制；如需调试可在 Inspector 临时开启。只控制显示，不禁用 Health 或玩家。
+- 没有新增运行时组件，无需重新接线。开场黑屏配置文字仍按上一节恢复；阶段字幕、暂停、外框与战斗 HUD 继续关闭。
+
+
+### 音频库与实际播放口补齐（2026-10-15）
+
+- 仍使用原 MusicManager / SfxManager，分别读取两个库，无新框架或插件。GameplayAudioDirector 新增按 owner/优先级的临时音乐请求，死亡清理，离开事件恢复房间曲；死亡先独立短碎裂，持续死亡才接背景循环。
+- AudioCueEndpoint 位于 Assets/Scripts/Audio，是 UnityEvent/动画事件可调用的 Play/Stop 接口。主场景 Presentation Audio/Audio Event Slots 下的备用/未定位项均已填库ID；不会自动猜测剧情。未定位项并不等于已完成玩法触发。
+- PlayerFootstepAudio 挂 Player，依赖实际刚体位移、ActorMotor2D、Health、SenseController、PlayerRespawn、SfxManager，过滤顶墙/传送/重生，普通与雪地按检查点，台阶由显式 BeginStairs/EndStairs 决定。独立于动画/移动以避免更换美术破坏声音。
+- SmellPresenter 仅新增 BecameVisible 表现事件；SmellRevealAudio 挂 Player，订阅真实气味粒子从无到有，首次呼气，后续节流路径显现。它不创建气味或规则。
+- WatcherActivationAudio 挂每只石天使的独立声音节点，订阅 DarknessWatcher.ActivationChanged，单发激活声走有实际 origin 的 SoundEmitter，音乐走导演请求。DarknessWatcherPresenter 新增库编号选择，以库Volume控制两种循环，原直接Clip兼容保留。
+- WeatherAudioFeedback 挂 Presentation Audio/Weather Audio，读取第五关 PressurePlateWeather.CurrentWeather 与当前检查点，不改变天气。ProjectileEmissionAudio 同父节点，监听 AmbientProjectileEmitter 的真实成功发射事件，近距离且可以听见才按整组0.8秒限流。
+- EndingAudioDirector 挂 EndingScene/Presentation Audio，只读 EndingBattle 阶段/结果；分别挂Music与SFX子对象，有两个独立音乐AudioSource。死亡/结局演出允许忽略Listener暂停，含声音的CG暂压音乐；不更改感官放弃/三结局计算。
+- 音频资源和逻辑均显式序列化，不做逐帧全场景搜索。新脚本事件订阅/退订成对，关闭清理owner。接线与未定位清单见 Docs/AudioCompletion.md。
+
+```mermaid
+classDiagram
+GameplayAudioDirector --> MusicManager : 房间与临时音乐
+AudioCueEndpoint --> GameplayAudioDirector : Play/Stop
+AudioCueEndpoint --> SfxManager
+PlayerFootstepAudio --> SfxManager : 实际位移
+SmellPresenter --> SmellRevealAudio : BecameVisible
+SmellRevealAudio --> SfxManager
+DarknessWatcher --> WatcherActivationAudio : ActivationChanged
+WatcherActivationAudio --> GameplayAudioDirector
+WatcherActivationAudio --> SoundEmitter
+WeatherAudioFeedback --> PressurePlateWeather : 只读
+AmbientProjectileEmitter --> ProjectileEmissionAudio : Emitted
+ProjectileEmissionAudio --> SfxManager
+EndingAudioDirector --> EndingBattle : 只读
+EndingAudioDirector --> MusicManager
+EndingAudioDirector --> SfxManager
+```
+
+## 移动端试玩输入（2026-10-15）
+
+MobileInput 是触屏瞬时命令缓存；PlayerInputReader.ReadFrame 合并键盘和摇杆，仍由 PlayerController 判定暂停、开场、交互和感官条件。MobileStick 使用 UGUI 多指指针 ID 捕获，在抬起、禁用、切后台和失焦时清空输入。OpeningSequenceController 也读取摇杆向上量，手机不再依赖 W；OpeningPrelude 移动端提示保持原教学顺序。
+
+MobileControls 在 BeforeSceneLoad 注册 sceneLoaded，在移动平台（或桌面 -mobilePreview）为每个场景创建独立操作画布，缓存玩家、开场与交互组件。菜单场景没有玩家时不创建摇杆。剧情、暂停和失去控制时隐藏摇杆与交互按钮；对话继续使用已有可点击面板，感官继续使用原 Sense HUD。MobileSafeArea 在 LateUpdate 按 Screen.safeArea 与分辨率更新容器锚点，只包裹交互菜单/HUD，不缩小演出黑幕，不改关卡 Transform、碰撞与 SaveIdentity。CanvasScaler 使用 Expand 适配横屏 16:9、长屏和 4:3。Runtime 初始化避免改写仍被其他任务编辑的场景。
+
+PlaytestBuild（Assets/Editor）提供 Windows、Android、IOS 三个命令行入口，固定现有三个启用场景并生成构建结果。Android 为横屏、ARMv7+ARM64、IL2CPP、调试签名可侧载 APK；iOS 导出 Xcode 工程，签名由 GitHub macOS 作业读取 Secrets 完成。流程文件 .github/workflows/playtest.yml，不包含账号密码。编辑器和源代码验证不能替代手机真机验收。

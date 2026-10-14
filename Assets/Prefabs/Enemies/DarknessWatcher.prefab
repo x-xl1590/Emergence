@@ -280,8 +280,11 @@ MonoBehaviour:
   _sound: {fileID: 7406109165274369627}
   _idleSprite: {fileID: 0}
   _activeSprite: {fileID: 0}
-  _idleClip: {fileID: 0}
-  _activeClip: {fileID: 0}
+  _idleClip: {fileID: 8300000, guid: 28f88091b5dc5b1f85a2f047f0fcc4ae, type: 3}
+  _activeClip: {fileID: 8300000, guid: e11574f1db525a408a6fd8c069419cdd, type: 3}
+  _library: {fileID: 11400000, guid: 09feb1795c64c474996d970cbd44a2a3, type: 2}
+  _idleCue: STONE_ANGEL_IDLE_LOOP
+  _activeCue: STONE_ANGEL_ACTIVE_LOOP
 --- !u!1 &7694734255061804985
 GameObject:
   m_ObjectHideFlags: 0
@@ -360,3 +363,4 @@ BoxCollider2D:
   serializedVersion: 2
   m_Size: {x: 10, y: 6}
   m_EdgeRadius: 0
+
