@@ -16,6 +16,27 @@ namespace Perception.UI
         private MobileStick _stick;
         private Button _interact;
         private bool _hasInteraction;
+        private static Sprite _circle;
+
+        private static Sprite Circle()
+        {
+            if (_circle != null) return _circle;
+            // 编辑器内置皮肤不保证进入 Player，使用自有的轻量圆形 UI 纹理。
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.name = "Mobile Control Circle";
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float distance = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(size * .5f, size * .5f));
+                    pixels[y * size + x] = new Color(1, 1, 1, Mathf.Clamp01(size * .5f - distance));
+                }
+            texture.SetPixels(pixels); texture.Apply(false, true);
+            _circle = Sprite.Create(texture, new UnityEngine.Rect(0, 0, size, size), new Vector2(.5f,.5f), 100, 0, SpriteMeshType.FullRect);
+            return _circle;
+        }
 
         public static bool Enabled => Application.isMobilePlatform ||
             System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-mobilePreview") >= 0;
@@ -71,7 +92,7 @@ namespace Perception.UI
             var pad = Rect("Move", safeRoot); pad.anchorMin = pad.anchorMax = Vector2.zero;
             pad.anchoredPosition = new Vector2(210, 210); pad.sizeDelta = new Vector2(260, 260);
             var background = pad.gameObject.AddComponent<Image>();
-            background.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd");
+            background.sprite = Circle();
             background.color = new Color(.85f,.80f,.65f,.22f);
             control._stick = pad.gameObject.AddComponent<MobileStick>();
             var knob = Rect("Direction", pad); knob.sizeDelta = new Vector2(84,84);
@@ -79,7 +100,7 @@ namespace Perception.UI
             knobImage.color = new Color(.94f,.88f,.70f,.7f); knobImage.raycastTarget = false;
             control._stick.Knob = knob;
             var action = Rect("Interact", safeRoot); action.anchorMin = action.anchorMax = new Vector2(1,0);
-            action.anchoredPosition = new Vector2(-440,180); action.sizeDelta = new Vector2(150,150);
+            action.anchoredPosition = new Vector2(-180,300); action.sizeDelta = new Vector2(150,150);
             var actionImage = action.gameObject.AddComponent<Image>(); actionImage.sprite = background.sprite;
             actionImage.color = new Color(.25f,.27f,.28f,.85f);
             control._interact = action.gameObject.AddComponent<Button>();
@@ -91,6 +112,7 @@ namespace Perception.UI
             });
             var label = Rect("Label", action); label.anchorMin = Vector2.zero; label.anchorMax = Vector2.one; label.sizeDelta = Vector2.zero;
             var text = label.gameObject.AddComponent<TextMeshProUGUI>(); text.text = "交互"; text.fontSize = 34;
+            text.color = new Color(.94f,.88f,.70f);
             text.alignment = TextAlignmentOptions.Center; text.raycastTarget = false;
         }
         private void Update()
