@@ -187,12 +187,17 @@ namespace Perception.EditorTests
             var sprite = AssetDatabase.LoadAllAssetsAtPath("Assets/Art/Characters/Shadow/walk_black.png").OfType<Sprite>().First(s => s.name.EndsWith("down_0"));
             foreach (var enemy in All<EnemyBrain>(scene))
             {
+                // 巡逻怪物已有独立原画，重新接入通用表现时也保留它的动画资源。
+                var visualController = enemy.GetComponent<PatrolRoute>() != null
+                    ? AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(OwlPatrolArtSetup.ControllerPath) : null;
+                var visualSprite = visualController != null
+                    ? AssetDatabase.LoadAllAssetsAtPath(OwlPatrolArtSetup.Sheet).OfType<Sprite>().First(s => s.name == "Owl_Down_0") : sprite;
                 var renderer = enemy.GetComponentsInChildren<SpriteRenderer>(true).FirstOrDefault();
                 if (renderer == null) continue;
                 float height = renderer.sprite != null ? renderer.sprite.bounds.size.y : 1f;
-                renderer.sprite = sprite; renderer.color = Color.white;
-                renderer.transform.localScale *= height / sprite.bounds.size.y;
-                var animator = GetOrAdd<Animator>(renderer.gameObject); animator.runtimeAnimatorController = controller;
+                renderer.sprite = visualSprite; renderer.color = Color.white;
+                renderer.transform.localScale *= height / visualSprite.bounds.size.y;
+                var animator = GetOrAdd<Animator>(renderer.gameObject); animator.runtimeAnimatorController = visualController != null ? visualController : controller;
                 animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 var driver = GetOrAdd<FourDirectionAnimator>(enemy.gameObject);
                 GameSet(driver, "_body", enemy.GetComponent<Rigidbody2D>()); GameSet(driver, "_motor", enemy.GetComponent<ActorMotor2D>());

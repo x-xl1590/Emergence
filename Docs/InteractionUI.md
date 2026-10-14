@@ -1,5 +1,7 @@
 ﻿# 常驻 UGUI 对话、密码与暂停
 
+> 2026-10-14：对话已升级为左侧完整主角、右侧 NPC，暂停世界，逐句说话人、E/点击继续且无跳过。区域独白与六怪 Timeline 共用流程，见 [DialogueUpgrade.md](DialogueUpgrade.md)。下文 NPC 不暂停世界及 Esc 结束描述属于旧实现；密码/暂停规则保持不变。
+
 暂停按钮在 Awake 隐藏；开场及自动撞墙期间不显示，首次启用 PlayerController、交还控制后显示。之后仍沿用原可交互条件，暂停或死亡不再次隐藏入口，无需新增 Inspector 引用。
 
 2026-10-11：NPC 对话和密码面板已从 OnGUI 迁移到主场景 Game HUD，编辑期创建并保存，运行时切换子对象显示。这里的“常驻”不是跨场景存档，也不使用 DontDestroyOnLoad。
@@ -29,7 +31,7 @@ UI 使用已有 Screen Text 的 TMP 字体资产。NPC 正文、名字与提示�
 
 ## 交互与暂停边界
 
-- NPC 仍要求听觉开启、距离足够、交互无遮挡；E 开始/下一句，Esc 结束。交流停止玩家移动，不暂停世界，关闭听觉结束交流。
+- NPC 要求距离足够、交互无遮挡；无需听觉也可按 E 交谈，但未解锁/关闭听觉仅显示一句 `............`。主场景由 DialogueFlow 暂停世界，E 补全/继续，无 Esc 跳过；听觉开启后显示原文和主角回应。最新立绘、暂停与区域独白规则见 [DialogueUpgrade.md](DialogueUpgrade.md)。
 - 密码仍不要求感官；四位初始 0000，各位 0～9 循环；拖动按 Canvas 比例换算，滚轮向上增加、向下减少。
 - Confirm Button 调用 PasswordPanel.ConfirmFromButton；Close Button 调用 Close。Enter 确认，错误保留修改，正确本局永久开门，死亡不清解锁。
 - Pause Button 已移除复制感官按钮遗留的 SenseToggleButton.Toggle 事件，改为 PauseMenuController.Open；Continue Button 调用 Resume。

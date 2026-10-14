@@ -40,6 +40,7 @@ namespace Perception.UI
         private string[] _messages;
         private float _elapsed;
         private int _index;
+        private bool _reverse;
         public Step CurrentStep { get; private set; }
         public bool IsPlaying { get; private set; }
         public bool FinishedNormally { get; private set; }
@@ -53,6 +54,7 @@ namespace Perception.UI
         {
             if (!isActiveAndEnabled || IsPlaying || _viewCamera == null || _symbols == null || index < 0 || index >= _symbols.Length || _symbols[index] == null) return false;
             _index = index;
+            _reverse = false;
             _messages = messages;
             FinishedNormally = false;
             IsPlaying = true;
@@ -83,12 +85,30 @@ namespace Perception.UI
             return true;
         }
 
+        /// <summary>结局放弃感官：复用原笔画时间图倒放，不提交解锁、不播放觉醒。</summary>
+        public bool PlayReverse(int index)
+        {
+            if (!Play(index)) return false;
+            _reverse = true;
+            return true;
+        }
+
         private void Awake() => HideAll();
         private void ChangeStep(Step step) { CurrentStep = step; _elapsed = 0f; }
         private void Update()
         {
             if (!IsPlaying) return;
             _elapsed += Time.unscaledDeltaTime;
+            if (_reverse)
+            {
+                float eraseTime = _elapsed - FadeIn - _holdDuration;
+                float remaining = Mathf.Clamp(_drawDuration - eraseTime, 0f, _drawDuration);
+                DrawSymbol(_index, remaining);
+                float exit = Mathf.Clamp01((eraseTime - _drawDuration) / Mathf.Max(.001f, _backdropFadeOut));
+                SetBackdrop(Mathf.SmoothStep(0f, 1f, _elapsed / Mathf.Max(.001f, FadeIn)) * (1f - exit));
+                if (eraseTime >= _drawDuration + _backdropFadeOut) Finish(true);
+                return;
+            }
             switch (CurrentStep)
             {
                 case Step.Blackout:

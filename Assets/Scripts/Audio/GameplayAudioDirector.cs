@@ -68,6 +68,7 @@ namespace Perception.Audio
         [Tooltip("正式独立开场场景使用；没有玩家和 LevelFlow 时仍维持静默及柔光事件。")]
         [SerializeField] private bool _openingScene;
         [SerializeField] private InteractionController _interaction;
+        [SerializeField] private DialogueFlow _dialogueFlow;
         [SerializeField] private TouchDamageReceiver _projectileReceiver;
         [SerializeField] private ScreenTextPresenter[] _textPresenters = new ScreenTextPresenter[0];
         [Tooltip("只观察标题面板的实际显隐，不接管开始、返回或重试流程。")]
@@ -170,7 +171,8 @@ namespace Perception.Audio
                 _positionRevision = _respawn.PositionRevision;
                 _sfx.StopOwner(this);
             }
-            _music.MixGain = _interaction != null && _interaction.IsTalking ? _dialogueMusicGain : 1f;
+            _music.MixGain = ((_dialogueFlow != null && _dialogueFlow.IsPlaying) ||
+                (_interaction != null && _interaction.IsTalking)) ? _dialogueMusicGain : 1f;
             if (_autoPlayEnding && !_automaticEndingStarted && !_dead)
             {
                 _automaticEndingStarted = true;

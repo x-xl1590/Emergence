@@ -17,13 +17,14 @@ namespace Perception.EditorTests
     {
         private const string Folder = "Assets/Art/Tiles/LevelPalettes";
         private const string Template = "Assets/Art/Tiles/PrototypeRoom/Room Palette.prefab";
-        private static readonly string[] Names = { "L01_庭院", "L02_雪地", "L03_洞穴", "L04_浅色庭园", "ALL_共用碰撞" };
+        private static readonly string[] Names = { "L01_庭院", "L02_雪地", "L03_洞穴", "L04_浅色庭园", "L05_星夜", "ALL_共用碰撞" };
         private static readonly string[][] Layers =
         {
             new[] { "L01_地面", "L01_草地", "L01_树冠", "L01_水面", "L01_补充地面" },
             new[] { "L02_雪地", "L02_道路", "L02_雪地边缘", "L02_树篱外观", "L02_补充地面" },
             new[] { "L03_洞穴地面", "L03_岩壁外观" },
             new[] { "L04_浅色地面", "L04_植被地块" },
+            new[] { "L05_地面", "L05_墙体外观" },
             new[] { TilemapLayerOrganizer.CollisionName }
         };
 
@@ -48,8 +49,7 @@ namespace Perception.EditorTests
             string diskBefore = Hash(scene.path);
             var tileAssets = maps.Values.SelectMany(UsedTiles).Distinct().ToDictionary(t => t, t => EditorJsonUtility.ToJson(t));
             var index = new StringBuilder("# 关卡调色板索引\n\n在 Tile Palette 左上选择调色板；Active Tilemap 另选目标画布。每组从左到右排列、最多 8 列，组间留一空行。行号从最上方第 1 行开始。\n\n");
-            for (int i = 0; i < Names.Length; i++) Create(Names[i], Layers[i].Select(n => maps[n]).ToArray(), index);
-            index.AppendLine("## 第五关\n\n第五关外观是烘焙 Mesh，没有在用的美术 Tile，因此不创建空白或伪装成可编辑的美术调色板。碰撞仍可使用 ALL_共用碰撞，绘制到 ALL_碰撞墙_全关卡；烘焙外观不会自动更新。\n");
+            for (int i = 0; i < Names.Length; i++) Create(Names[i], Layers[i].Select(n => maps[n]).ToArray(), index, Names[i] == "L05_星夜" ? 4 : 8);
             foreach (var pair in snapshot)
                 if (pair.Key == null || EditorJsonUtility.ToJson(pair.Key) != pair.Value)
                     throw new InvalidOperationException("场景组件数据有变化：" + pair.Key);
@@ -60,7 +60,7 @@ namespace Perception.EditorTests
                     throw new InvalidOperationException("原 Tile 资源发生变化：" + pair.Key.name);
             File.WriteAllText("Docs/LevelPalettes.md", index.ToString(), new UTF8Encoding(false));
             Directory.CreateDirectory("Logs/LevelPalettes");
-            File.WriteAllText("Logs/LevelPalettes/result.txt", "PASS：创建 5 个调色板；全部原场景组件、场景磁盘 SHA256、dirty 状态及原 Tile 资产数据保持不变。\n" + index);
+            File.WriteAllText("Logs/LevelPalettes/result.txt", "PASS：创建 " + Names.Length + " 个调色板；全部原场景组件、场景磁盘 SHA256、dirty 状态及原 Tile 资产数据保持不变。\n" + index);
             Debug.Log("LEVEL_PALETTES_PASS：关卡调色板已创建，场景和原 Tile 资源未改变。");
         }
 
@@ -71,7 +71,20 @@ namespace Perception.EditorTests
             return tiles.Where(t => t != null).OrderBy(t => t.name, StringComparer.Ordinal).ToArray();
         }
 
-        private static void Create(string name, Tilemap[] sources, StringBuilder index)
+        [MenuItem("Perception/整理/创建第五关调色板（保留已有排布）")]
+        public static void CreateLevel05()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("请先退出 Play。");
+            string path = Folder + "/L05_星夜.prefab";
+            if (File.Exists(path)) throw new InvalidOperationException("第五关调色板已存在，未覆盖用户排布。");
+            var scene = SceneManager.GetSceneByPath("Assets/Scenes/GameScenes.unity");
+            if (!scene.IsValid() || !scene.isLoaded) throw new InvalidOperationException("请先打开 GameScenes。");
+            var maps = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Tilemap>(true)).ToArray();
+            var sources = new[] { "L05_地面", "L05_墙体外观" }.Select(n => maps.Single(m => m.name == n)).ToArray();
+            Create("L05_星夜", sources, new StringBuilder(), 4);
+        }
+
+        private static void Create(string name, Tilemap[] sources, StringBuilder index, int columns = 8)
         {
             string path = Folder + "/" + name + ".prefab";
             // 复制已有合法调色板容器及 GridPalette 子资产，保留原资源不变；LoadPrefabContents 使用独立预览场景。
@@ -102,11 +115,11 @@ namespace Perception.EditorTests
                     if (source.GetComponentInParent<Grid>().cellSize != grid.cellSize)
                         throw new InvalidOperationException("同一关卡存在不同格子尺寸，请分开制作调色板。");
                     var tiles = UsedTiles(source);
-                    int rows = (tiles.Length + 7) / 8;
+                    int rows = (tiles.Length + columns - 1) / columns;
                     index.AppendLine("| " + (row + 1) + "～" + (row + rows) + " | `" + source.name + "` | " + tiles.Length + " |");
                     for (int j = 0; j < tiles.Length; j++)
                     {
-                        var position = new Vector3Int(j % 8, -row - j / 8, 0);
+                        var position = new Vector3Int(j % columns, -row - j / columns, 0);
                         map.SetTile(position, tiles[j]);
                         expected.Add(position, tiles[j]);
                     }

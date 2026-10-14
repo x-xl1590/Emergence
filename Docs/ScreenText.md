@@ -45,6 +45,12 @@
 
 ## 验证入口
 
+弹幕致死独立文案：`Screen Text` 上 `DeathTextRelay / Projectile Death Text` 默认“若你选择触碰，便要接受疼痛”，弹幕致死时使用它，不再读取当前重生点的 RespawnHint；留空则不显示这一类死亡字幕。怪物和其他死亡仍沿用原检查点文案，暂停重试不显示死亡字幕。结局则在 `EndingView / Projectile Death Text` 配置同一句，显示于死亡选择说明上方，保留原询问和按钮。
+
+受击画面位于 GameScenes 的 `50_UI 界面/Projectile Hit Feedback 受击反馈` 与 EndingScene 的 `51_HitFeedback 受击反馈`。`ProjectileHitPresenter` 的 Flash Color/Seconds 控制低透明红闪，Number Color/Seconds、Offset、Rise Pixels 控制玩家上方扣血浮字。主场景 Require Vision 开启、结局关闭；只在实际弹幕扣血时响应，开启无敌保护时不重复提示。不改变玩家图片、碰撞、移动或受伤音效。
+
+2026-10-14：两场景受击 UI 增量接线与 Unity 编译通过。隔离 Play Mode 的 ProjectileFeedbackChecks 验证实际扣血、触觉/无敌/视觉过滤、结局无视觉例外、非缩放淡出、致死来源与通知顺序、专用/普通死亡字幕、重试和复活清理通过。不写玩家存档；未进行发布构建。
+
 `Perception.EditorTests.ScreenTextChecks.RunBatch` 只用于隔离工程，检查打字与淡出、跳过开场、阶段只触发一次、死亡抢占、重生后继续播放、切换检查点、默认文案和区域一次性。文字使用临时测试字符串，不保存进正式场景。
 
 填写正式文案并配置中文字体后，在 Unity Play 中查看长句换行、中文缺字、实际字号和开场节奏。批处理检查不能替代这些视觉验收。

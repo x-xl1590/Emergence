@@ -42,6 +42,15 @@ namespace Perception.UI
             Clear();
         }
 
+        /// <summary>独立过渡字幕复用同一打字逻辑；只配置此实例，不改普通字幕或全局时间。</summary>
+        public void ConfigureTiming(float charactersPerSecond, float holdSeconds, float fadeSeconds, float messageGapSeconds)
+        {
+            _charactersPerSecond = Mathf.Max(1f, charactersPerSecond);
+            _holdSeconds = Mathf.Max(0f, holdSeconds);
+            _fadeSeconds = Mathf.Max(0f, fadeSeconds);
+            _messageGapSeconds = Mathf.Max(0f, messageGapSeconds);
+        }
+
         /// <summary>普通提示按触发顺序排队；高优先级提示立即打断并清空队列。</summary>
         public bool Show(string text, int priority = 0)
         {

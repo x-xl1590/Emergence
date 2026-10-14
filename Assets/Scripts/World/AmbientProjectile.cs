@@ -68,7 +68,7 @@ namespace Perception.World
             transform.position = new Vector3(next.x, next.y, transform.position.z);
             _remaining -= step;
             if (_remaining <= 0f || (_hasFlightBounds && !_flightBounds.Contains(next)))
-            { IsFlying = false; Destroy(gameObject); }
+            { IsFlying = false; _visual.Finish(false); Destroy(gameObject); }
         }
 
         private bool TryImpact(Collider2D collider, Vector2 center)
@@ -90,7 +90,7 @@ namespace Perception.World
             transform.position = new Vector3(center.x, center.y, transform.position.z);
             IsFlying = false;
             if (scatter) Destroy(gameObject, _visual.BreakApart());
-            else Destroy(gameObject);
+            else { _visual.Finish(true); Destroy(gameObject); }
             return true;
         }
         private static int CompareDistance(RaycastHit2D a, RaycastHit2D b) => a.distance.CompareTo(b.distance);

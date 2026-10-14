@@ -6,7 +6,7 @@
 
 玩家开启视觉、距离范围内、墙体无遮挡时追逐，追逐优先于巡逻。关闭视觉立即清空旧追逐速度，下一次 FixedUpdate 恢复巡逻；超距或遮挡也在物理步进中恢复。关闭视觉时怪物图片隐藏，但巡逻和接触攻击继续。
 
-复用当前 Watcher 的 VisionLink、ContactAttack、ActorMotor2D、碰撞体和美术。接触致死规则和保护机制保持一致。玩家死亡时，同场景中开局已摆放的巡逻怪物冻结、回到开局位置并重新从第一个点开始。失去视野不重置巡逻进度。
+复用当前 Watcher 的 VisionLink、ContactAttack、ActorMotor2D 和碰撞体；巡逻怪物使用独立猫头鹰美术。接触致死规则和保护机制保持一致。玩家死亡时，同场景中开局已摆放的巡逻怪物冻结、回到开局位置并重新从第一个点开始。失去视野不重置巡逻进度。
 
 ## 使用与场景接线
 
@@ -30,7 +30,20 @@ Patrolling Watcher（整体摆放或复制的根对象）
 
 本版仍是直线移动，无寻路和自动绕墙。相邻点及从追逐终点返回目标点的路径遇到墙或关闭门时会被实体阻挡；请先在开阔或直通路线测试。不会穿墙或自动传送回巡逻线。
 
-## 代码职责
+## 猫头鹰美术（2026-10-14）
+
+- `Assets/Art/Characters/Owl/owl-walk.png`：原透明图逐像素裁切，四行依次为正面（Down）、背面（Up）、左、右，每方向三帧。每格 256×416，按头部中心和脚底基线对齐；未缩放、重绘或填补原画。原稿背面帧取自右上两张和中右一张。
+- `OwlPatrol.overrideController`：复用 `ShadowMonster.controller` 的方向状态机，只覆盖八段 Idle/Walk 动画。行走 5 FPS、三帧循环；停步为最后朝向的首帧。需要调节节奏时修改 Owl/Animations 下对应 Walk 动画，不改共用黑影动画。
+- `PatrollingWatcher.prefab` 的 `Watcher/Body` 使用猫头鹰 Sprite、白色乘色及 Animator；Watcher 上复用 `FourDirectionAnimator`。场景中三个巡逻实例已同步，原有场景添加的重复动画组件撤销，改为继承预制体。图片切片的世界高度匹配旧切片，沿用场景原缩放；预制体默认图片高度对齐当前场景实例。根、碰撞、巡逻点、Observer、速度均不因换图改变。
+- `Assets/Art/Characters/Fox/fox.png`：独立透明狐狸，309×333，含 16 像素透明留边；已按单 Sprite 导入，未自动放进场景或绑定行为。
+
+新增的 `OwlPatrolArtSetup` 与 `OwlPatrolArtChecks` 仅位于 `Assets/Tests/Editor`：前者负责切片、生成 Override Controller、同步预制体和场景；后者验证资源引用与真实运动驱动动画。没有新增运行时组件。重新执行接线会保留切片 GUID 和已存在的动画曲线。通用表现接线也识别巡逻猫头鹰，避免再次换回黑影。
+
+菜单：`Perception/表现接入/巡逻怪物换成猫头鹰`，需打开 GameScenes 且退出 Play；工具修改巡逻预制体，当前场景需手动保存。已有素材均已接好，正常使用无需重复运行。
+
+2026-10-14：隔离 Unity 2022.3.62f3 资源检查及 Play Mode 验证通过；新拖出的预制体四方向均实际播放三帧、停步保留首帧、暂停不切帧。核对原像素完整性、四向渲染、场景与普通 Watcher 差异；尚未执行最终平台构建。
+
+## 运行时职责
 
 `AI/PatrolRoute` 只保存点位、往返方向和当前索引，输出目标偏移；不访问玩家，也不直接修改 Rigidbody2D。
 

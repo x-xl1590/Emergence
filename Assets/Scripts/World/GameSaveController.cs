@@ -17,6 +17,7 @@ namespace Perception.World
         private readonly Dictionary<string, SaveIdentity> _identities = new Dictionary<string, SaveIdentity>();
         private Door[] _doors;
         private DualPlateCharge[] _charges;
+        private DialogueTrigger[] _dialogues;
         private bool _dirty, _ready, _valid;
         public string LastMessage { get; private set; }
         public event Action<string> StatusChanged;
@@ -33,6 +34,7 @@ namespace Perception.World
             }
             _doors = FindObjectsOfType<Door>(true);
             _charges = FindObjectsOfType<DualPlateCharge>(true);
+            _dialogues = FindObjectsOfType<DialogueTrigger>(true);
         }
         private void OnEnable()
         {
@@ -41,6 +43,7 @@ namespace Perception.World
             if (_senses != null) _senses.Changed += OnSenseChanged;
             foreach (var door in _doors) door.PermanentlyUnlocked += MarkDirty;
             foreach (var charge in _charges) charge.Completed += MarkDirty;
+            foreach (var dialogue in _dialogues) dialogue.Completed += MarkDirty;
         }
         private void OnDisable()
         {
@@ -49,6 +52,7 @@ namespace Perception.World
             if (_senses != null) _senses.Changed -= OnSenseChanged;
             foreach (var door in _doors) if (door != null) door.PermanentlyUnlocked -= MarkDirty;
             foreach (var charge in _charges) if (charge != null) charge.Completed -= MarkDirty;
+            foreach (var dialogue in _dialogues) if (dialogue != null) dialogue.Completed -= MarkDirty;
         }
         private void OnSenseChanged(SenseChange change) { if (change.WasUnlocked != change.IsUnlocked) MarkDirty(); }
         private void MarkDirty() => _dirty = true;
@@ -90,7 +94,8 @@ namespace Perception.World
                 if (item.TryGetComponent(out SensePickup pickup))
                     record.PickupCollected = pickup.IsCollected && _senses.IsUnlocked(pickup.Sense);
                 if (item.TryGetComponent(out RespawnPointTrigger trigger)) record.CheckpointActivated = trigger.IsActivated;
-                if (record.DoorUnlocked || record.ChargeCompleted || record.PickupCollected || record.CheckpointActivated) states.Add(record);
+                if (item.TryGetComponent(out DialogueTrigger dialogue)) record.DialogueCompleted = dialogue.IsCompleted;
+                if (record.DoorUnlocked || record.ChargeCompleted || record.PickupCollected || record.CheckpointActivated || record.DialogueCompleted) states.Add(record);
             }
             var data = new SaveData
             {
@@ -116,7 +121,8 @@ namespace Perception.World
                     (record.DoorUnlocked && !identity.TryGetComponent<Door>(out _)) ||
                     (record.ChargeCompleted && !identity.TryGetComponent<DualPlateCharge>(out _)) ||
                     (record.PickupCollected && !identity.TryGetComponent<SensePickup>(out _)) ||
-                    (record.CheckpointActivated && !identity.TryGetComponent<RespawnPointTrigger>(out _))) return false;
+                    (record.CheckpointActivated && !identity.TryGetComponent<RespawnPointTrigger>(out _)) ||
+                    (record.DialogueCompleted && !identity.TryGetComponent<DialogueTrigger>(out _))) return false;
             _senses.RestoreUnlocked((SenseKind)data.UnlockedSenses);
             foreach (var record in data.Objects)
             {
@@ -125,6 +131,7 @@ namespace Perception.World
                 if (record.ChargeCompleted) item.GetComponent<DualPlateCharge>().RestoreCompleted();
                 if (record.PickupCollected) item.GetComponent<SensePickup>().RestoreCollected();
                 if (record.CheckpointActivated) item.GetComponent<RespawnPointTrigger>().RestoreActivated();
+                if (record.DialogueCompleted) item.GetComponent<DialogueTrigger>().RestoreCompleted();
             }
             return _respawn.RestoreCheckpoint(checkpoint.transform);
         }

@@ -13,9 +13,15 @@
 | 第二关 | `L02_雪地`、`L02_道路`、`L02_雪地边缘`、`L02_树篱外观`、`L02_补充地面` | 20_Level02_Snowfield |
 | 第三关 | `L03_洞穴地面`、`L03_岩壁外观` | 30_Level03_UndergroundRain |
 | 第四关 | `L04_浅色地面`、`L04_植被地块` | 40_Level04_Ocean |
-| 第五关 | 无在用 Tilemap 外观；保留原烘焙地形网格 | 50_Level05_StarNight |
+| 第五关 | `L05_地面`、`L05_墙体外观` | 50_Level05_StarNight / Artwork Grid |
 
 第一、二关的补充地面仍有可见内容，不能因为原名同为 Floor Artwork 就删除。清理对象是无玩法引用的空画布及关闭 Renderer 的旧美术叶节点，WorldVisualGroup 注册表同步移除了对应 Renderer。没有删除 Project 中的 Tile、图片、材质或源场景。完整清单、核对结果与整理前场景备份在 `Logs/TilemapOrganization/`。
+
+## 第五关外观编辑
+
+2026-10-14：第五关增加两张外观画布，当前共 17 张 Tilemap。路径是 `World / Integrated Presentation / 50_Level05_StarNight / Artwork Grid`，原 Grid 位置、大小及世界布局保持不变。`Level05 Baked Terrain` 中 28 个原地面/墙体 MeshRenderer 已关闭并移出 WorldVisualGroup 的显示列表，保留作迁移来源；`Level05StarDust` 继续显示，不改动星尘装饰。
+
+第五关地面 Tile Anchor 为 `(0.5, 0.5, 0)`，墙体外观为 `(0, 0, 0)`，这是原网格地面与墙体相差半格的对齐方式，不要统一修改。两张画布只带 Tilemap 和 TilemapRenderer，不带碰撞器；开启/关闭视觉仍由原 WorldVisualGroup 控制。机关、怪物、巡逻点、存档身份及全关卡碰撞墙均沿用原对象。不要重新开启旧网格渲染器，否则会重叠显示。
 
 ## 瓦片可以多小
 
@@ -34,9 +40,9 @@
 
 ## 直接绘制
 
-已按当前场景实际使用的 Tile 创建 `Assets/Art/Tiles/LevelPalettes`：`L01_庭院`、`L02_雪地`、`L03_洞穴`、`L04_浅色庭园`、`ALL_共用碰撞`。在 Tile Palette 左上角选择，内部按目标画布分组并留空行；各行用途见 [LevelPalettes.md](LevelPalettes.md)。复用原 Tile，保留原图片与动画，不改变 Tile 碰撞配置。第五关没有在用美术 Tile，仍是烘焙网格，未生成空调色板。
+已按当前场景实际使用的 Tile 创建 `Assets/Art/Tiles/LevelPalettes`：`L01_庭院`、`L02_雪地`、`L03_洞穴`、`L04_浅色庭园`、`L05_星夜`、`ALL_共用碰撞`。在 Tile Palette 左上角选择，内部按目标画布分组并留空行；各行用途见 [LevelPalettes.md](LevelPalettes.md)。第一至四关复用原 Tile，保留原图片与动画，不改变 Tile 碰撞配置；第五关使用原图集的独立切片副本。
 
-调色板仅决定“用哪块素材”，Active Tilemap 决定“画到哪里”，切换调色板不会自动切换目标画布。改外观使用 L01～L04 调色板及对应外观画布；改阻挡使用 ALL_共用碰撞及 ALL_碰撞墙_全关卡。调色板中的素材不是 Rule Tile，边角仍需自行选择；第二关道路含四块拼图的切片，需拼接使用。
+调色板仅决定“用哪块素材”，Active Tilemap 决定“画到哪里”，切换调色板不会自动切换目标画布。改外观使用 L01～L05 调色板及对应外观画布；改阻挡使用 ALL_共用碰撞及 ALL_碰撞墙_全关卡。调色板中的素材不是 Rule Tile，边角仍需自行选择；第二关道路含四块拼图的切片，需拼接使用。
 
 1. 打开 `Window > 2D > Tile Palette`。从上表选择目标画布，并确认 Active Tilemap 的名称；不要仅依靠 Hierarchy 的选中状态。
 2. 修改道路、地面或墙体图片时选择对应关卡的外观画布。例如第二关道路选 `L02_道路`。可以把 `Assets/Art/Level02SnowGarden/Tiles` 中已有 Tile 资产加入调色板。

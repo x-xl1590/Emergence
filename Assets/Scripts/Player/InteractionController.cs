@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Perception.Player
 {
-    /// <summary>统一 E 交互：就近选择 NPC 或密码终端；对话仍要求听觉，终端无感官要求。</summary>
+    /// <summary>统一 E 交互：就近选择 NPC 或密码终端；听觉决定能否理解对话，不阻挡交谈。</summary>
     [DisallowMultipleComponent]
     public sealed class InteractionController : MonoBehaviour
     {
@@ -15,16 +15,19 @@ namespace Perception.Player
         [SerializeField, Min(0.1f)] private float _talkRange = 1.2f;
         [Tooltip("声音能穿墙，但交谈需走到 NPC 同侧；这里只阻挡交互，不衰减声音。")]
         [SerializeField] private LayerMask _interactionBlockers;
+        [SerializeField] private DialogueFlow _dialogueFlow;
         private readonly List<Collider2D> _nearby = new List<Collider2D>(16);
         private readonly RaycastHit2D[] _hits = new RaycastHit2D[1];
         private SingingNpc _candidate, _speaker;
         private PasswordTerminal _terminal;
         private PasswordPanel _passwordPanel;
         private int _lineIndex;
-        public bool IsTalking => _speaker != null;
-        public SingingNpc CurrentSpeaker => _speaker;
-        public string CurrentLine => IsTalking ? _speaker.GetLine(_lineIndex) : "";
-        public string Prompt => IsTalking ? "E · 继续    Esc · 结束" :
+        private DialogueLine[] _conversationLines;
+        public bool IsTalking => (_dialogueFlow != null && _dialogueFlow.IsPlaying) || _speaker != null;
+        public SingingNpc CurrentSpeaker => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.ConversationNpc : _speaker;
+        public string CurrentLine => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.CurrentLineText :
+            _speaker != null ? (CanHear ? _conversationLines[_lineIndex].Text : SingingNpc.UnheardDialogue) : "";
+        public string Prompt => IsTalking ? (_dialogueFlow != null ? "E · 继续" : "E · 继续    Esc · 结束") :
             _terminal != null ? (_terminal.IsUnlocked ? "已解锁" : "按 E 输入密码") :
             _candidate != null ? "E · 与" + _candidate.DisplayName + "交流" : "";
 
@@ -33,31 +36,20 @@ namespace Perception.Player
             if (_senses == null) _senses = GetComponent<SenseController>();
             if (_player == null) _player = GetComponent<PlayerController>();
             _passwordPanel = GetComponent<PasswordPanel>();
-            if (_senses != null) _senses.Changed += OnChanged;
         }
         private void OnDisable()
         {
-            if (_senses != null) _senses.Changed -= OnChanged;
             EndConversation();
             if (_passwordPanel != null) _passwordPanel.Close();
             _candidate = null;
             _terminal = null;
         }
-        private void OnChanged(SenseChange change)
-        {
-            if (change.Kind == SenseKind.Hearing && !change.IsEnabled)
-            {
-                EndConversation();
-                _candidate = null;
-            }
-        }
-
-        private bool CanListen => isActiveAndEnabled && _player != null && _player.isActiveAndEnabled &&
-            _senses != null && _senses.isActiveAndEnabled && _senses.IsEnabled(SenseKind.Hearing);
+        private bool CanInteract => isActiveAndEnabled && _player != null && _player.isActiveAndEnabled;
+        private bool CanHear => _senses != null && _senses.isActiveAndEnabled && _senses.IsEnabled(SenseKind.Hearing);
 
         private bool CanReach(SingingNpc npc)
         {
-            if (!CanListen || npc == null || !npc.isActiveAndEnabled ||
+            if (!CanInteract || npc == null || !npc.isActiveAndEnabled ||
                 ((Vector2)(npc.transform.position - transform.position)).sqrMagnitude > _talkRange * _talkRange) return false;
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(_interactionBlockers);
@@ -67,9 +59,10 @@ namespace Perception.Player
         private void Update()
         {
             if (Time.timeScale <= 0f) return;
+            if (_dialogueFlow != null && _dialogueFlow.IsPlaying) return;
             if (IsTalking && (!CanReach(_speaker) || !_speaker.IsTalking)) EndConversation();
             if (IsTalking) { _candidate = null; _terminal = null; return; }
-            if (CanListen) FindCandidate();
+            if (CanInteract) FindCandidate();
             else _candidate = null;
             FindTerminal();
         }
@@ -110,10 +103,11 @@ namespace Perception.Player
         public void HandleInput(bool interact, bool cancel)
         {
             if (!isActiveAndEnabled || Time.timeScale <= 0f) return;
+            if (_dialogueFlow != null && _dialogueFlow.IsPlaying) return;
             if (cancel) { EndConversation(); return; }
             if (interact && !IsTalking)
             {
-                if (CanListen) FindCandidate(); else _candidate = null;
+                if (CanInteract) FindCandidate(); else _candidate = null;
                 FindTerminal();
                 if (_terminal != null)
                 {
@@ -121,17 +115,23 @@ namespace Perception.Player
                     return;
                 }
             }
-            if (!CanListen) { EndConversation(); return; }
+            if (!CanInteract) { EndConversation(); return; }
             if (!interact) return;
             if (IsTalking)
             {
-                if (!CanReach(_speaker) || ++_lineIndex >= _speaker.LineCount) EndConversation();
+                if (!CanReach(_speaker) || !CanHear || ++_lineIndex >= _conversationLines.Length) EndConversation();
                 return;
             }
             FindCandidate();
-            if (_candidate != null && _candidate.BeginConversation())
+            if (_dialogueFlow != null)
+            {
+                if (_candidate != null && _dialogueFlow.TryBeginNpc(_candidate)) _candidate = null;
+                return;
+            }
+            if (_candidate != null && _candidate.BeginConversation(_senses))
             {
                 _speaker = _candidate;
+                _conversationLines = _speaker.GetConversationLines(_senses);
                 _lineIndex = 0;
                 _candidate = null;
             }
@@ -139,8 +139,11 @@ namespace Perception.Player
 
         public void EndConversation()
         {
+            // 此方法供死亡/禁用清理；新对话的 Esc 不会调用它。
+            if (_dialogueFlow != null && _dialogueFlow.IsPlaying) _dialogueFlow.Cancel();
             if (_speaker != null) _speaker.EndConversation();
             _speaker = null;
+            _conversationLines = null;
             _lineIndex = 0;
         }
 

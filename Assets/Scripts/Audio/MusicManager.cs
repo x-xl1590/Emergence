@@ -25,6 +25,8 @@ namespace Perception.Audio
         private bool _fading;
         private string _requestedCueId;
         private float _mixGain = 1f;
+        private bool _dialoguePauseOverride;
+        private readonly bool[] _requestedIgnorePause = new bool[2];
 
         public MusicLibrary Library => _library;
         public string CurrentCueId => _requestedCueId;
@@ -32,6 +34,19 @@ namespace Perception.Audio
         public bool Muted { get => _muted; set { _muted = value; ApplyVolumes(); } }
         /// <summary>对话等临时混音增益，不覆盖用户设定的音乐音量。</summary>
         public float MixGain { get => _mixGain; set { _mixGain = Mathf.Clamp01(value); ApplyVolumes(); } }
+        /// <summary>仅对话持有时保持配乐，世界音源仍由 AudioListener 暂停；结束恢复各声部原请求。</summary>
+        public bool IgnoreListenerPauseForDialogue
+        {
+            get => _dialoguePauseOverride;
+            set { _dialoguePauseOverride = value; ApplyPauseFlags(); }
+        }
+
+        private void ApplyPauseFlags()
+        {
+            if (_sources == null) return;
+            for (int i = 0; i < _sources.Length; i++)
+                if (_sources[i] != null) _sources[i].ignoreListenerPause = _requestedIgnorePause[i] || _dialoguePauseOverride;
+        }
 
         private void Awake()
         {
@@ -57,7 +72,8 @@ namespace Perception.Audio
             if (cue == null || cue.Clip == null) return false;
             if (_requestedCueId == id && _cues[_activeSlot] != null)
             {
-                _sources[_activeSlot].ignoreListenerPause = ignoreListenerPause;
+                _requestedIgnorePause[_activeSlot] = ignoreListenerPause;
+                ApplyPauseFlags();
                 return true;
             }
 
@@ -67,7 +83,8 @@ namespace Perception.Audio
             _gains[next] = 0f;
             _activeSlot = next;
             _requestedCueId = id;
-            AudioCuePlayback.Begin(_sources[next], cue, cue.Loop, ignoreListenerPause);
+            _requestedIgnorePause[next] = ignoreListenerPause;
+            AudioCuePlayback.Begin(_sources[next], cue, cue.Loop, ignoreListenerPause || _dialoguePauseOverride);
             StartFade(next, fadeSeconds < 0f ? _defaultFadeSeconds : fadeSeconds);
             return true;
         }

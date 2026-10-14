@@ -134,6 +134,7 @@ namespace Perception.EditorTests
             foreach (var item in Object.FindObjectsOfType<Door>(true)) AddTarget(item);
             foreach (var item in Object.FindObjectsOfType<DualPlateCharge>(true)) AddTarget(item);
             foreach (var item in Object.FindObjectsOfType<SensePickup>(true)) AddTarget(item);
+            foreach (var item in Object.FindObjectsOfType<DialogueTrigger>(true)) AddTarget(item);
             foreach (var target in targets) Component<SaveIdentity>(target);
             var used = new HashSet<string>();
             // 层级顺序确保再次执行不重新编号；复制对象只给重复的那一份新 ID。
