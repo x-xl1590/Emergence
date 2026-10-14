@@ -920,3 +920,18 @@ MobileInput 是触屏瞬时命令缓存；PlayerInputReader.ReadFrame 合并键�
 MobileControls 在 BeforeSceneLoad 注册 sceneLoaded，在移动平台（或桌面 -mobilePreview）为每个场景创建独立操作画布，缓存玩家、开场与交互组件。菜单场景没有玩家时不创建摇杆。剧情、暂停和失去控制时隐藏摇杆与交互按钮；对话继续使用已有可点击面板，感官继续使用原 Sense HUD。MobileSafeArea 在 LateUpdate 按 Screen.safeArea 与分辨率更新容器锚点，只包裹交互菜单/HUD，不缩小演出黑幕，不改关卡 Transform、碰撞与 SaveIdentity。CanvasScaler 使用 Expand 适配横屏 16:9、长屏和 4:3。Runtime 初始化避免改写仍被其他任务编辑的场景。
 
 PlaytestBuild（Assets/Editor）提供 Windows、Android、IOS 三个命令行入口，固定现有三个启用场景并生成构建结果。Android 为横屏、ARMv7+ARM64、IL2CPP、调试签名可侧载 APK；iOS 导出 Xcode 工程，签名由 GitHub macOS 作业读取 Secrets 完成。流程文件 .github/workflows/playtest.yml，不包含账号密码。编辑器和源代码验证不能替代手机真机验收。
+
+```mermaid
+classDiagram
+    MobileControls --> MobileStick : 场景载入后创建
+    MobileControls --> MobileSafeArea : 创建安全区容器
+    MobileControls --> PlayerController : 读取操作许可
+    MobileStick --> MobileInput : 写入摇杆/释放命令
+    PlayerInputReader --> MobileInput : 每帧读取并消费
+    PlayerController --> PlayerInputReader : ReadFrame
+    OpeningSequenceController --> MobileInput : 向上挣脱
+    MobileSafeArea --> RectTransform : 安全区锚点
+    PlaytestProbe --> MobileStick : 显式命令行验收
+```
+
+PlaytestProbe 仅在带有 -playtestProbe 参数时创建，验证实际 Player 的新游戏触屏开场、多指隔离、暂停恢复和三种比例截图；使用槽号 0 避免写入正式存档。不属于普通玩法流程。仅客户端截图可确认布局，后台隐藏窗口的全黑截图不算视觉通过。

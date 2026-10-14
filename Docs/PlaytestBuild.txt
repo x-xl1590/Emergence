@@ -27,7 +27,7 @@ Apple 登录密码不能代替上述签名材料。当前流程不自动上传 T
 本地命令入口：
 Unity -batchmode -projectPath <项目目录> -executeMethod Perception.BuildTools.PlaytestBuild.Windows -logFile <日志>
 Android 与 IOS 对应替换最后一个方法名。可用 -playtestOutput <目录> 指定产物位置。
-诊断：Windows exe -batchmode -mobilePreview -playtestProbe <证据目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile <日志>。
+诊断：Windows exe -mobilePreview -playtestProbe <证据目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile <日志>。
 诊断不创建存档槽，强制测试跳过演出仅发生在显式命令行模式；正常游戏完全保持原流程。
 
 验收限制：桌面模拟触屏输入和截图不能替代 Android/iPhone 真机；须关注刘海/手势条、同时移动和切换感官、开场向上操作、密码拖动、对话继续、暂停恢复和结局。具体通过结果见交付证据，不应仅根据此说明断言已通过。
