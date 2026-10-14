@@ -27,7 +27,7 @@ security list-keychains -d user -s "$task_keychain" login.keychain-db
 mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
 installed_profile="$HOME/Library/MobileDevice/Provisioning Profiles/$profile_uuid.mobileprovision"
 cp "$RUNNER_TEMP/profile.mobileprovision" "$installed_profile"
-xcodebuild -project build/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' -archivePath build/Emergence.xcarchive archive CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$team" CODE_SIGN_IDENTITY='Apple Distribution' PROVISIONING_PROFILE_SPECIFIER="$profile_name"
+xcodebuild -project build/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' -archivePath build/Emergence.xcarchive archive CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$team" CODE_SIGN_IDENTITY='Apple Distribution' EMERGENCE_PROFILE="$profile_name"
 export IOS_EXPORT_TEAM="$team" IOS_EXPORT_PROFILE="$profile_name"
 python3 - <<'PY'
 import os, plistlib

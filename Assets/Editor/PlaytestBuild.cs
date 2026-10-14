@@ -69,6 +69,19 @@ namespace Perception.BuildTools
                     scenes = scenes, target = target, locationPathName = Path.Combine(root, path),
                     options = BuildOptions.None
                 });
+#if UNITY_IOS
+                if (target == BuildTarget.iOS && report.summary.result == BuildResult.Succeeded)
+                {
+                    string projectPath = UnityEditor.iOS.Xcode.PBXProject.GetPBXProjectPath(Path.Combine(root, path));
+                    var project = new UnityEditor.iOS.Xcode.PBXProject();
+                    project.ReadFromFile(projectPath);
+                    string main = project.GetUnityMainTargetGuid();
+                    project.SetBuildProperty(main, "CODE_SIGN_STYLE", "Manual");
+                    project.SetBuildProperty(main, "PROVISIONING_PROFILE_SPECIFIER", "$(EMERGENCE_PROFILE)");
+                    project.SetBuildProperty(project.GetUnityFrameworkTargetGuid(), "PROVISIONING_PROFILE_SPECIFIER", "");
+                    project.WriteToFile(projectPath);
+                }
+#endif
                 string summary = $"{target}: {report.summary.result}\nErrors: {report.summary.totalErrors}\nBytes: {report.summary.totalSize}\n";
                 File.WriteAllText(Path.Combine(root, target + ".txt"), summary);
                 if (report.summary.result != BuildResult.Succeeded) throw new Exception(summary);
