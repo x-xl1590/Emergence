@@ -2390,6 +2390,8 @@ MonoBehaviour:
   _ascentSeconds: 5.5
   _emptyWalkSeconds: 3
   _titleScene: Assets/Scenes/Start Scene.unity
+  _preparationSeconds: 0
+  _retryPreparationSeconds: 0
 --- !u!4 &682360645
 Transform:
   m_ObjectHideFlags: 0
@@ -5434,6 +5436,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3f15228c5d9b52e43bb23c210f7772f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _continueMotion:
+    SwayDistance: 2
+    SwayAngle: 0.8
+    SwaySpeed: 1.7
+    ClickDistance: 5
+    ClickAngle: 2.5
+  _abandonMotion:
+    SwayDistance: 2
+    SwayAngle: 0.8
+    SwaySpeed: 1.7
+    ClickDistance: 5
+    ClickAngle: 2.5
+  _confirmMotion:
+    SwayDistance: 2
+    SwayAngle: 0.8
+    SwaySpeed: 1.7
+    ClickDistance: 5
+    ClickAngle: 2.5
+  _headingScaleAmplitude: 0.04
+  _descriptionScaleAmplitude: 0.02
+  _textScaleSpeed: 0.35
   _battle: {fileID: 682360644}
   _text: {fileID: 88210783}
   _curtain: {fileID: 1844889454}
@@ -5835,7 +5858,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1353173392
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6063,6 +6086,7 @@ MonoBehaviour:
   _completed:
     m_PersistentCalls:
       m_Calls: []
+  _visionCg: {fileID: 0}
 --- !u!4 &1403586676
 Transform:
   m_ObjectHideFlags: 0
@@ -6923,7 +6947,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 45}
+  m_AnchoredPosition: {x: 0, y: 50}
   m_SizeDelta: {x: 520, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1785180384
@@ -8016,7 +8040,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -45}
+  m_AnchoredPosition: {x: 0, y: -112}
   m_SizeDelta: {x: 520, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1882788852

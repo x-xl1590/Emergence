@@ -75,8 +75,6 @@ namespace Perception.Audio
         [SerializeField] private GameObject _titleOverlay;
         [SerializeField] private string _titleMusicId = "BGM01";
         [SerializeField] private RoomMusicBinding[] _rooms = new RoomMusicBinding[0];
-        [Tooltip("默认只使用死亡曲自身入场，避免叠加独立碎裂和失败声。")]
-        [SerializeField] private string _deathMusicId = "NEW_DEATH_BGM";
         [SerializeField] private string _goodEndingMusicId = "NEW_END_VOCAL";
         [SerializeField] private string _ordinaryEndingMusicId = "NEW_END_PARTIAL";
         [SerializeField] private string _silenceEndingMusicId = "NEW_END_SILENCE";
@@ -85,13 +83,8 @@ namespace Perception.Audio
         [SerializeField] private string _automaticEndingMusicId = "NEW_END_VOCAL";
         [Tooltip("自动候选的语义仍待结局脚本确认，当前只是能试听的占位。")]
         [SerializeField] private bool _automaticEndingIsProvisional = true;
-        [Tooltip("死亡起始提示后，真实逐字显现的小字音。可以在库中换成独立低音量素材。")]
-        [SerializeField] private string[] _deathTextCharacterCues = { "NPC_TEXT_ENTRANCE_A", "NPC_TEXT_ENTRANCE_B" };
-        [Tooltip("默认只播死亡整句入场音，符合需求表去重；确实需要逐字时再手动开启。")]
-        [SerializeField] private bool _enableDeathTextCharacterSounds;
         [SerializeField] private string _ordinaryTextCharacterCue = "NPC_TEXT_ENTRANCE_A";
         [SerializeField, Min(0.05f)] private float _textCharacterInterval = 0.16f;
-        [SerializeField, Min(0f)] private float _deathTextStartGap = 0.22f;
         [SerializeField, Range(0f, 1f)] private float _dialogueMusicGain = 0.45f;
         private sealed class MusicRequest
         {
@@ -122,14 +115,11 @@ namespace Perception.Audio
         }
         [SerializeField] private string _deathFractureCue = "DEATH_FRACTURE_SHORT";
         [SerializeField] private string _openingHeartCue = "OPENING_CAGE_HEART_LOOP";
-        private float _deathMusicAt;
-        private bool _deathMusicStarted;
         private readonly HashSet<string> _playedShortMusic = new HashSet<string>();
         private SenseKind _pendingAcquire;
         private string _selectionKey;
         private string _endingCue;
         private double _nextTextCharacterTime;
-        private int _deathTextCharacterIndex;
         private bool _titleWasVisible;
         private string _musicBeforeTitle;
         private bool _automaticEndingStarted;
@@ -152,7 +142,6 @@ namespace Perception.Audio
             foreach (var presenter in _textPresenters)
             {
                 if (presenter == null) continue;
-                presenter.MessageBegan += OnMessage;
                 presenter.CharacterRevealed += OnCharacterRevealed;
             }
             _selectionKey = null;
@@ -166,7 +155,6 @@ namespace Perception.Audio
             foreach (var presenter in _textPresenters)
             {
                 if (presenter == null) continue;
-                presenter.MessageBegan -= OnMessage;
                 presenter.CharacterRevealed -= OnCharacterRevealed;
             }
             if (_sfx != null) _sfx.StopOwner(this);
@@ -218,8 +206,7 @@ namespace Perception.Audio
             }
             if (_dead)
             {
-                if (_deathAudioAllowed && !_deathMusicStarted && Time.unscaledTime >= _deathMusicAt)
-                { _deathMusicStarted = true; _music.Play(_deathMusicId, .15f); }
+                // 死亡只保留一次短碎裂，停留多久都不接背景音乐。
                 return;
             }
             if (!string.IsNullOrEmpty(_endingCue)) return;
@@ -245,8 +232,7 @@ namespace Perception.Audio
             _titleWasVisible = false;
             if (_dead)
             {
-                if (_deathAudioAllowed) _music.Play(_deathMusicId, 0.15f);
-                else _music.Stop(0f);
+                _music.Stop(0f);
             }
             else if (!string.IsNullOrEmpty(_endingCue)) _music.Play(_endingCue);
             else if (IsOpening) _music.Stop(0f);
@@ -329,11 +315,10 @@ namespace Perception.Audio
             _dead = true;
             _endingCue = null;
             _requests.Clear(); _hadOverride = false;
-            _deathMusicStarted = false; _deathMusicAt = Time.unscaledTime + 1.05f;
             if (_sfx != null)
             {
                 _sfx.StopAll();
-                // 独立短碎裂先行；快速重生不截断它的尾音，下一次死亡 StopAll 统一清理。
+                // 死亡仅播一次短碎裂；快速重生保留尾音，下次死亡统一清理。
                 _sfx.PlayOneShot(_deathFractureCue, _sfx, _deathAudioAllowed);
             }
             if (_music != null) _music.Stop(0f);
@@ -353,37 +338,15 @@ namespace Perception.Audio
             if (!lethal && !_dead && _sfx != null) _sfx.PlayOneShot("BULLET_HIT", this, CanHear);
         }
 
-        private void OnMessage(string text, int priority)
-        {
-            if (priority >= 100 && _sfx != null && !IsOpening && _deathAudioAllowed &&
-                (_respawn == null || !_respawn.IsRetrying))
-            {
-                _sfx.PlayOneShot("DEATH_TEXT_APPEAR", this, _deathAudioAllowed);
-                _nextTextCharacterTime = Time.realtimeSinceStartupAsDouble + _deathTextStartGap;
-                _deathTextCharacterIndex = 0;
-            }
-        }
-
         private void OnCharacterRevealed(char character, int priority)
         {
             if (_sfx == null || IsOpening || AudioListener.pause) return;
             double now = Time.realtimeSinceStartupAsDouble;
             if (now < _nextTextCharacterTime) return;
-            string cue;
-            if (priority >= 100)
-            {
-                if (!_deathAudioAllowed || (_respawn != null && _respawn.IsRetrying)) return;
-                if (!_enableDeathTextCharacterSounds) return;
-                if (_deathTextCharacterCues == null || _deathTextCharacterCues.Length == 0) return;
-                cue = _deathTextCharacterCues[_deathTextCharacterIndex++ % _deathTextCharacterCues.Length];
-            }
-            else
-            {
-                if (!CanHear || _dead) return;
-                cue = _ordinaryTextCharacterCue;
-            }
-            if (string.IsNullOrEmpty(cue)) return;
-            if (_sfx.PlayOneShot(cue, this, priority >= 100 ? _deathAudioAllowed : CanHear))
+            // 死亡提示保持无声，避免与唯一的碎裂反馈叠加。
+            if (priority >= 100 || !CanHear || _dead) return;
+            if (string.IsNullOrEmpty(_ordinaryTextCharacterCue)) return;
+            if (_sfx.PlayOneShot(_ordinaryTextCharacterCue, this, CanHear))
                 _nextTextCharacterTime = now + _textCharacterInterval;
         }
 

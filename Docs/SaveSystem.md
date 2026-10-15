@@ -82,3 +82,13 @@ HearingNoisePresenter --> AudioPreferences : 音效增益
 2026-10-11：Unity 编译及 `SAVE_CHECKS_PASS` 跨场景 Play Mode 回归通过，标题设置与三槽界面已检查实际显示。尚未执行最终平台构建。
 
 `Perception → UI → 验证三存档与标题设置` 使用独立临时目录执行跨场景 Play Mode 检查，不写玩家正式存档；测试后恢复音量。覆盖三槽独立、备份恢复、UGUI 按钮/滑条、覆盖确认、新游戏开场、继续检查点复活、机关及拾取保留、箱子复位。最终构建验证另行执行。
+
+## 2026-10-15 封面按钮 PNG
+
+`Start Scene / UI / Panel` 的 StartButton、ContinueButton、SettingButton、ExitButton 使用用户提供的两张透明 PNG：`Assets/Art/UI/TitleButtons/TitleButton_Normal.png`（蓝色常态）与 `TitleButton_Pressed.png`（灰色按下态）。原 PNG 字节不改；Sprite 导入只裁掉外围透明空白，两态使用同一裁剪矩形，关闭压缩及 Mipmap。
+
+四个原 UGUI Button 继续使用 Sprite Swap：Image 默认、悬停、选中及禁用的图片引用为蓝图，Pressed Sprite 为灰图。保留按钮当前宽度、中心、顺序与点击事件，将高度统一约束为 86.3，Image 等比显示，避免边角压扁。四个标题标签保留圆体、字号28及原文案，只将文字改为适配浅底的深灰。设置、存档和覆盖确认子面板保持原样。
+
+当前干净封面 `Assets/Art/1014/592fbde9ffd92c9ef8ff7699405ecfec.png` 与用户效果参考一致，继续沿用；不把绘画软件截图作为游戏背景。开始、继续、设置、退出与音效仍使用原 SaveMenuController 和 UiAudioFeedback，没有新增运行时逻辑。
+
+一次性编辑期工具位于 `Assets/Tests/Editor/TitleButtonPngInstaller.cs`，只保存标题场景的目标视图字段，保留前后场景副本并验证其余组件未变。原按钮资源留在原位。常态、按下态与两种尺寸的真实 UGUI 渲染预览及检查报告放在桌面工作区 `工作材料/20261015_封面按钮PNG替换`。

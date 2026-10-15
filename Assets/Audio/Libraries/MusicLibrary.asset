@@ -13,14 +13,6 @@ MonoBehaviour:
   m_Name: MusicLibrary
   m_EditorClassIdentifier: 
   _cues:
-  - _id: NEW_DEATH_BGM
-    _clip: {fileID: 8300000, guid: f90bd9a69c5caf040841d661ad6f8543, type: 3}
-    _volume: 0.45
-    _loop: 1
-    _startSeconds: 1.05
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
-    _priority: 192
   - _id: NEW_END_SILENCE
     _clip: {fileID: 8300000, guid: 342833d307ac562ba40b7ab05e134b4b, type: 3}
     _volume: 0.45

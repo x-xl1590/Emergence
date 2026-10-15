@@ -1,0 +1,225 @@
+[
+  {
+    "id": 1,
+    "title": "重走旧路",
+    "rows": [
+      "..w...",
+      "..ggw.",
+      "..w...",
+      "wgg...",
+      "..w...",
+      "..w...",
+      "woowwe"
+    ],
+    "start": [
+      2,
+      0
+    ],
+    "shadows": [],
+    "crystals": [
+      [
+        4,
+        1
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        6
+      ]
+    ],
+    "intro": [
+      "收齐水晶，走向星光。",
+      "白砖离开即碎；绿砖可踩两次。",
+      "橙砖永久存在。"
+    ],
+    "solution": "DRRLLDDLLRRDDDLLRRRRR",
+    "solution_steps": 21,
+    "solver_nodes": 22
+  },
+  {
+    "id": 2,
+    "title": "最后的红砖",
+    "rows": [
+      ".wwgww.",
+      "gwrgrwg",
+      "wrrgrrw",
+      "wwgggww",
+      "..rgr..",
+      "...g...",
+      "...r...",
+      "...e..."
+    ],
+    "start": [
+      5,
+      0
+    ],
+    "shadows": [],
+    "crystals": [
+      [
+        3,
+        0
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        6,
+        2
+      ]
+    ],
+    "intro": [
+      "离开任意红砖，所有红砖一起消失。",
+      "为最后一段路，留住红砖。"
+    ],
+    "solution": "DRDDLLLUUULLDLDDRRRDDDD",
+    "solution_steps": 23,
+    "solver_nodes": 131
+  },
+  {
+    "id": 3,
+    "title": "绕行的代价",
+    "rows": [
+      "ggggggw",
+      "g...rg.",
+      "gwwwww.",
+      "w....w.",
+      "wrwwww.",
+      "wr.....",
+      ".e....."
+    ],
+    "start": [
+      6,
+      0
+    ],
+    "shadows": [],
+    "crystals": [
+      [
+        3,
+        0
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        1,
+        5
+      ]
+    ],
+    "intro": [
+      "绕路之前，记住哪里还能回来。",
+      "红砖上的水晶，也要带走。"
+    ],
+    "solution": "LLLRRDDLLLLLDDDRD",
+    "solution_steps": 17,
+    "solver_nodes": 20
+  },
+  {
+    "id": 4,
+    "title": "第一印象",
+    "rows": [
+      "wgg.www",
+      "ggggwww",
+      "ggg.www",
+      "w...r..",
+      "r...r..",
+      "e......"
+    ],
+    "start": [
+      0,
+      0
+    ],
+    "shadows": [],
+    "crystals": [
+      [
+        4,
+        1
+      ],
+      [
+        0,
+        4
+      ]
+    ],
+    "intro": [
+      "有些近路，只能走一次。",
+      "收齐水晶，再告别红砖。"
+    ],
+    "solution": "DRRRRLLDLLDDD",
+    "solution_steps": 13,
+    "solver_nodes": 64
+  },
+  {
+    "id": 5,
+    "title": "同行的影子",
+    "rows": [
+      "g.r..r.g",
+      "g.rgwr.g",
+      "g.rgwr.g",
+      "ggggwggg",
+      "gr.ww.rg",
+      "grwwwwrg",
+      "g.wwww.g",
+      "e......."
+    ],
+    "start": [
+      0,
+      3
+    ],
+    "shadows": [
+      [
+        7,
+        3
+      ]
+    ],
+    "crystals": [
+      [
+        0,
+        0
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        7,
+        6
+      ]
+    ],
+    "intro": [
+      "影子跟你同向移动，也会踩碎地砖。",
+      "影子不能进入虚空或出口；前方没砖时停留，你仍可移动。",
+      "影子不收水晶，也会挡住你所在的路线。"
+    ],
+    "original_rows": [
+      "g.r..r.g",
+      "g.rgwr.g",
+      "g.rgwr.g",
+      "ggggwggg",
+      "gr.ww.rg",
+      "grwwwwrg",
+      "g.wwww.g",
+      "e......."
+    ],
+    "corrections": [],
+    "source_note": "PDF第15页逐格原图，完整保留；按作者确认的影子遇空原地停留规则，穷尽3727状态仍无解。此文件只用于作者审阅；试玩采用levels.json中逐格记录的可玩修正。",
+    "solution": "",
+    "solution_steps": 0,
+    "solver_nodes": 3727
+  }
+]

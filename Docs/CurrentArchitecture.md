@@ -885,7 +885,7 @@ EndingUiSetup ..> DeathTextRelay : 读取主场景字幕样式
 
 ### 音频库与实际播放口补齐（2026-10-15）
 
-- 仍使用原 MusicManager / SfxManager，分别读取两个库，无新框架或插件。GameplayAudioDirector 新增按 owner/优先级的临时音乐请求，死亡清理，离开事件恢复房间曲；死亡先独立短碎裂，持续死亡才接背景循环。
+- 仍使用原 MusicManager / SfxManager，分别读取两个库，无新框架或插件。GameplayAudioDirector 新增按 owner/优先级的临时音乐请求，死亡清理，离开事件恢复房间曲；死亡仅播放一次短碎裂，不续播背景音乐。
 - AudioCueEndpoint 位于 Assets/Scripts/Audio，是 UnityEvent/动画事件可调用的 Play/Stop 接口。主场景 Presentation Audio/Audio Event Slots 下的备用/未定位项均已填库ID；不会自动猜测剧情。未定位项并不等于已完成玩法触发。
 - PlayerFootstepAudio 挂 Player，依赖实际刚体位移、ActorMotor2D、Health、SenseController、PlayerRespawn、SfxManager，过滤顶墙/传送/重生，普通与雪地按检查点，台阶由显式 BeginStairs/EndStairs 决定。独立于动画/移动以避免更换美术破坏声音。
 - SmellPresenter 仅新增 BecameVisible 表现事件；SmellRevealAudio 挂 Player，订阅真实气味粒子从无到有，首次呼气，后续节流路径显现。它不创建气味或规则。
@@ -913,6 +913,100 @@ EndingAudioDirector --> MusicManager
 EndingAudioDirector --> SfxManager
 ```
 
+## 独立第五关星野机关（2026-10-15）
+
+`Level05_Starfield_Prototype.unity` 按 Excel 格子、浮动文本框及截图实现，独立于 GameScenes。探索和终局在同一场景中以两个根切换，完整机关与实现取值见 [StarfieldPrototype.md](StarfieldPrototype.md)，验收记录见 `StarfieldPrototypeQA/`。
+
+```mermaid
+classDiagram
+StarfieldCourse --> SenseController : 开局配置
+StarfieldRegion --> PlayerCameraFollow : 分岔巡视
+StarfieldRegion --> SoundEmitter : 声源触发
+StarfieldRegion --> PlayerRespawn : 检查点
+StarfieldRegion --> EnemyBrain : 教学启停
+StarfieldRegion --> StarfieldWeatherEmitter : 无伤预演
+StarfieldIceMemory --> Tilemap : 支撑与淡出
+StarfieldIceMemory --> Health : 坠落
+StarfieldOneWayGate --> PlayerController : 方向许可
+StarfieldFinalGate --> StarfieldOneWayGate : 支路完成
+StarfieldShadowTarget ..|> IChaseTarget
+EnemyBrain --> StarfieldShadowTarget : 发现与最后位置搜索
+StarfieldWeatherEmitter --> AmbientProjectile : 天气碰撞
+StarfieldFinalEntrance --> EndingBattle : 同场景激活终局
+StarfieldFinalWaves --> EndingBattle : 只读阶段与保留感官
+StarfieldFinalWaves --> EndingProjectile : 10、20、30秒波次
+StarfieldHoming --> EndingProjectile : 限时转向
+StarfieldFinalEnemy --> Rigidbody2D : 追踪与注视停步
+StarfieldMechanismVisual --> PlayerRespawn : 检查点图片
+StarfieldPreparation --> EndingBattle : 准备期提示
+```
+
+运行时新增组件位于 `Assets/Scripts/Starfield`。四感官、移动、重生、伤害和嗅觉渲染继续复用原组件。终局在独立场景中的 EndingBattle 实例保持 60+60+60 秒；禁用该实例的默认 EndingBarrage 更新，用 StarfieldFinalWaves 发射，死亡/放弃/三结局仍由原 EndingBattle 管理。Health.ProtectFor 和 EndingProjectile.Steer 是小型共用接口；EndingBattle 准备时间默认 0，仅新场景设为 7/3 秒。
+
+机关生成、外观接线与验收工具仅允许隔离批处理工程运行，不在正式编辑器切换或保存当前场景。交付的独立场景直接打开 Play，无需运行生成工具。原 `StarfieldPlayProbe` 是上一版基线测试，本版使用 `StarfieldMechanismProbe` 与 `StarfieldEndingBranchProbe`。
+
+
+
+## 冰台小游戏接入（2026-10-15）
+
+独立第五关的两处冰台分别进入附件 Valdi Shadows 的第三关“绕行的代价”和第五关“同行的影子”。第三关通往箱区，第五关完成打开左路单向门；取消或失败不提交完成。旧渐隐冰台组件已停用，地图冰面改为小游戏区域的阻挡外观。小游戏期间暂停探索、隐藏 HUD，返回恢复生命、感官和检查点；180 秒三阶段终局保持原配置。实现、入口、资源来源和验证边界见 [StarfieldIceChallenges.md](StarfieldIceChallenges.md)。此说明替代上文旧冰台玩法。
+
+## 放弃按钮四帧动画（2026-10-15）
+
+EndingView.Awake 在原 `_abandon` Button 上自动添加 EndingAbandonAnimation，独立负责表现，不读取或修改战斗状态。所有使用 EndingView 的场景共用此接入，无需手动挂载。原 Button 和点击事件不变，旧子对象隐藏，生成两个无射线拦截的 RawImage；点击区域扩展到 520×200 并下移65，覆盖图中文字，与上方继续按钮分离。Resources/EndingAbandon 下 Frame0～Frame3 为附件原始四张血迹 PNG，Label 为附件原始透明文字 PNG；第一帧已有文字，其余帧叠加 Label，不修改原图。统一原画画布比例避免抖动，默认6 FPS（约0.667秒循环）；组件 Inspector 的 Frames Per Second 可调整。OnEnable 回首帧，Update 使用 unscaledDeltaTime，死亡暂停仍播放，隐藏停止。原剧情文案和存档/放弃流程未改。
+
+```mermaid
+classDiagram
+EndingView --> EndingAbandonAnimation : Awake 接入原按钮
+EndingAbandonAnimation --> RawImage : 四帧与文字层
+EndingAbandonAnimation --> Resources : 原始PNG
+```
+
+静态检查四帧与文字资源、原按钮事件保留；仍需 Unity Play Mode 验证编译、视觉位置、暂停循环与点击分支。未宣称完成构建验证。
+
+放弃按钮空引用修复：原 Button.targetGraphic 指向 TMP，Selectable.image 的 Image 转换返回 null；初始化改为 GetComponent<Image>() 获取按钮本体射线区域，并先验证 Button/RectTransform/Image，再隐藏旧子对象。保持原点击事件，透明本体 Image 明确保留 raycastTarget。
+
+### 放弃与确认点击演出（替代上文循环版，2026-10-15）
+
+EndingView 对 `_abandon` 和 `_confirm` 调用同一 EndingAbandonAnimation.Initialize；显式初始化支持初始隐藏按钮，不依赖 Awake 次序。待机只显示原画文字，确认按钮叠加用户提供的 Confirm.png；点击后四帧血迹播放一次（默认9 FPS，约0.444秒），文字闪烁、纯视觉子层压缩回弹，不改变按钮碰撞/点击区域。第一帧原画已有放弃文字，单独文字层仅在其余帧显示。PlayClick 使用真实时间，复用 SfxManager 的 UI_TAP_01/UI_CONFIRM，忽略 AudioListener 暂停并遵循原音效音量。
+
+EndingView.AnimateChoice 暂时锁住菜单 CanvasGroup，演出结束后调用原 ChooseAbandon/Abandon，finally 恢复交互；重复点击被 `_choicePlaying` 拦截，按钮隐藏使 VisibilityVersion 改变，取消旧演出提交。OnEnable/OnDisable 恢复文字、透明度与视觉缩放。没有新增 Update 循环，不改变战斗、存档或选择规则。无需 Inspector 手动接线。组件编译与资源引用检查之外，真实点击、声音听感及画面仍需 Play Mode 验证。
+
+### 继续感受流彩按钮（2026-10-15）
+
+EndingView.Awake 给原 `_continue` Button 自动添加并显式初始化 EndingContinueAnimation，独立管理两个 RawImage 的材质和按下反馈。Resources/EndingContinue/Border.png、Label.png 为附件原始分层图，合成参考图不重复叠加。FlowColor.shader 沿原笔刷透明轮廓生成彩色边缘与循环扫光，内侧低透明度；字体层按空间与真实时间变色、局部闪亮。组件 Update 传入 unscaledTime，死亡暂停仍循环；子图不拦截射线，本体透明 Image 保留原 Button 事件、扩大点击高度到120。材质实例在 OnDestroy 销毁，隐藏仅停更新。
+
+IPointerDownHandler 仅左键且可交互时播放新合成 StarPress.wav 并轻缩视觉；原 Button.onClick 仍在有效松开后 ContinueAfterDeath，拖出松开不提交，PointerUp/Exit/Disable 恢复缩放。兼容键盘 Submit 原生语义。新铃音为48kHz、双声道、16位PCM、1.15秒，六个上升音与衰减泛音/立体声尾音，无外部录音素材。独立音源挂在常驻 Canvas 并 ignoreListenerPause，遵循 AudioPreferences.Effects，松开隐藏按钮不截断尾音；销毁组件清理音源。无需 Inspector 手动接线。
+
+```mermaid
+classDiagram
+EndingView --> EndingContinueAnimation : 初始化原继续按钮
+EndingContinueAnimation --> RawImage : 边框与文字
+EndingContinueAnimation --> Material : FlowColor真实时间参数
+EndingContinueAnimation --> AudioSource : 按下播放StarPress
+EndingContinueAnimation --> AudioPreferences : 音效音量
+```
+
+### 按钮血迹常显与轻微摆动（2026-10-15）
+放弃和确认默认静态显示血迹 Frame1，点击四帧结束保留 Frame3，重新打开恢复默认帧。三个按钮仅视觉子层使用真实时间做约1.2%呼吸形变、2像素左右摆动与约0.8度倾斜；按下压缩，松开短促衰减回弹。放弃/确认点击时由原四帧协程接管缩放与摆动，避免 Update 竞争；原继续松开提交、放弃延后提交、菜单防重复与音效保持现状。禁用清理按住状态并复原视觉变换，点击区域不随动。此条替代上文待机无血迹的说明。
+
+### 动效调参面板与上方文字缩放（2026-10-15）
+EndingView 的 Inspector 新增三个 ButtonMotionSettings 折叠区（Continue Motion、Abandon Motion、Confirm Motion），分别设置 Sway Distance、Sway Angle、Sway Speed、Click Distance、Click Angle。对象引用传给原表现组件，运行时调节立即生效；在非运行模式修改现有 EndingView 并保存场景即可永久保留，无需给运行时生成的组件配置。标题和说明在 LateUpdate 按原始缩放叠加正弦循环，默认幅度4%/2%、每秒0.35次；菜单打开重置相位，关闭/禁用恢复原缩放。三个文本参数亦在同一 Inspector 调节，幅度0关闭对应文字缩放。默认不改文案和点击流程，无新增 MonoBehaviour。
+
+继续与放弃构图调整（2026-10-15）：两个按钮原画层放大15%，死亡选择局部中心分别y=25/-250，中心距275，保留独立固定点击区域；确认页局部y=-80。继续原画层固定顺时针校正6度抵消原图斜排，默认摆角降至0.25度、点击摆角1度，Inspector仍可调。GIF另导出透明背景版（GIF仅支持单级透明），使用相同原画层和流彩公式离线渲染，统一5秒循环周期。实际不同分辨率构图尚需Unity试玩核对。
+### 场景原生UGUI按钮（2026-10-15）
+
+EndingScene 与 Level05_Starfield_Prototype 中原继续/放弃/确认 Button 的 fileID、事件及 EndingView 引用保留；命名为 Continue Button / Abandon Button / Confirm Button，旧文字边框子对象禁用以保留可恢复来源。新增 Animated Visual 子层及 Border Flow、Continue Label、Blood Frames、Abandon Label、Confirm Label 原生 RawImage，纹理、静态血迹与流彩材质已保存到场景。放弃和确认原画尺寸由529×297.5625再放大约20%至635×357.1875；死亡页放弃y=-285，与继续y=25相距310。继续点击区域600×140，下方600×240。Resources/EndingContinue 的 BorderFlow/TextFlow 为编辑态可见的流彩材质，运行时克隆材质避免修改源资产。
+
+EndingView 不再覆写三个按钮位置。表现组件的视觉/图片引用已序列化，Initialize 优先使用已接线UGUI，不隐藏新子层、不创建重复图片、不覆写已有按钮尺寸与位置；仅旧的未迁移实例保留运行时创建回退。动画仅作用于 Animated Visual，编辑尺寸/位置请调整按钮本体或它下面各 RawImage；不要把永久布局偏移放在动画控制的 Animated Visual 上。Inspector EndingView 的摇晃参数仍生效。现有顶部文字和继续/放弃的提交规则保持原样。
+
+编辑方式：退出Play，展开EndingView对应Canvas的死亡/确认菜单分区，临时启用菜单与目标分区预览，直接选择原生RawImage调整RectTransform或替换Texture；调整后保存场景。运行时会根据流程自动显隐。修改前源文件备份保存在工作区tmp/ending-ugui-backup。已验证场景本地fileID引用、无重复fileID和脚本编译；Unity编辑器实际场景重载与试玩尚未验证。
+
+
+## 石天使原 GIF 动画（2026-10-15）
+
+GameScenes 两只已确认的 DarknessWatcher 实例（L05 与 L05_Upper 层级）改用 StoneAngel 的 13 帧透明素材及 1.04 秒原动作循环。仍由原 FourDirectionAnimator 驱动 Animator，保留三个兼容参数；DarknessWatcherPresenter/VisionLink 继续管理状态、声音和显隐。本次只新增素材、动画控制器和隔离编辑器检查工具，没有新增或修改运行时逻辑。具体路径、实例、导入与验证见 [StoneAngelAnimation.md](StoneAngelAnimation.md)。
+
 ## 移动端试玩输入（2026-10-15）
 
 MobileInput 是触屏瞬时命令缓存；PlayerInputReader.ReadFrame 合并键盘和摇杆，仍由 PlayerController 判定暂停、开场、交互和感官条件。MobileStick 使用 UGUI 多指指针 ID 捕获，在抬起、禁用、切后台和失焦时清空输入。OpeningSequenceController 也读取摇杆向上量，手机不再依赖 W；OpeningPrelude 移动端提示保持原教学顺序。
@@ -935,3 +1029,20 @@ classDiagram
 ```
 
 PlaytestProbe 仅在带有 -playtestProbe 参数时创建，验证实际 Player 的新游戏触屏开场、多指隔离、暂停恢复和三种比例截图；使用槽号 0 避免写入正式存档。不属于普通玩法流程。仅客户端截图可确认布局，后台隐藏窗口的全黑截图不算视觉通过。
+
+
+## 第三关地下有限视野（2026-10-15）
+
+`UndergroundDarkness` 挂在 L03_岩壁外观，读取原玩家、SenseController、Main Camera 与该 Tilemap；Awake 创建世界遮罩，LateUpdate 按位置/视觉状态决定是否显示，离开/禁用立即撤销，OnDestroy 释放材质和网格。普通视觉受圆形柔边限制，气味/听觉/HUD 与世界模拟保持原逻辑。直接引用 URP Shader，不改共享灯光或存档。接线、参数与验证见 [UndergroundDarkness.md](UndergroundDarkness.md)。
+
+
+### 死亡仅短音效（2026-10-15修订）
+普通关卡与独立结局死亡都只播一次 DEATH_FRACTURE_SHORT（约1.05秒，不循环）。删除延迟续播死亡背景音乐，死亡/继续/放弃选择期间没有背景曲；普通死亡提示字音同时停用，避免叠加。保留原听觉门控、主动重试静音和重生规则。MusicLibrary 移除 NEW_DEATH_BGM，原长曲文件仅留档。结局结果配乐仍按原三种结果播放。替换碎裂声请修改 SfxLibrary 中 DEATH_FRACTURE_SHORT 的 Clip。
+
+### 第五关独立启动修复与小游戏人物（2026-10-15）
+
+StarfieldCourse（第五关专属）：位于 Systems；依赖序列化 World、Player、PlayerCameraFollow。Awake 以 -200 顺序恢复独立场景启动状态，Start 等原组件初始化后配置本关感官与叙述，不覆盖 Arrival 的7秒锁定。旧 LevelFlow 仅从第五关移除；其同物体 PlayerRespawn 保留。
+
+StarfieldIceChallenge → ValdiGame.ConfigurePlayerAppearance：只传入世界主角图片与动画资源；ValdiGame 使用私有 SpriteRenderer 采样 Sprite 曲线，再显示到 UGUI Image。棋盘规则仍由 BoardModel 唯一维护，人物图像不带物理或第二个玩家控制器。采样对象随挑战销毁。Level05StandaloneMenu 仅编辑器导航，直接复用挑战 Enter 和返回流程，无运行时场景组件。
+
+场景修复保留资源 .meta/GUID，将37个超界场景内部ID映射为合法唯一ID。后续生成/追加场景对象时必须避开SceneRoots的 Int64.MaxValue，不得简单用场景最大编号递增。

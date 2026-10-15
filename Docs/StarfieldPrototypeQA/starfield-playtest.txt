@@ -1,0 +1,22 @@
+PASS player input active
+PASS four senses unlocked
+PASS world visible
+PASS spawn correct
+PASS final gates locked before completing a route
+PASS pause works
+PASS resume works
+PASS checkpoint accepted
+PASS retry accepted
+PASS retry returns to C1
+PASS retry closes senses
+PASS one-way gate blocks reverse side
+PASS one-way gate opens from route side
+PASS one route unlocks both final gates
+PASS ice supports player after fading
+PASS walked ice fades
+PASS scent trail retained
+PASS ice gap respawns at checkpoint
+PASS weather emits projectiles
+PASS entrance loads existing ending
+PASS existing ending battle active
+PASS no runtime errors

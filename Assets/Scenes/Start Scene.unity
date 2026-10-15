@@ -1324,7 +1324,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -374, y: -382}
-  m_SizeDelta: {x: 298.7842, y: 56.022}
+  m_SizeDelta: {x: 298.7842, y: 86.3}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &289802661
 MonoBehaviour:
@@ -1355,10 +1355,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 21300000, guid: 94f0bbbb91c44354ab6925328dce145d, type: 3}
-    m_PressedSprite: {fileID: 21300000, guid: 9ecce346925ce6b4dbe765240639b169, type: 3}
-    m_SelectedSprite: {fileID: 21300000, guid: 94f0bbbb91c44354ab6925328dce145d, type: 3}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+    m_PressedSprite: {fileID: -5208222659734800336, guid: 3a3f6d215a2f84c4d85ac979c3d5a11b, type: 3}
+    m_SelectedSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+    m_DisabledSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -1402,9 +1402,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: fa77f809f543db741b7a11ed24218530, type: 3}
-  m_Type: 1
-  m_PreserveAspect: 0
+  m_Sprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -1780,7 +1780,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -374, y: -284}
-  m_SizeDelta: {x: 298.7842, y: 56.022}
+  m_SizeDelta: {x: 298.7842, y: 86.3}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &388818018
 MonoBehaviour:
@@ -1811,10 +1811,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 21300000, guid: 94f0bbbb91c44354ab6925328dce145d, type: 3}
-    m_PressedSprite: {fileID: 21300000, guid: 9ecce346925ce6b4dbe765240639b169, type: 3}
-    m_SelectedSprite: {fileID: 21300000, guid: 94f0bbbb91c44354ab6925328dce145d, type: 3}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+    m_PressedSprite: {fileID: -5208222659734800336, guid: 3a3f6d215a2f84c4d85ac979c3d5a11b, type: 3}
+    m_SelectedSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+    m_DisabledSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -1858,9 +1858,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: fa77f809f543db741b7a11ed24218530, type: 3}
-  m_Type: 1
-  m_PreserveAspect: 0
+  m_Sprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -2427,7 +2427,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4290438901
-  m_fontColor: {r: 0.96, g: 0.9, b: 0.73, a: 1}
+  m_fontColor: {r: 0.12156863, g: 0.16470589, b: 0.1764706, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2538,20 +2538,14 @@ MonoBehaviour:
   _titleOverlay: {fileID: 4503972}
   _titleMusicId: BGM01
   _rooms: []
-  _deathMusicId: NEW_DEATH_BGM
   _goodEndingMusicId: NEW_END_VOCAL
   _ordinaryEndingMusicId: NEW_END_PARTIAL
   _silenceEndingMusicId: NEW_END_SILENCE
   _autoPlayEnding: 0
   _automaticEndingMusicId: NEW_END_VOCAL
   _automaticEndingIsProvisional: 1
-  _deathTextCharacterCues:
-  - NPC_TEXT_ENTRANCE_A
-  - NPC_TEXT_ENTRANCE_B
-  _enableDeathTextCharacterSounds: 0
   _ordinaryTextCharacterCue: NPC_TEXT_ENTRANCE_A
   _textCharacterInterval: 0.16
-  _deathTextStartGap: 0.22
   _dialogueMusicGain: 0.45
   _deathFractureCue: DEATH_FRACTURE_SHORT
   _openingHeartCue: OPENING_CAGE_HEART_LOOP
@@ -3429,7 +3423,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4290438901
-  m_fontColor: {r: 0.96, g: 0.9, b: 0.73, a: 1}
+  m_fontColor: {r: 0.12156863, g: 0.16470589, b: 0.1764706, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3970,7 +3964,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -374, y: -185}
-  m_SizeDelta: {x: 298.7842, y: 56.022}
+  m_SizeDelta: {x: 298.7842, y: 86.3}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1185493980
 MonoBehaviour:
@@ -4001,10 +3995,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 21300000, guid: 94f0bbbb91c44354ab6925328dce145d, type: 3}
-    m_PressedSprite: {fileID: 21300000, guid: 9ecce346925ce6b4dbe765240639b169, type: 3}
-    m_SelectedSprite: {fileID: 21300000, guid: 94f0bbbb91c44354ab6925328dce145d, type: 3}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+    m_PressedSprite: {fileID: -5208222659734800336, guid: 3a3f6d215a2f84c4d85ac979c3d5a11b, type: 3}
+    m_SelectedSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+    m_DisabledSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -4048,9 +4042,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: fa77f809f543db741b7a11ed24218530, type: 3}
-  m_Type: 1
-  m_PreserveAspect: 0
+  m_Sprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -4829,7 +4823,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4290438901
-  m_fontColor: {r: 0.96, g: 0.9, b: 0.73, a: 1}
+  m_fontColor: {r: 0.12156863, g: 0.16470589, b: 0.1764706, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5363,7 +5357,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -374, y: -476}
-  m_SizeDelta: {x: 298.7842, y: 56.022}
+  m_SizeDelta: {x: 298.7842, y: 86.3}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1463682015
 MonoBehaviour:
@@ -5394,10 +5388,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 21300000, guid: 94f0bbbb91c44354ab6925328dce145d, type: 3}
-    m_PressedSprite: {fileID: 21300000, guid: 9ecce346925ce6b4dbe765240639b169, type: 3}
-    m_SelectedSprite: {fileID: 21300000, guid: 94f0bbbb91c44354ab6925328dce145d, type: 3}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+    m_PressedSprite: {fileID: -5208222659734800336, guid: 3a3f6d215a2f84c4d85ac979c3d5a11b, type: 3}
+    m_SelectedSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+    m_DisabledSprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -5441,9 +5435,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: fa77f809f543db741b7a11ed24218530, type: 3}
-  m_Type: 1
-  m_PreserveAspect: 0
+  m_Sprite: {fileID: -5613282484066670272, guid: 634dce8e5d5eb304c9e1c2f5f7802aba, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -6038,7 +6032,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4290438901
-  m_fontColor: {r: 0.96, g: 0.9, b: 0.73, a: 1}
+  m_fontColor: {r: 0.12156863, g: 0.16470589, b: 0.1764706, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

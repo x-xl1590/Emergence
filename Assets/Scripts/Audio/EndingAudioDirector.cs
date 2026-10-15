@@ -14,7 +14,6 @@ namespace Perception.Audio
         [SerializeField] private VideoPlayer _video;
         [SerializeField] private AudioSource _videoAudio;
         [SerializeField] private string _battleMusic = "BGM06";
-        [SerializeField] private string _deathMusic = "NEW_DEATH_BGM";
         [SerializeField] private string _fracture = "DEATH_FRACTURE_SHORT";
         [SerializeField] private string _trueEnding = "NEW_END_VOCAL";
         [SerializeField] private string _partialEnding = "NEW_END_PARTIAL";
@@ -22,7 +21,6 @@ namespace Perception.Audio
         private EndingBattle.Phase _previous = (EndingBattle.Phase)(-1);
         private string _selected;
         private bool _lastHear, _deathHear;
-        private float _deathBegan;
         private void LateUpdate()
         {
             if (_battle == null || _music == null || _sfx == null) return;
@@ -30,7 +28,7 @@ namespace Perception.Audio
             bool hearing = _battle.Senses != null && _battle.Senses.IsEnabled(SenseKind.Hearing);
             if (phase == EndingBattle.Phase.Death && phase != _previous)
             {
-                _deathHear = _lastHear; _deathBegan = Time.unscaledTime;
+                _deathHear = _lastHear;
                 _sfx.StopAll(); _music.Stop(0f); _selected = null;
                 _sfx.PlayOneShot(_fracture, this, _deathHear, true);
             }
@@ -42,8 +40,8 @@ namespace Perception.Audio
                 case EndingBattle.Phase.Death:
                 case EndingBattle.Phase.Choosing:
                 case EndingBattle.Phase.Relinquishing:
-                    if (_deathHear && Time.unscaledTime - _deathBegan >= 1.05f) cue = _deathMusic;
-                    ignorePause = true; break;
+                    // 碎裂只在进入 Death 时触发一次；选择界面不播放音乐。
+                    break;
                 case EndingBattle.Phase.Ascent: cue = _trueEnding; ignorePause = true; break;
                 case EndingBattle.Phase.EmptyWalk: cue = _noneEnding; ignorePause = true; break;
                 case EndingBattle.Phase.Cinematic:

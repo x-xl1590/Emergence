@@ -45,6 +45,8 @@ namespace Perception.World
             return true;
         }
 
+        /// <summary>追加短暂无敌，不恢复生命或发出复活事件。</summary>
+        public void ProtectFor(float seconds) => _protectedUntil = Mathf.Max(_protectedUntil, Time.time + Mathf.Max(0f, seconds));
         public void Revive(float protectionSeconds)
         {
             Initialize();
