@@ -78,7 +78,7 @@ namespace Perception.Ending.Editor
             Set(controller, "_input", input); Set(controller, "_motor", motor); Set(controller, "_senses", senses);
             var health = player.AddComponent<Health>(); var hd = new SerializedObject(health); hd.FindProperty("_maxHealth").intValue = 3; hd.ApplyModifiedPropertiesWithoutUndo();
             var diamond = player.AddComponent<DiamondVisual>(); EditorUtility.CopySerialized(sourcePlayer.GetComponent<DiamondVisual>(), diamond);
-            var dd = new SerializedObject(diamond); dd.FindProperty("_color").colorValue = Gold; dd.ApplyModifiedPropertiesWithoutUndo();
+            var dd = new SerializedObject(diamond); dd.FindProperty("_color").colorValue = new Color(.24f,.68f,1f,1f); dd.ApplyModifiedPropertiesWithoutUndo();
             float diameter = collider.radius * 2f * Mathf.Max(player.transform.lossyScale.x, player.transform.lossyScale.y);
             var cameraObject = Node("20_Camera 镜头"); var camera = cameraObject.AddComponent<Camera>(); cameraObject.tag = "MainCamera";
             camera.orthographic = true; camera.orthographicSize = diameter * 8f; camera.clearFlags = CameraClearFlags.SolidColor;
@@ -150,7 +150,7 @@ namespace Perception.Ending.Editor
             if (diamond != null)
             {
                 var appearance = new SerializedObject(diamond);
-                appearance.FindProperty("_color").colorValue = new Color(.98f,.95f,.78f,1f);
+                appearance.FindProperty("_color").colorValue = new Color(.24f,.68f,1f,1f);
                 appearance.FindProperty("_width").floatValue = .035f;
                 appearance.ApplyModifiedPropertiesWithoutUndo();
             }

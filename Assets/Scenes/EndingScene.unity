@@ -6327,7 +6327,7 @@ MonoBehaviour:
   _material: {fileID: 2100000, guid: 1a9f13014fe8469eac3fef5e62b0aee8, type: 2}
   _radius: 0.125
   _width: 0.035
-  _color: {r: 0.98, g: 0.95, b: 0.78, a: 1}
+  _color: {r: 0.24, g: 0.68, b: 1, a: 1}
   _breathPeriod: 4.8
   _breathAmount: 0.07
 --- !u!114 &1535431064
