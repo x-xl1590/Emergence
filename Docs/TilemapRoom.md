@@ -1,12 +1,31 @@
-# 半单位瓦片房间
+# 瓦片地图与庭院素材
 
-测试阶段已在此场景启用 `Level Flow > Level Flow > Skip Opening`。按 Play 后跳过开场与自动撞墙，直接进入可移动、未获得视觉的状态；拾取与按 1 切换照常工作。取消该勾选即可恢复完整开场，无需删除或重新接线。
+游戏场景为 `Assets/Scenes/GameScenes.unity`，正常从 `Start Scene` 进入。新游戏播放开场，继续游戏跳过开场；不要按旧测试场景的说明固定跳过开场。
 
-打开 `Assets/Scenes/PerceptionTilemap.unity` 即可运行。它保留原整合场景的开场、镜头、玩家和拾取物配置，墙体转换成 0.5 单位网格；旧 `PerceptionStart.unity` 未修改。墙的位置与厚度会对齐半单位网格，并非完全保持原来任意小数尺寸。
+2026-10-12：瓦片画布由 30 张整理为 15 张，名称按「关卡编号_用途」区分。`World / Room Grid / ALL_碰撞墙_全关卡` 是原 Walls 对象，只改名，继续承载所有关卡的合并碰撞、视觉遮挡和撞墙金线；开场引用保持原对象。旧灰盒 Floor 已移除，当前外观来自 `World / Integrated Presentation` 下的五区美术。
+
+## 当前画布索引
+
+| 区域 | Active Tilemap 名称 | 所在美术分组 |
+| --- | --- | --- |
+| 全关卡 | `ALL_碰撞墙_全关卡` | World / Room Grid |
+| 第一关 | `L01_地面`、`L01_草地`、`L01_树冠`、`L01_水面`、`L01_补充地面` | 10_Level01_SunlitCourtyard |
+| 第二关 | `L02_雪地`、`L02_道路`、`L02_雪地边缘`、`L02_树篱外观`、`L02_补充地面` | 20_Level02_Snowfield |
+| 第三关 | `L03_洞穴地面`、`L03_岩壁外观` | 30_Level03_UndergroundRain |
+| 第四关 | `L04_浅色地面`、`L04_植被地块` | 40_Level04_Ocean |
+| 第五关 | `L05_地面`、`L05_墙体外观` | 50_Level05_StarNight / Artwork Grid |
+
+第一、二关的补充地面仍有可见内容，不能因为原名同为 Floor Artwork 就删除。清理对象是无玩法引用的空画布及关闭 Renderer 的旧美术叶节点，WorldVisualGroup 注册表同步移除了对应 Renderer。没有删除 Project 中的 Tile、图片、材质或源场景。完整清单、核对结果与整理前场景备份在 `Logs/TilemapOrganization/`。
+
+## 第五关外观编辑
+
+2026-10-14：第五关增加两张外观画布，当前共 17 张 Tilemap。路径是 `World / Integrated Presentation / 50_Level05_StarNight / Artwork Grid`，原 Grid 位置、大小及世界布局保持不变。`Level05 Baked Terrain` 中 28 个原地面/墙体 MeshRenderer 已关闭并移出 WorldVisualGroup 的显示列表，保留作迁移来源；`Level05StarDust` 继续显示，不改动星尘装饰。
+
+第五关地面 Tile Anchor 为 `(0.5, 0.5, 0)`，墙体外观为 `(0, 0, 0)`，这是原网格地面与墙体相差半格的对齐方式，不要统一修改。两张画布只带 Tilemap 和 TilemapRenderer，不带碰撞器；开启/关闭视觉仍由原 WorldVisualGroup 控制。机关、怪物、巡逻点、存档身份及全关卡碰撞墙均沿用原对象。不要重新开启旧网格渲染器，否则会重叠显示。
 
 ## 瓦片可以多小
 
-瓦片不必是 1 个世界单位，也不需要统一放大现有对象。当前 `World / Room Grid` 的 Grid → Cell Size 是 `(0.5, 0.5, 1)`，Transform Scale 保持 1。图片导入的 Pixels Per Unit（PPU）要配合格子大小：
+瓦片不必是 1 个世界单位，也不需要统一放大现有对象。当前场景及 Room Palette 的 Grid → Cell Size 都是 `(0.25, 0.25, 1)`，Transform Scale 保持 1。图片导入的 Pixels Per Unit（PPU）要配合格子大小：
 
 **图片世界宽度 = 图片像素宽度 ÷ PPU。**
 
@@ -15,21 +34,45 @@
 | 32 × 32 像素 | 0.5 × 0.5 | 64 |
 | 16 × 16 像素 | 0.5 × 0.5 | 32 |
 | 32 × 32 像素 | 0.25 × 0.25 | 128 |
+| 640 × 640 像素（当前庭院单块纹理） | 0.25 × 0.25 | 2560 |
 
 只缩小 Cell Size 不会自动缩小 Sprite，可能导致图片重叠；需要同时匹配 PPU。若改成 0.25，已有相同格数的房间会缩小；要维持房间尺寸，就需要每个方向绘制两倍格数。移动速度、主角大小和接触线长度都是世界单位，不随格子数自动变化。
 
 ## 直接绘制
 
-1. 打开 `Window > 2D > Tile Palette`，选择 `Room Palette`。
-2. 选中 `Room Grid / Walls`，将其设为 Active Tilemap，用墙体瓦片画墙。
-3. 选中 `Room Grid / Floor`，切换 Active Tilemap，用地板瓦片铺地。
-4. 移除墙体时用橡皮擦；墙体内部无需再单独添加 BoxCollider2D 或 LineRenderer。修改后保存场景。
+已按当前场景实际使用的 Tile 创建 `Assets/Art/Tiles/LevelPalettes`：`L01_庭院`、`L02_雪地`、`L03_洞穴`、`L04_浅色庭园`、`L05_星夜`、`ALL_共用碰撞`。在 Tile Palette 左上角选择，内部按目标画布分组并留空行；各行用途见 [LevelPalettes.md](LevelPalettes.md)。第一至四关复用原 Tile，保留原图片与动画，不改变 Tile 碰撞配置；第五关使用原图集的独立切片副本。
 
-资源位于 `Assets/Art/Tiles/PrototypeRoom`。调色板内左侧是 Wall，右侧是 Floor；目前使用纯色占位图片。替换美术时选中 Wall/Floor 的 Tile 资产，在 Sprite 字段指定切好的素材，并设置正确 PPU；当前 Tile 的 Color 会继续给素材染色，需要原色时改为白色。Wall 的 Collider Type 保持 Grid，Floor 保持 None。
+调色板仅决定“用哪块素材”，Active Tilemap 决定“画到哪里”，切换调色板不会自动切换目标画布。改外观使用 L01～L05 调色板及对应外观画布；改阻挡使用 ALL_共用碰撞及 ALL_碰撞墙_全关卡。调色板中的素材不是 Rule Tile，边角仍需自行选择；第二关道路含四块拼图的切片，需拼接使用。
+
+1. 打开 `Window > 2D > Tile Palette`。从上表选择目标画布，并确认 Active Tilemap 的名称；不要仅依靠 Hierarchy 的选中状态。
+2. 修改道路、地面或墙体图片时选择对应关卡的外观画布。例如第二关道路选 `L02_道路`。可以把 `Assets/Art/Level02SnowGarden/Tiles` 中已有 Tile 资产加入调色板。
+3. 修改阻挡范围时选择 `ALL_碰撞墙_全关卡`，使用 `Room Palette` 中有 Grid 碰撞类型的墙瓦片。此层 Renderer 保持关闭，仍参与物理与视觉遮挡。
+4. 外观与碰撞不自动同步。新增墙或挖出口，要分别修改该关墙体外观与全关卡碰撞墙。用橡皮擦删除，不要给每格再加 BoxCollider2D 或 LineRenderer；完成后保存场景。
+
+资源位于 `Assets/Art/Tiles/PrototypeRoom`。Room Palette 包含原型 Wall/Floor，以及恢复的草地、草地2、地砖、树墙和阴影 Tile；恢复时沿用调色板原有的五个 GUID。庭院原图位于 `Assets/Art/BackGround/瓦片-阳光庭院`，每张按一个完整纹理导入为 Single Sprite，PPU 2560，保留原始图片像素和双线性过滤，不需要缩放 Grid。
+
+上述原型调色板中的 Tile Color 为白色，树墙 Collider Type 为 Grid，草地、草地2、地砖和阴影为 None。原型 **Wall 和 Floor 都保留 Grid**：碰撞墙里仍有使用原型 Floor 的格子，它们应继续阻挡。美术画布没有 TilemapCollider2D，铺在其中不会产生碰撞。不要为了名称一致直接更改旧 Floor Tile 资产的碰撞类型。
+
+现有关卡已接入独立主题美术，原型调色板主要用于碰撞绘制。阴影等透明叠加素材如需独立层，应创建带关卡编号和用途名称的装饰 Tilemap，并登记到 WorldVisualGroup，不要覆盖原地面的同一格。
 
 需要自动选择内角、外角和直边素材时，可以后续将美术瓦片换为 Rule Tile；碰撞与接触线系统仍可复用。合并碰撞只能消除碰撞边界内部的拼接线，素材本身画出来的边框仍需要正确的拼接美术。
 
 ## 复制房间做新地图
+
+### 庭院美术的尺寸对比版
+
+`Assets/Art/Tiles/CourtyardSizes` 额外提供两套独立图片、Tile 和调色板；不覆盖现有 0.25 版，不改变 GameScenes 的 Grid 或碰撞。
+
+| 目录 / Tile Palette | 单格世界尺寸 | 640 像素原图的 PPU |
+| --- | --- | --- |
+| `Size0_5 / Courtyard 0.5` | 0.5 × 0.5 | 1280 |
+| `Size1 / Courtyard 1` | 1 × 1 | 640 |
+
+这里每张原图作为一个完整图案，不裁切、不缩减像素。每套包含草地2、草地、阴影、地砖、树墙，碰撞类型继承对应的 0.25 版 Tile。不同尺寸的图片使用独立 GUID，因此调整其中一套不会改变其他版本。
+
+双击同目录的 `Courtyard Size Comparison.prefab`，在 Prefab Mode 中看三行对比：从上到下依次为 0.25、0.5、1，五列依次为草地2、草地、阴影、地砖、树墙。这个预览仅有 Grid、Tilemap 和 Renderer，不带碰撞，也未接入游戏感官系统，不要直接留在正式关卡中运行。
+
+实际绘制时，调色板的 Cell Size 不会改变目标场景的 Grid。0.5 和 1 版本应画到对应 Cell Size 的独立 Grid 上；不要直接铺在当前 0.25 的墙图上，否则图片会分别覆盖 2×2 或 4×4 格，树墙的碰撞仍按目标 Grid 的单格生成，造成画面与碰撞不一致。先在预览中选定尺寸，再决定正式关卡的美术分层。
 
 菜单 `Perception > 复制房间（清空瓦片并接线）`。在 Hierarchy 里选中房间根对象（通常是 `World / Room Grid`；选中 `Walls` 或 `Floor` 会自动上移到所属 Grid，避免新瓦片地图与原房间共用格子坐标），执行后：
 
@@ -49,9 +92,11 @@ Walls 的 TilemapCollider2D 使用 Composite 合并，Static Rigidbody2D 提供�
 
 墙与地板的 TilemapRenderer 已加入 WorldVisualGroup；关闭视觉只隐藏图像，不关闭碰撞。开场首次撞墙、拾取自动开启视觉以及按 1 切换沿用原流程。
 
-编辑器菜单 `Perception > 从现有房间创建半单位瓦片场景` 可以从已保存的 `PerceptionStart.unity` 再生成一份新场景和对应资源，同名时创建新名字。它用于当前轴对齐矩形墙的迁移；旋转墙会按外包矩形栅格化。正常搭建关卡直接编辑 Tilemap，无需重复生成。
+编辑器菜单 `Perception > 从现有房间创建半单位瓦片场景` 是旧版迁移工具，依赖旧 `PerceptionStart.unity`，不用于当前 GameScenes 的维护。正常搭建关卡直接编辑 Tilemap，无需重新生成场景或恢复旧尺度。
 
 ## 已完成的验证
+
+2026-10-11：在 Unity 2022.3.62f3 工程副本中完成本次合并与资源导入，脚本编译、场景重载、七种调色板 Tile 的 0.25 单位尺寸、连续边界和金线平滑检查通过。合并前后逐格核对 18,227 格的 Tile、颜色和标志；原 Floor 地图不变。原 Walls (1) 下的 21 个非金线直接子对象迁到 Walls，保留机关、怪物、存档身份和原局部坐标；两墙变换相同，世界布局不变。开场墙已转接，世界渲染列表清理空项和重复项。此次没有进行 Play Mode 视觉试玩或最终平台构建；仍需检查新纹理拼接及实际流程。
 
 在隔离的 Unity 2022.3.62f3 工程中通过脚本编译、旧矩形轮廓与玩家基础检查、瓦片连续直边、内拐角、独立障碍物以及改绘后的几何缓存检查。Play Mode 验证通过真实撞墙交接、局部接触线、拾取开启视觉、关闭世界渲染与线条消退，并查看了三种状态的渲染截图。
 

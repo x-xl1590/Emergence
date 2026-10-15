@@ -27,6 +27,8 @@ namespace Perception.World
         private bool _referenceStarted;
         public bool UsesReferenceFlight => _useReferenceFlight;
         public float ReferenceTime => _referenceTime;
+        public bool PreludeBlocked { get; set; }
+        public bool UseExternalPrompt { get; set; }
         public float ExitSpeed => _useReferenceFlight ? _exitSpeed : 0f;
         public void SetExitSpeed(float speed) => _exitSpeed = Mathf.Clamp(speed, 0f, 4f);
 
@@ -127,7 +129,7 @@ namespace Perception.World
 
         private void Update()
         {
-            if (!_initialized || _released) return;
+            if (!_initialized || _released || PreludeBlocked) return;
             if (_useReferenceFlight && _referenceStarted)
             {
                 _referenceTime = Mathf.Min(ReferenceFlightPose.Duration, _referenceTime + Time.deltaTime);
@@ -139,7 +141,7 @@ namespace Perception.World
                 if (_guides != null) _guides.Evaluate(_referenceTime);
                 return;
             }
-            State.Step(Time.deltaTime, Input.GetKey(KeyCode.W));
+            State.Step(Time.deltaTime, (Input.GetKey(KeyCode.W) || Perception.Player.MobileInput.Move.y > .35f));
             if (_useReferenceFlight && State.CurrentPhase == OpeningSequenceState.Phase.Ascending)
             {
                 _referenceStarted = true;
@@ -171,13 +173,13 @@ namespace Perception.World
 
         private void OnGUI()
         {
-            if (!_initialized || _released || State == null) return;
+            if (!_initialized || _released || State == null || PreludeBlocked || UseExternalPrompt) return;
             string prompt = State.CurrentPhase == OpeningSequenceState.Phase.Waiting || State.CurrentPhase == OpeningSequenceState.Phase.Rising
                     ? (State.AwaitingRelease ? "RELEASE W  /  " : "HOLD W  /  ") + State.Attempts + " : 4" : "";
             if (prompt.Length == 0) return;
             if (_hintStyle == null)
             {
-                _hintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 16 };
+                _hintStyle = new GUIStyle(GUI.skin.label) { font = Resources.Load<Font>("Fonts/LXGW975YuanSC-400W"), alignment = TextAnchor.MiddleCenter, fontSize = 16 };
                 _hintStyle.normal.textColor = new Color(0.65f, 0.73f, 0.71f, 0.8f);
             }
             GUI.Label(new Rect(0f, Screen.height - 65f, Screen.width, 30f), prompt, _hintStyle);

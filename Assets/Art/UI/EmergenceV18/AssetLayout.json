@@ -235,7 +235,8 @@
         0
       ],
       "source": "v18 SVG Button_Interact",
-      "containsLabel": true
+      "containsLabel": true,
+      "font": "SmileySans-Oblique v2.0.1"
     },
     {
       "name": "Handle_Expanded.png",
@@ -350,8 +351,7 @@
         "PauseFrame_01_Contour",
         "PauseFrame_02_Contour",
         "PauseFrame_03_Contour",
-        "PauseFrame_04_Contour",
-        "PauseFrame_05_Contour"
+        "PauseFrame_04_Contour"
       ]
     },
     {
@@ -411,8 +411,7 @@
         "PauseFrame_01_Contour",
         "PauseFrame_02_Contour",
         "PauseFrame_03_Contour",
-        "PauseFrame_04_Contour",
-        "PauseFrame_05_Contour"
+        "PauseFrame_04_Contour"
       ]
     },
     {
@@ -492,7 +491,9 @@
       "source": "DesktopTitle",
       "sourceLayers": [
         "Title_Game"
-      ]
+      ],
+      "font": "SmileySans-Oblique v2.0.1",
+      "containsLabel": true
     },
     {
       "name": "Title_Paused.png",
@@ -507,7 +508,9 @@
       "source": "DesktopPause",
       "sourceLayers": [
         "Title_Paused"
-      ]
+      ],
+      "font": "SmileySans-Oblique v2.0.1",
+      "containsLabel": true
     },
     {
       "name": "Label_Resume.png",
@@ -522,7 +525,9 @@
       "source": "DesktopPause",
       "sourceLayers": [
         "Button_Resume_Label"
-      ]
+      ],
+      "font": "SmileySans-Oblique v2.0.1",
+      "containsLabel": true
     },
     {
       "name": "Label_Retry.png",
@@ -537,7 +542,9 @@
       "source": "DesktopPause",
       "sourceLayers": [
         "Button_Retry_Label"
-      ]
+      ],
+      "font": "SmileySans-Oblique v2.0.1",
+      "containsLabel": true
     },
     {
       "name": "Label_ReturnTitle.png",
@@ -552,7 +559,9 @@
       "source": "DesktopPause",
       "sourceLayers": [
         "Button_ReturnTitle_Label"
-      ]
+      ],
+      "font": "SmileySans-Oblique v2.0.1",
+      "containsLabel": true
     },
     {
       "name": "Label_Start.png",
@@ -567,7 +576,16 @@
       "source": "DesktopTitle",
       "sourceLayers": [
         "Button_Start_Label"
-      ]
+      ],
+      "font": "SmileySans-Oblique v2.0.1",
+      "containsLabel": true
     }
-  ]
+  ],
+  "typeface": {
+    "name": "Smiley Sans Oblique",
+    "sourceFont": "Assets/Resources/UI/SmileySans-Oblique.ttf",
+    "license": "Assets/Resources/UI/OFL-SmileySans.txt",
+    "nativeOblique": true,
+    "syntheticItalic": false
+  }
 }

@@ -22,6 +22,13 @@ namespace Perception.World
         private Health _health;
         private float _progress;
         public bool IsCompleted { get; private set; }
+        public bool IsCharging { get; private set; }
+        // 天气只读取两块板的当前状态，不受蓄力是否完成或玩家是否在蓄力区影响。
+        public int PressedPlateCount =>
+            (_plateA != null && _plateA.isActiveAndEnabled && _plateA.IsPressed ? 1 : 0) +
+            (_plateB != null && _plateB != _plateA && _plateB.isActiveAndEnabled && _plateB.IsPressed ? 1 : 0);
+        public event System.Action Completed;
+        public void RestoreCompleted() { IsCompleted = true; _progress = 0f; }
         public bool IsActivated => isActiveAndEnabled && _area != null && _area.enabled &&
             _plateA != null && _plateB != null && _plateA.isActiveAndEnabled && _plateB.isActiveAndEnabled &&
             _plateA.IsPressed && _plateB.IsPressed;
@@ -57,6 +64,7 @@ namespace Perception.World
 
         private void OnDisable()
         {
+            IsCharging = false;
             if (_plateA != null) _plateA.PressedChanged -= OnPlateChanged;
             if (_plateB != null) _plateB.PressedChanged -= OnPlateChanged;
             if (_health != null) _health.Died -= OnPlayerDied;
@@ -65,27 +73,32 @@ namespace Perception.World
 
         private void OnPlateChanged(bool pressed)
         {
+            if (!IsActivated) IsCharging = false;
             if (!IsActivated) _progress = 0f;
         }
 
         private void OnPlayerDied()
         {
+            IsCharging = false;
             if (!IsCompleted) _progress = 0f;
         }
 
         private void FixedUpdate()
         {
+            IsCharging = false;
             // 顺序 75：先读取压力板（50）的本步状态，再由门（100）处理碰撞。
             if (!IsActivated) { _progress = 0f; return; }
             if (IsCompleted) { _progress = 1f; return; }
             if (_health.IsDead) { _progress = 0f; return; }
             bool charging = _player.isActiveAndEnabled && _senses.isActiveAndEnabled &&
                 _senses.IsEnabled(SenseKind.Touch) && OverlapsPlayer();
+            IsCharging = charging;
             float seconds = charging ? _chargeSeconds : _drainSeconds;
             _progress = Mathf.MoveTowards(_progress, charging ? 1f : 0f, Time.fixedDeltaTime / Mathf.Max(0.1f, seconds));
             if (_progress < 1f || _door == null || !_door.isActiveAndEnabled) return;
             IsCompleted = true;
             _door.UnlockPermanently();
+            Completed?.Invoke();
         }
 
         private bool OverlapsPlayer()

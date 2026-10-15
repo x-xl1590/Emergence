@@ -1,0 +1,90 @@
+name: Playtest packages
+on:
+  workflow_dispatch:
+    inputs:
+      sign_ios:
+        description: Build signed ad-hoc IPA (requires Apple signing Secrets)
+        type: boolean
+        default: false
+  push:
+    branches: [hecai-3]
+permissions:
+  contents: read
+concurrency:
+  group: playtest-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  credentials:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Unity activation configuration
+        env:
+          LICENSE: ${{ secrets.UNITY_LICENSE }}
+          EMAIL: ${{ secrets.UNITY_EMAIL }}
+          PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "$LICENSE" ] || [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
+            echo '::error::Configure UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in repository Actions Secrets. Do not commit credentials.'
+            exit 1
+          fi
+  build:
+    needs: credentials
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: StandaloneWindows64
+            method: Windows
+          - target: Android
+            method: Android
+          - target: iOS
+            method: IOS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-2022.3.62f3-${{ matrix.target }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-2022.3.62f3-${{ matrix.target }}-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 2022.3.62f3
+          targetPlatform: ${{ matrix.target }}
+          buildMethod: Perception.BuildTools.PlaytestBuild.${{ matrix.method }}
+          customParameters: -playtestOutput build
+          versioning: None
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Emergence-${{ matrix.target }}
+          path: build/
+          if-no-files-found: error
+          retention-days: 14
+  ios-sign:
+    if: github.event_name == 'workflow_dispatch' && inputs.sign_ios
+    needs: build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Emergence-iOS
+          path: build
+      - name: Archive and export ad-hoc IPA
+        env:
+          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROFILE: ${{ secrets.IOS_PROFILE }}
+        run: bash ci/sign-ios.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Emergence-iOS-signed
+          path: build/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 14

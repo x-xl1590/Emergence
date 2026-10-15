@@ -1,9 +1,5 @@
 # 右下角感官按钮（UGUI）
 
-## 当前外观更新（2026-10-11）
-
-正式场景已接入蟹爪兰深灰青白 UI，四感改为右侧固定圆形扇区。素材使用 Art/UI/EmergenceV18，沿用原生 Sprite Swap、SenseToggleButton 与 TryToggleSense，不改变下面记载的四感可用性规则。原横排坐标属于历史配置；当前层级、流光/回弹参数与接线说明见 [EmergenceUI.md](EmergenceUI.md)。
-
 ## 主场景配置
 
 `PerceptionWatcher.unity` 新增独立根对象 **Sense HUD**，使用 Canvas、CanvasScaler、GraphicRaycaster。右下角 `Sense Buttons` 按视觉、听觉、触觉、嗅觉排列，对应原数字键 1、2、3、4。素材复用项目内 `Assets/Art/ui_symbol/states`，与用户指定 Downloads/ui_symbol 对应素材一致；不重复导入，也不执行素材目录中的生成脚本。

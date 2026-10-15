@@ -14,6 +14,8 @@ namespace Perception.World
         [SerializeField] private Transform _destination;
         private BoxCollider2D _trigger;
         private bool _activated;
+        public bool IsActivated => _activated;
+        public void RestoreActivated() => _activated = true;
 
         private void Reset() => GetComponent<BoxCollider2D>().isTrigger = true;
 
@@ -34,7 +36,7 @@ namespace Perception.World
                 !other.attachedRigidbody.TryGetComponent(out PlayerController player)) return;
             // 排除同一物理步中传送前残留的进入消息；只有成功设置后才消耗本次触发。
             if (!_trigger.enabled || !other.Distance(_trigger).isOverlapped) return;
-            if (_respawn.TrySetRespawnPoint(player, _destination)) _activated = true;
+            _respawn.TryActivateCheckpoint(player, _destination, () => _activated = true);
         }
     }
 }

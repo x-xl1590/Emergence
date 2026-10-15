@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: OwlPatrol
+  m_Controller: {fileID: 9100000, guid: 64f35803eecd5d74d9c26b7e38847f14, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: 79e898d57ed28d6499c7bdc4e7b9b4c4, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 223fc80fd37ee234c926d210753adb56, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 662d81e3fa6c313428db98a575f52868, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 29c2de10c0ad6904cb17363620abebda, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 4f2063aafae72554f866047bbe0ba306, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 07c57b55a380be6479ab725ce5cc6e31, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 11275c6ec668a344b9c8220909da4c45, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: ec55fb7c8abd1384a982ad75a72a34ad, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: baec47249d51e0e4fb9a90071270fb5b, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 0061995bf844f3044b056f210903dd5b, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: d693e25fcd99a2e43bb3902c8eeb9abe, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: e41d4863846f0fc4e9b1aec7180937f7, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: ec26cec617f0d5f4cafea129924c69eb, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 3d3ddcaa70ce8ad49be32a0d5a994a82, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 849fb585b28e9e64cb325aaf47d0a953, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: bf60024464bba0748b89f73e0a7bfc19, type: 2}

@@ -23,12 +23,23 @@ namespace Perception.Player
         [SerializeField, Min(0.05f)] private float _fadeSeconds = 0.3f;
         [Tooltip("同一格只画最新的轨迹，防止长寿命轨迹反复叠浓；不删除真实记录。")]
         [SerializeField, Min(0.03f)] private float _overlapCellSize = 0.14f;
+        public event System.Action BecameVisible;
+        private bool _wasVisible;
         private ParticleSystem _system;
         private ParticleSystemRenderer _renderer;
         private ParticleSystem.Particle[] _particles;
         private readonly HashSet<Vector2Int> _cells = new HashSet<Vector2Int>();
         private float _fade;
         private int _count;
+        private float _unlockRadius = -1f;
+        private float _unlockClock;
+
+        /// <summary>演出只限制真实气味的可见半径，不创建、移动或删除气味记录。负数恢复正常。</summary>
+        public void SetUnlockRadius(float radius)
+        {
+            _unlockRadius = radius;
+            if (radius < 0f) _unlockClock = 0f;
+        }
         private const int MaxParticles = 8192;
         private bool CanSmell => isActiveAndEnabled && _senses != null && _senses.isActiveAndEnabled &&
             _senses.IsEnabled(SenseKind.Smell);
@@ -57,15 +68,18 @@ namespace Perception.Player
             _renderer.enabled = false;
             _particles = new ParticleSystem.Particle[MaxParticles];
         }
-        private void OnDisable() { _fade = 0f; Hide(); }
+        private void OnDisable() { SetUnlockRadius(-1f); _fade = 0f; Hide(); }
         private void Hide()
         {
+            _wasVisible = false;
             if (_renderer != null) _renderer.enabled = false;
             if (_system != null) _system.Clear();
         }
         private void LateUpdate()
         {
-            _fade = Mathf.MoveTowards(_fade, CanSmell ? 1f : 0f, Time.deltaTime / Mathf.Max(0.05f, _fadeSeconds));
+            float delta = _unlockRadius >= 0f ? Time.unscaledDeltaTime : Time.deltaTime;
+            if (_unlockRadius >= 0f) _unlockClock += delta;
+            _fade = Mathf.MoveTowards(_fade, CanSmell ? 1f : 0f, delta / Mathf.Max(0.05f, _fadeSeconds));
             if (_fade <= 0f || _smokeMaterial == null) { Hide(); return; }
             _count = 0;
             // 固定线索先呈现，避免长时间累积的玩家轨迹挤占它们的显示预算。
@@ -89,6 +103,9 @@ namespace Perception.Player
             }
             _system.SetParticles(_particles, _count);
             _renderer.enabled = _count > 0;
+            bool visible = CanSmell && _count > 0;
+            if (visible && !_wasVisible) BecameVisible?.Invoke();
+            _wasVisible = visible;
         }
         private void DrawMarker(ScentMarker marker)
         {
@@ -128,6 +145,13 @@ namespace Perception.Player
         }
         private void AddMist(Vector2 origin, Vector2 direction, float width, Color tint, float age, int seed, float speed, float drift, bool rounded = false)
         {
+            if (_unlockRadius >= 0f)
+            {
+                float distance = Vector2.Distance(origin, transform.position);
+                tint.a *= Mathf.SmoothStep(0f, 1f, (_unlockRadius - distance) / Mathf.Max(.3f, width));
+                if (tint.a <= 0f) return;
+                age += _unlockClock;
+            }
             // 玩家拐角不能沿旧方向伸出长烟片。用紧凑烟团，并将漂移限制在烟团内部。
             // 材质的 Y 向衰减更快，适当增加高度使可见轮廓接近圆形；方向由流动表达。
             if (rounded) drift = Mathf.Min(drift, width * 0.2f);

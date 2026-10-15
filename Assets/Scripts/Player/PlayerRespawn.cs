@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Perception.AI;
 using Perception.Senses;
+using Perception.UI;
 using Perception.World;
 using UnityEngine;
 
@@ -24,6 +25,8 @@ namespace Perception.Player
         [SerializeField] private WallContactPresenter[] _wallFeedback = new WallContactPresenter[0];
         [SerializeField, Min(0f)] private float _deathDelay = 0.65f;
         [SerializeField, Min(0f)] private float _protectionSeconds = 1f;
+        [Tooltip("常驻 UI 中的检查点过渡。目标点没有 RespawnTransition 时沿用即时切换。")]
+        [SerializeField] private CheckpointTransitionPresenter _transitionPresenter;
         private EnemyPose[] _enemyPoses;
         private bool _playerWasEnabled;
         private bool _playerWasSimulated;
@@ -31,9 +34,14 @@ namespace Perception.Player
         private readonly List<Collider2D> _arrivalOverlaps = new List<Collider2D>(16);
         private readonly List<LevelEnd> _arrivalEnds = new List<LevelEnd>();
         private int _lastTransferFrame = -1;
+        private float _transitionTimeScale;
+        private bool _transitionAudioPause;
         public bool IsRespawning { get; private set; }
+        public bool IsTransitioning { get; private set; }
+        public bool IsRetrying { get; private set; }
         public Transform CurrentRespawnPoint => _respawnPoint;
         public int PositionRevision { get; private set; }
+        public event System.Action CheckpointChanged;
 
         private struct EnemyPose
         {
@@ -84,32 +92,93 @@ namespace Perception.Player
         {
             if (_health != null) _health.Died -= OnDied;
             StopAllCoroutines();
+            EndCheckpointTransition();
             // 中途禁用流程组件也必须解除冻结，不能把玩家永久留在死亡状态。
             if (IsRespawning) CompleteRespawn();
+        }
+
+        /// <summary>主动重试走完整死亡事件与当前检查点复活，不重置箱子或本局开门进度。</summary>
+        public bool TryRetry()
+        {
+            if (!isActiveAndEnabled || IsRespawning || IsTransitioning || _health == null || _health.IsDead || _player == null ||
+                !_player.isActiveAndEnabled || _body == null || !_body.simulated || _respawnPoint == null) return false;
+            // 复用死亡事件完成复位，但让表现端识别主动重试，不播放死亡提示。
+            IsRetrying = true;
+            try { return _health.TryEndLife(); }
+            finally { IsRetrying = false; }
         }
 
         /// <summary>仅更新重生点，不移动玩家，也不修改生命、感官或镜头。</summary>
         public bool TrySetRespawnPoint(PlayerController player, Transform destination)
         {
-            if (!isActiveAndEnabled || IsRespawning || player == null || player != _player ||
-                !player.isActiveAndEnabled || _health.IsDead || !_body.simulated || destination == null ||
-                destination.gameObject.scene != player.gameObject.scene || destination.IsChildOf(player.transform) ||
-                _lastTransferFrame == Time.frameCount) return false;
+            if (!CanChangeCheckpoint(player, destination)) return false;
+            CommitCheckpoint(destination, null);
+            return true;
+        }
+
+        private bool CanChangeCheckpoint(PlayerController player, Transform destination)
+        {
+            return isActiveAndEnabled && !IsRespawning && !IsTransitioning && player != null && player == _player &&
+                player.isActiveAndEnabled && !_health.IsDead && _body.simulated && destination != null &&
+                destination.gameObject.scene == player.gameObject.scene && !destination.IsChildOf(player.transform) &&
+                _lastTransferFrame != Time.frameCount;
+        }
+
+        private void CommitCheckpoint(Transform destination, System.Action committed)
+        {
             _respawnPoint = destination;
+            // 一次性区域在真正提交的同一帧消耗，自动存档才能同时记录检查点和触发结果。
+            committed?.Invoke();
+            CheckpointChanged?.Invoke();
+        }
+
+        /// <summary>仅供游戏内检查点区域使用；读取存档和结局入口仍走同步 TrySetRespawnPoint。</summary>
+        public bool TryActivateCheckpoint(PlayerController player, Transform destination, System.Action committed = null)
+        {
+            if (!CanChangeCheckpoint(player, destination) || Time.timeScale <= 0f) return false;
+            if (TryBeginCheckpointTransition(destination, null, committed)) return true;
+            CommitCheckpoint(destination, committed);
+            _lastTransferFrame = Time.frameCount;
+            return true;
+        }
+
+        /// <summary>新载入场景后复用重生定位与满血流程，不发出死亡事件、不重播死亡字幕。</summary>
+        public bool RestoreCheckpoint(Transform destination)
+        {
+            if (!TrySetRespawnPoint(_player, destination)) return false;
+            _playerWasEnabled = true;
+            _playerWasSimulated = true;
+            // 怪物已由场景重新创建，不能用尚未记录的死亡前状态覆盖它们。
+            if (_enemyPoses != null)
+                for (int i = 0; i < _enemyPoses.Length; i++)
+                {
+                    var pose = _enemyPoses[i];
+                    pose.WasEnabled = pose.Brain != null && pose.Brain.enabled;
+                    pose.WasSimulated = pose.Body != null && pose.Body.simulated;
+                    _enemyPoses[i] = pose;
+                }
+            foreach (SenseKind kind in new[] { SenseKind.Vision, SenseKind.Hearing, SenseKind.Touch, SenseKind.Smell })
+                if (_senses.IsUnlocked(kind)) _senses.TrySetEnabled(kind, false);
+            _body.simulated = false;
+            CompleteRespawn();
+            if (_player.TryGetComponent(out TouchInteractor touch)) touch.Refresh();
             return true;
         }
 
         /// <summary>同场景过关或返回：起点同时成为新的死亡重生点，保留生命与感官状态。</summary>
         public bool TryTransfer(PlayerController player, Transform destination, LevelEnd source)
         {
-            if (!isActiveAndEnabled || IsRespawning || player != _player || !_player.isActiveAndEnabled ||
-                _health.IsDead || !_body.simulated || destination == null || source == null ||
-                destination.gameObject.scene != _player.gameObject.scene || destination.IsChildOf(_player.transform) ||
-                _lastTransferFrame == Time.frameCount || _arrivalEnds.Contains(source)) return false;
+            if (!CanChangeCheckpoint(player, destination) || Time.timeScale <= 0f || source == null || _arrivalEnds.Contains(source)) return false;
+            if (TryBeginCheckpointTransition(destination, source, null)) return true;
+            CommitTransfer(destination);
+            return true;
+        }
 
+        private void CommitTransfer(Transform destination)
+        {
             // 先关闭重入窗口；同一物理步可能仍派发旧位置的其他碰撞回调。
-            if (!TrySetRespawnPoint(player, destination)) return false;
             _lastTransferFrame = Time.frameCount;
+            CommitCheckpoint(destination, null);
             if (_player.TryGetComponent(out InteractionController interaction)) interaction.EndConversation();
             if (_player.TryGetComponent(out HearingPresenter hearing)) hearing.Clear();
             foreach (var wall in _wallFeedback) if (wall != null) wall.ClearContact();
@@ -122,13 +191,52 @@ namespace Perception.Player
             if (_player.TryGetComponent(out TouchInteractor touch)) touch.Refresh();
             RememberArrivalEnds();
             _cameraFollow.SnapToTarget();
+        }
+
+        private bool TryBeginCheckpointTransition(Transform destination, LevelEnd source, System.Action committed)
+        {
+            if (destination == _respawnPoint || _transitionPresenter == null || !_transitionPresenter.IsReady ||
+                !destination.TryGetComponent(out RespawnTransition settings) || !settings.isActiveAndEnabled || !settings.PlayTransition) return false;
+            // 先占用入口，再启动协程；同物理步的其他出口不能插入第二次切换。
+            IsTransitioning = true;
+            _lastTransferFrame = Time.frameCount;
+            _transitionTimeScale = Time.timeScale; _transitionAudioPause = AudioListener.pause;
+            if (_player.TryGetComponent(out InteractionController interaction)) interaction.EndConversation();
+            _motor.Stop(); Time.timeScale = 0f; AudioListener.pause = true;
+            StartCoroutine(PlayCheckpointTransition(destination, source, settings, committed));
             return true;
+        }
+
+        private IEnumerator PlayCheckpointTransition(Transform destination, LevelEnd source, RespawnTransition settings, System.Action committed)
+        {
+            bool teleport = source != null;
+            yield return _transitionPresenter.Cover(settings);
+            // 目标或表现被外部移除时只解除本次暂停，不能提交半次传送。
+            if (destination == null || settings == null || _transitionPresenter == null || !_transitionPresenter.IsReady ||
+                (teleport && source == null) || _health.IsDead)
+            { EndCheckpointTransition(); yield break; }
+            if (teleport) CommitTransfer(destination);
+            else CommitCheckpoint(destination, committed);
+            yield return _transitionPresenter.ShowMessages(settings);
+            if (settings != null && _transitionPresenter != null && _transitionPresenter.IsReady)
+                yield return _transitionPresenter.Reveal(settings);
+            EndCheckpointTransition();
+        }
+
+        private void EndCheckpointTransition()
+        {
+            if (!IsTransitioning) return;
+            if (_transitionPresenter != null) _transitionPresenter.Clear();
+            IsTransitioning = false;
+            _lastTransferFrame = Time.frameCount;
+            Time.timeScale = _transitionTimeScale; AudioListener.pause = _transitionAudioPause;
+            if (_motor != null) _motor.Stop();
         }
 
         /// <summary>区域循环等普通位移：保留移动方向、生命、感官和重生点。</summary>
         public bool TryRelocate(PlayerController player, Vector2 destination)
         {
-            if (!isActiveAndEnabled || IsRespawning || player != _player || !_player.isActiveAndEnabled ||
+            if (!isActiveAndEnabled || IsRespawning || IsTransitioning || player != _player || !_player.isActiveAndEnabled ||
                 _health.IsDead || !_body.simulated || _lastTransferFrame == Time.frameCount) return false;
             _lastTransferFrame = Time.frameCount;
             Vector2 velocity = _body.velocity;

@@ -47,7 +47,7 @@ namespace Perception.World
             _motor.Stop();
             Time.timeScale = 0f;
             AudioListener.pause = true;
-            if (_presentation.Play(index)) return true;
+            if (_presentation.Play(index, pickup.UnlockMessages)) return true;
             _pending = null;
             RestorePause();
             return false;

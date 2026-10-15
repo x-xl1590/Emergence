@@ -23,6 +23,17 @@ namespace Perception.Player
         private Voice[] _voices;
         private const int VoiceCount = 6;
         private const int ArcPoints = 9;
+        private float _unlockProgress = -1f;
+        private float _unlockClock;
+
+        /// <summary>只在听觉觉醒收尾允许真实声源在暂停中淡入；负数结束临时表现。</summary>
+        public void SetUnlockProgress(float progress)
+        {
+            if (progress < 0f || _unlockProgress < 0f) _unlockClock = 0f;
+            _unlockProgress = progress < 0f ? -1f : Mathf.Clamp01(progress);
+            if (_voices != null)
+                foreach (var voice in _voices) voice.Audio.ignoreListenerPause = progress >= 0f;
+        }
 
         private sealed class Voice
         {
@@ -63,12 +74,14 @@ namespace Perception.Player
 
         private void OnDisable()
         {
+            SetUnlockProgress(-1f);
             if (_sensor != null) _sensor.Invalidated -= Clear;
             Clear();
         }
 
         private void LateUpdate()
         {
+            if (_unlockProgress >= 0f) _unlockClock += Time.unscaledDeltaTime;
             if (_sensor == null) { Clear(); return; }
             _sensor.Collect(_heard);
             int count = Mathf.Min(VoiceCount, _heard.Count);
@@ -97,7 +110,8 @@ namespace Perception.Player
             voice.Audio.panStereo = Mathf.Clamp(Vector2.Dot(heard.Direction, screenRight.normalized), -1f, 1f);
             float noiseGain = _noiseLoad != null && _noiseLoad.IsExposed ?
                 Mathf.Lerp(1f, _minimumNoiseGain, _noiseLoad.Load) : 1f;
-            voice.Audio.volume = heard.Strength * envelope * _volume * noiseGain;
+            float reveal = _unlockProgress < 0f ? 1f : Mathf.SmoothStep(0f, 1f, _unlockProgress);
+            voice.Audio.volume = heard.Strength * sound.PlaybackGain * envelope * _volume * noiseGain * Perception.UI.AudioPreferences.Effects * reveal;
             if (voice.SourceId != sound.SourceId || voice.Sequence != sound.Sequence)
             {
                 voice.Audio.Stop();
@@ -114,7 +128,7 @@ namespace Perception.Player
             }
             voice.Line.enabled = _showDirections && _lineMaterial != null;
             if (!voice.Line.enabled) return;
-            float phase = Mathf.Repeat(age, 1.1f) / 1.1f;
+            float phase = Mathf.Repeat(age + _unlockClock, 1.1f) / 1.1f;
             float radius = _indicatorRadius + phase * 0.08f;
             float angle = heard.Direction.sqrMagnitude > 0f ? Mathf.Atan2(heard.Direction.y, heard.Direction.x) : 0f;
             // 近处弧线更宽更亮；同位置声源使用小圆环，避免虚构一个方向。
@@ -126,6 +140,7 @@ namespace Perception.Player
                 voice.Line.SetPosition(i, center + new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, -0.02f));
             }
             Color tint = sound.IndicatorColor ?? _color;
+            tint.a *= reveal;
             tint.a *= Mathf.Sqrt(heard.Strength) * envelope * (0.72f + 0.28f * Mathf.Sin(phase * Mathf.PI));
             voice.Line.startColor = tint;
             voice.Line.endColor = tint;

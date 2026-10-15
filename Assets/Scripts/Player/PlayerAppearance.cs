@@ -17,7 +17,17 @@ namespace Perception.Player
         [SerializeField, Min(0.01f)] private float _spriteScale = 1f;
         [Tooltip("图片相对玩家中心的位置，可用于对齐脚底或身体中心。")]
         [SerializeField] private Vector2 _spriteOffset;
-        private SpriteRenderer _renderer;
+        [Tooltip("可指定已有角色图片子对象；留空时沿用原来的运行时创建方式。")]
+        [SerializeField] private SpriteRenderer _renderer;
+        private Animator _spriteAnimator;
+        private Vector2 _presentationScale = Vector2.one;
+
+        public void SetUnlockCompression(float amount)
+        {
+            _presentationScale = new Vector2(1f + amount * 0.4f, 1f - amount);
+            if (_renderer != null) _renderer.transform.localScale = new Vector3(_presentationScale.x, _presentationScale.y, 1f) * _spriteScale;
+            if (_diamond != null) _diamond.PresentationScale = _presentationScale;
+        }
 
         private void OnEnable()
         {
@@ -35,12 +45,14 @@ namespace Perception.Player
                 _renderer.sortingOrder = 12;
                 if (_spriteMaterial != null) _renderer.sharedMaterial = _spriteMaterial;
             }
+            _spriteAnimator = _renderer.GetComponent<Animator>();
             _senses.Changed += OnChanged;
             Refresh();
         }
 
         private void OnDisable()
         {
+            SetUnlockCompression(0f);
             if (_senses != null) _senses.Changed -= OnChanged;
             if (_renderer != null) _renderer.enabled = false;
             if (_diamond != null) _diamond.enabled = true;
@@ -55,9 +67,11 @@ namespace Perception.Player
         {
             if (!isActiveAndEnabled || _renderer == null) return;
             bool showSprite = _senses.IsEnabled(SenseKind.Vision) && _visionSprite != null;
-            _renderer.sprite = _visionSprite;
+            // 动画只改 sprite，感官只改显隐；切换视觉不能把动画帧改回静态图。
+            if (_renderer.sprite == null || _spriteAnimator == null || _spriteAnimator.runtimeAnimatorController == null)
+                _renderer.sprite = _visionSprite;
             _renderer.transform.localPosition = _spriteOffset;
-            _renderer.transform.localScale = Vector3.one * _spriteScale;
+            _renderer.transform.localScale = new Vector3(_presentationScale.x, _presentationScale.y, 1f) * _spriteScale;
             _renderer.enabled = showSprite;
             _diamond.enabled = !showSprite;
         }

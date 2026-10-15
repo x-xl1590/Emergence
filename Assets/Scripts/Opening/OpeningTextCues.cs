@@ -30,6 +30,7 @@ namespace Perception.World
         private void LateUpdate()
         {
             if (_finished || _flow == null || _opening == null || _opening.State == null) return;
+            if (_opening.PreludeBlocked) return;
             // 在 LevelFlow 之后检查，开局跳过演出时不会闪出开场文案。
             if (_flow.CurrentPhase == LevelFlow.Phase.Opening) _sawOpening = true;
             if (!_sawOpening) { _finished = true; return; }

@@ -16,6 +16,7 @@ namespace Perception.World
         public bool IsOpen { get; private set; }
         public bool IsPermanentlyUnlocked { get; private set; }
         public event System.Action<bool> OpenChanged;
+        public event System.Action PermanentlyUnlocked;
         private bool _hasSimulated;
 
         private void Awake()
@@ -53,8 +54,10 @@ namespace Perception.World
         /// <summary>本局永久打开；不写入资产，不随死亡或组件重新启用而重置。</summary>
         public void UnlockPermanently()
         {
+            bool changed = !IsPermanentlyUnlocked;
             IsPermanentlyUnlocked = true;
             ApplyOpen(true, true);
+            if (changed) PermanentlyUnlocked?.Invoke();
         }
 
         private void ApplyOpen(bool open, bool notify = false)

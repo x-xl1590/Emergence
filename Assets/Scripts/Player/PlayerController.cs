@@ -12,22 +12,14 @@ namespace Perception.Player
         [SerializeField] private ActorMotor2D _motor;
         [SerializeField] private SenseController _senses;
         [SerializeField] private InteractionController _interaction;
+        [Tooltip("结局挑战关闭此项，只允许死亡选择放弃感官；不影响移动输入。")]
+        [SerializeField] private bool _allowSenseSwitching = true;
 
         /// <summary>键盘与 UI 共用操作条件，避免 UI 绕过开场、重生或暂停限制。</summary>
-        public bool CanUseInput => isActiveAndEnabled && Time.timeScale > 0f &&
-            _input != null && _input.isActiveAndEnabled;
-        public bool CanToggleSenses => CanUseInput && _senses != null && _senses.isActiveAndEnabled;
+        public bool CanToggleSenses => _allowSenseSwitching && isActiveAndEnabled && Time.timeScale > 0f &&
+            _input != null && _input.isActiveAndEnabled && _senses != null && _senses.isActiveAndEnabled;
 
         public bool TryToggleSense(SenseKind kind) => CanToggleSenses && _senses.TryToggle(kind);
-
-        /// <summary>屏幕交互键共用玩家控制许可，NPC 与终端规则仍由原控制器决定。</summary>
-        public void TryInteract()
-        {
-            if (!CanUseInput || _interaction == null) return;
-            _interaction.HandleInput(true, false);
-            // EventSystem 的点击可能晚于本帧 Update；当帧停止，和键盘 E 的路径保持一致。
-            if (_interaction.IsTalking && _motor != null) _motor.Stop();
-        }
 
         private void Reset()
         {
@@ -56,6 +48,8 @@ namespace Perception.Player
             }
 
             PlayerInputFrame frame = _input.ReadFrame();
+            // 同一帧改变方向并开启触觉时，挤箱使用本帧方向，不滞后一帧。
+            _motor.Face(frame.Move);
             if (_senses.isActiveAndEnabled)
             {
                 ApplyToggle(frame.ToggleSenses, SenseKind.Vision);

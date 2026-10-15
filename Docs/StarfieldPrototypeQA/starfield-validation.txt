@@ -1,0 +1,1 @@
+PASS: scene serialized; no missing scripts; 2 boxes; 3 checkpoints; 5 shadows; 2 one-way gates; 8 weather emitters; existing ending 60+60+60 seconds.

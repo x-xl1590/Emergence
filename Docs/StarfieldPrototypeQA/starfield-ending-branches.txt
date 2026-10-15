@@ -1,0 +1,12 @@
+PASS isolated finale starts
+PASS all channels populated before abandonment
+PASS actual death choice
+PASS vision irreversibly relinquished and combat resumed
+PASS vision projectiles and both enemies removed
+PASS other channel projectiles survive choice
+PASS future waves honor abandoned vision
+PASS hearing abandonment removes tracking channel
+PASS only smell retained
+PASS all senses abandoned enters no-self walk
+PASS no hazards survive no-self branch
+PASS no-self walk reaches existing cinematic

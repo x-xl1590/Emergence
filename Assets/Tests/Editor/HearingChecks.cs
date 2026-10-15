@@ -135,9 +135,12 @@ namespace Perception.EditorTests
                         Check(!interaction.IsTalking && song.IsLooping, "Esc 结束并恢复唱歌");
                         interaction.HandleInput(true, false);
                         senses.TrySetEnabled(SenseKind.Hearing, false);
-                        Check(!interaction.IsTalking && song.IsLooping, "关闭听觉立即退出对话");
+                        Check(interaction.IsTalking && interaction.CurrentLine == SingingNpc.UnheardDialogue, "关闭听觉改显省略号");
                         interaction.HandleInput(true, false);
-                        Check(!interaction.IsTalking, "已获得但关闭不能交谈");
+                        Check(!interaction.IsTalking && song.IsLooping, "省略号继续后退出");
+                        interaction.HandleInput(true, false);
+                        Check(interaction.IsTalking && interaction.CurrentLine == SingingNpc.UnheardDialogue, "已获得但关闭仍能交谈");
+                        interaction.HandleInput(true, false);
                         senses.TrySetEnabled(SenseKind.Hearing, true);
                         interaction.HandleInput(true, false);
                         Move(body, new Vector2(998, 1000));

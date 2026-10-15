@@ -1,0 +1,1 @@
+PASS: two challenges IDs 3/5; four portal pads; old ice memory disabled; left gate requires puzzle 5.

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -12,20 +13,42 @@ namespace Perception.UI
         [SerializeField, Min(1f)] private float _charactersPerSecond = 12f;
         [SerializeField, Min(0f)] private float _holdSeconds = 3f;
         [SerializeField, Min(0f)] private float _fadeSeconds = 0.8f;
-        [Tooltip("上一句完全淡出后，等待多少秒再播放下一句普通提示。设为 0 则直接衔接。")]
+        [Tooltip("上一句完全淡出后的间隔，也用于手动换行后的打字停顿。设为 0 则直接衔接；自动折行不停顿。")]
         [SerializeField, Min(0f)] private float _messageGapSeconds = 0.8f;
         private readonly Queue<string> _pending = new Queue<string>();
+        private readonly List<int> _lineBreaks = new List<int>();
         private float _gapRemaining;
         private float _elapsed;
         private int _characterCount;
+        private int _visibleCharacters;
         private int _priority;
+        private int _nextMessageId;
+        private int _currentMessageId;
         public bool IsShowing { get; private set; }
+        // 句间空隙不代表全部播完，按键教学需要同时等待队列清空。
+        public bool HasPendingMessages => IsShowing || _pending.Count > 0;
         public int CurrentPriority => _priority;
+        public int CurrentMessageId => IsShowing ? _currentMessageId : 0;
+        /// <summary>对应的句子完全淡出或被清除后通知；bool 为 true 表示自然播放结束。</summary>
+        public event Action<int, bool> MessageEnded;
+        /// <summary>实际开始显示整句时通知音频表现，排队入队不会提前发声。</summary>
+        public event Action<string, int> MessageBegan;
+        /// <summary>真实显现字符的表现通知；略过空白与标点，掉帧时一帧至多通知一次。</summary>
+        public event Action<char, int> CharacterRevealed;
 
         private void Awake()
         {
             if (_label != null) _label.raycastTarget = false;
             Clear();
+        }
+
+        /// <summary>独立过渡字幕复用同一打字逻辑；只配置此实例，不改普通字幕或全局时间。</summary>
+        public void ConfigureTiming(float charactersPerSecond, float holdSeconds, float fadeSeconds, float messageGapSeconds)
+        {
+            _charactersPerSecond = Mathf.Max(1f, charactersPerSecond);
+            _holdSeconds = Mathf.Max(0f, holdSeconds);
+            _fadeSeconds = Mathf.Max(0f, fadeSeconds);
+            _messageGapSeconds = Mathf.Max(0f, messageGapSeconds);
         }
 
         /// <summary>普通提示按触发顺序排队；高优先级提示立即打断并清空队列。</summary>
@@ -45,15 +68,22 @@ namespace Perception.UI
 
         private void BeginMessage(string text, int priority)
         {
-            _label.text = text;
+            _label.text = text.Replace("\r\n", "\n").Replace('\r', '\n');
             _label.maxVisibleCharacters = int.MaxValue;
             _label.ForceMeshUpdate();
             _characterCount = _label.textInfo.characterCount;
+            _lineBreaks.Clear();
+            // 使用 TMP 解析后的字符位置，富文本标签不计字数，自动排版折行也不会误停。
+            for (int i = 0; i < _characterCount - 1; i++)
+                if (_label.textInfo.characterInfo[i].character == '\n') _lineBreaks.Add(i + 1);
             _label.maxVisibleCharacters = 0;
+            _visibleCharacters = 0;
             _label.alpha = 1f;
             _elapsed = 0f;
             _priority = priority;
+            _currentMessageId = ++_nextMessageId;
             IsShowing = true;
+            MessageBegan?.Invoke(text, priority);
         }
 
         public void Clear()
@@ -63,13 +93,19 @@ namespace Perception.UI
             HideCurrent();
         }
 
-        private void HideCurrent()
+        private void HideCurrent(bool completed = false)
         {
+            int endedId = IsShowing ? _currentMessageId : 0;
             IsShowing = false;
             _priority = 0;
-            if (_label == null) return;
-            _label.text = string.Empty;
-            _label.alpha = 0f;
+            _currentMessageId = 0;
+            _visibleCharacters = 0;
+            if (_label != null)
+            {
+                _label.text = string.Empty;
+                _label.alpha = 0f;
+            }
+            if (endedId != 0) MessageEnded?.Invoke(endedId, completed);
         }
 
         private void Update()
@@ -84,12 +120,31 @@ namespace Perception.UI
             // 字幕跨越重生继续播放；只使用自己的计时，不修改 Time.timeScale。
             _elapsed += Time.unscaledDeltaTime;
             float speed = Mathf.Max(1f, _charactersPerSecond);
-            _label.maxVisibleCharacters = Mathf.Min(_characterCount, Mathf.FloorToInt(_elapsed * speed));
-            float fadeTime = _elapsed - _characterCount / speed - Mathf.Max(0f, _holdSeconds);
+            int visibleCharacters = Mathf.Min(_characterCount, Mathf.FloorToInt(_elapsed * speed));
+            float typingTime = _elapsed;
+            float lineGap = Mathf.Max(0f, _messageGapSeconds);
+            foreach (int lineBreak in _lineBreaks)
+            {
+                if (visibleCharacters < lineBreak) break;
+                typingTime -= lineGap;
+                // 停顿期间保留上一行，下一行首字等待完整间隔后才出现。
+                visibleCharacters = Mathf.Clamp(Mathf.FloorToInt(typingTime * speed), lineBreak, _characterCount);
+            }
+            _label.maxVisibleCharacters = visibleCharacters;
+            // TMP 的字符索引已去掉富文本标记；只通知本帧真实出现的一个可发声字符。
+            for (int i = visibleCharacters - 1; i >= _visibleCharacters; i--)
+            {
+                char character = _label.textInfo.characterInfo[i].character;
+                if (!char.IsLetterOrDigit(character)) continue;
+                CharacterRevealed?.Invoke(character, _priority);
+                break;
+            }
+            _visibleCharacters = visibleCharacters;
+            float fadeTime = _elapsed - _characterCount / speed - _lineBreaks.Count * lineGap - Mathf.Max(0f, _holdSeconds);
             if (fadeTime < 0f) return;
             if (_fadeSeconds <= 0f || fadeTime >= _fadeSeconds)
             {
-                HideCurrent();
+                HideCurrent(true);
                 _gapRemaining = Mathf.Max(0f, _messageGapSeconds);
             }
             else _label.alpha = 1f - fadeTime / _fadeSeconds;

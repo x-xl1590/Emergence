@@ -8,7 +8,7 @@
 - 错误显示“密码错误，请重试”，保留输入。关闭再打开也保留该终端的输入，不同终端分别记录。
 - 打开面板时暂停玩家操作、感官切换、世界物理、怪物、游戏时间和音频。UI 不依赖 deltaTime，暂停期间仍能操作。
 - 正确后关闭面板，终端提示“已解锁”；门永久打开，不再被压力板释放信号关闭，继续复用门的声音事件。
-- 死亡保留解锁，重新开始/重新加载场景恢复初始状态，无存档。死亡、面板禁用、终端禁用/销毁或玩家被外部传送离开时会关闭面板并释放暂停。
+- 死亡保留解锁，开始新游戏恢复初始状态；继续游戏从所选存档恢复永久开门结果，不恢复未完成的数字输入。死亡、面板禁用、终端禁用/销毁或玩家被外部传送离开时会关闭面板并释放暂停。
 
 ## 使用
 
@@ -23,7 +23,7 @@
 | Door / Blocker | 门的实体碰撞体，保持 VisionBlocker 层及非 Trigger |
 | Door / Clearance | 防夹 Trigger，尺寸完整覆盖门体并略留余量 |
 | Door / SoundEmitter | 可配置开门 Clip，当前留空，Field 由接线菜单设置 |
-| Player / PasswordPanel | Drag Pixels Per Step 默认 24，数值越大拖拽越慢 |
+| Player / PasswordPanel | Drag Pixels Per Step 默认 24；Panel Root、Slots、Message Label 和 Pause Menu 已指向 Game HUD 常驻 UGUI，数值越大拖拽越慢 |
 
 终端与 NPC 共用 InteractionController：没有正在进行的对话时选择最近的可达对象，E 只触发一个交互。终端沿用交互阻挡层，不能隔墙操作；无视觉不影响可操作性。对话进行时继续原 NPC 流程。
 
@@ -32,13 +32,13 @@
 ## 实现边界与生命周期
 
 - `World/PasswordTerminal`：保存密码、四位输入，校验后调用 Door.UnlockPermanently；用 OnEnable/OnDisable 注册/退订实例，供交互入口就近选择。不读取输入或控制暂停。
-- `UI/PasswordPanel`：读取终端的数字，OnGUI 处理鼠标拖拽和滚轮，Update 处理 Enter/Esc；进入时记住 Time.timeScale 和 AudioListener.pause，关闭时恢复原值，不一律恢复为 1。监听 Health.Died，OnDisable 也释放暂停。已有暂停时拒绝再打开，避免夺取暂停状态。
+- `UI/PasswordPanel`：读取终端数字并同步 UGUI；PasswordDigitSlot 处理拖拽/滚轮，Update 处理 Enter，Esc 优先由 PauseMenuController 分配。进入时记录 Time.timeScale 和 AudioListener.pause，关闭恢复原值。监听 Health.Died，OnDisable 释放暂停，已有暂停时拒绝再打开。
 - `Player/InteractionController`：复用 E 和可达性判断，在 NPC 与终端之间选择。PlayerController 开面板后立即停止本帧移动意图，暂停期间不读取玩法输入。
 - `World/Door`：新增非序列化的本局永久解锁状态，与原压力板开门条件并列；维持原碰撞、防夹、显隐和 OpenChanged 事件。
 - `DarknessWatcher`、`HearingNoiseLoad`、`AmbientProjectileEmitter`：暂停时跳过仍会在 Update 执行的危险判定/发射；其余物理与计时沿用缩放时间。
 - `Editor/PasswordDoorSetup`：生成预制体、场景增量接线；`Editor/PasswordDoorChecks`：隔离工程回归。没有新输入系统、新 Layer 或新游戏场景。
 
-首版沿用项目现有 IMGUI 方式，避免引入新 UI 框架。未做关卡存档、动画滚筒、多层菜单或密码提示内容。
+2026-10-11 已迁移为 Game HUD 下常驻 UGUI，布局、图片与 TMP 外观可以直接在 Inspector 编辑；详见 [InteractionUI.md](InteractionUI.md)。未做关卡存档、动画滚筒、多层菜单或密码提示内容。
 
 ## 验证
 

@@ -21,6 +21,9 @@ namespace Perception.World
         private Vector3 _scale;
         private float _age, _phase, _spin, _angle, _brokenAt;
         private bool _broken;
+        private StarProjectileVisual _star;
+
+        private void Awake() => TryGetComponent(out _star);
 
         public void Begin(WorldVisualGroup group, Sprite sprite, Color tint, float scale, float spin)
         {
@@ -39,6 +42,13 @@ namespace Perception.World
             _spin = spin;
             _image.enabled = true;
             Register(_image);
+            if (_star != null && _star.isActiveAndEnabled) _star.Begin(_image, group, tint);
+        }
+
+        private void CreateFragments()
+        {
+            // 密集天气的大多数弹丸自然消失；只有撞箱时才创建碎片，避免每颗预建三个 Renderer。
+            if (_image == null || _fragments[0] != null) return;
             for (int i = 0; i < _fragments.Length; i++)
             {
                 var item = new GameObject("Soft Fragment " + i, typeof(SpriteRenderer));
@@ -47,7 +57,7 @@ namespace Perception.World
                 renderer.sprite = _image.sprite;
                 renderer.sharedMaterial = _image.sharedMaterial;
                 renderer.sortingOrder = _image.sortingOrder;
-                renderer.color = tint;
+                renderer.color = _tint;
                 renderer.enabled = false;
                 _fragments[i] = renderer;
                 Register(renderer);
@@ -63,6 +73,7 @@ namespace Perception.World
         private void Update()
         {
             if (_image == null) return;
+            if (_star != null && _star.isActiveAndEnabled) return;
             _age += Time.deltaTime;
             if (!_broken)
             {
@@ -86,6 +97,12 @@ namespace Perception.World
         }
         public float BreakApart()
         {
+            if (_star != null && _star.isActiveAndEnabled)
+            {
+                _star.Dissolve(true);
+                return 0f;
+            }
+            CreateFragments();
             _broken = true;
             _brokenAt = _age;
             if (_image != null) _image.enabled = false;
@@ -93,6 +110,11 @@ namespace Perception.World
             // 立即给碎片设置小尺寸，避免等待下一 Update 时出现一帧原尺寸图像。
             foreach (var fragment in _fragments) if (fragment != null) fragment.transform.localScale = _scale * 0.45f;
             return Mathf.Max(0.01f, _scatterLifetime);
+        }
+        public void Finish(bool impact)
+        {
+            // 原雨雪花瓣保持直接回收；只有星芒补充不带碰撞的结束粒子。
+            if (_star != null && _star.isActiveAndEnabled) _star.Dissolve(impact);
         }
         private void OnDestroy()
         {

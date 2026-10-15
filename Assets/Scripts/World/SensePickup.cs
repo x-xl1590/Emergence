@@ -9,7 +9,13 @@ namespace Perception.World
         [SerializeField] private SenseKind _sense = SenseKind.Vision;
         [SerializeField] private bool _enableOnPickup = true;
         [SerializeField] private SenseUnlockFlow _unlockFlow;
+        [Tooltip("首次拾取时，在符号动画前逐句显示。每项是一句，支持换行；留空跳过文字。")]
+        [SerializeField, TextArea(2, 6)] private string[] _unlockMessages = new string[0];
+        public string[] UnlockMessages => _unlockMessages;
         private bool _collected;
+        public bool IsCollected => _collected;
+        public SenseKind Sense => _sense;
+        public void RestoreCollected() { _collected = true; gameObject.SetActive(false); }
 
         private void OnTriggerEnter2D(Collider2D other)
         {
