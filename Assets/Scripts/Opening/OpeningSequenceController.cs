@@ -107,6 +107,9 @@ namespace Perception.World
             State = new OpeningSequenceState(_normalZoom, _constraintHeight, _riseSpeed, 2.5f,
                 _travelDistance, _flightDuration, _peakZoom);
             AlignToSpawnTarget();
+            // 前置黑幕期间 Update 被阻挡；此时就对齐镜头，淡出才会露出悬线菱形而非出生点空景。
+            _viewCamera.transform.position = _cameraStart;
+            _viewCamera.orthographicSize = _normalZoom;
             _initialized = true;
             _released = false;
             _referenceStarted = false;

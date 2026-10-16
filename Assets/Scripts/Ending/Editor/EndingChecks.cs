@@ -236,6 +236,7 @@ namespace Perception.Ending.Editor
             yield return WaitForResult();
             Check(Battle.CurrentPhase==EndingBattle.Phase.Result && Battle.Result==EndingBattle.Outcome.None,"行至无我结局失败");
 
+            yield return Reload(); yield return CheckRefinedPatterns();
             yield return Reload(); yield return ObserveNaturalPatterns();
             yield return Reload(); yield return ObserveStationaryRisk();
         }
@@ -276,6 +277,66 @@ namespace Perception.Ending.Editor
             float timeout = Time.realtimeSinceStartup+10f;
             while(Battle.CurrentPhase!=EndingBattle.Phase.Result && Time.realtimeSinceStartup<timeout) yield return null;
             Check(Battle.CurrentPhase==EndingBattle.Phase.Result,"演出未在空CG配置下结束");
+        }
+
+        private static IEnumerator CheckRefinedPatterns()
+        {
+            // 固定随机种子验证可观察约束，不把随机结果硬编码成某条预设路线。
+            UnityEngine.Random.InitState(261016);
+            Battle.Health.Revive(1000f); Barrage.enabled = false; Barrage.Clear();
+            var patterns = (EndingBarrage.Pattern[])Get(Barrage, "_patterns");
+            Action<int> emit = index => typeof(EndingBarrage).GetMethod(
+                new[] { "SpawnVision", "SpawnHearing", "SpawnTouch", "SpawnSmell" }[index], Fields)
+                .Invoke(Barrage, index == 1 ? new object[] { patterns[index], true } : new object[] { patterns[index] });
+            yield return null;
+            emit(0);
+            var bullets = Object.FindObjectsOfType<EndingProjectile>();
+            Check(bullets.Length > 0 && bullets.All(p => p.transform.position.y > Battle.HalfHeight), "视觉弹丸没有从场地上边缘之外出生");
+            float diameter = Battle.Diameter * patterns[0].DiameterRatio;
+            Barrage.Clear(); yield return null;
+            for (int i = 0; i < 4; i++) emit(2);
+            bullets = Object.FindObjectsOfType<EndingProjectile>();
+            Check(bullets.Length >= 20 && bullets.All(p => Mathf.Abs(p.transform.localScale.x / diameter - 1f) < .06f), "触觉密度或与视觉尺寸不一致");
+            var edges = new HashSet<int>();
+            var velocities = new Dictionary<EndingProjectile, Vector2>();
+            foreach (var p in bullets)
+            {
+                Vector2 pos = p.transform.position;
+                edges.Add(pos.x < -Battle.HalfWidth ? 0 : pos.x > Battle.HalfWidth ? 1 : pos.y < -Battle.HalfHeight ? 2 : 3);
+                velocities[p] = (Vector2)Get(p, "_velocity");
+            }
+            Check(edges.Count >= 3, "触觉出生仍局限于固定通道");
+            yield return new WaitForSeconds(3.2f);
+            Check(velocities.Any(pair => pair.Key != null && Vector2.Angle(pair.Value, (Vector2)Get(pair.Key, "_velocity")) > 15f), "触觉没有在飞行中随机转向");
+            Barrage.AscendAll(); yield return new WaitForSeconds(1.6f);
+            Check(Object.FindObjectsOfType<EndingProjectile>().All(p => p.IsHarmless && ((Vector2)Get(p, "_velocity")).y > 0f), "随机转向覆盖了真结局无害升空");
+            Barrage.Clear(); yield return null;
+            emit(1);
+            bullets = Object.FindObjectsOfType<EndingProjectile>();
+            Check(bullets.Select(p => Mathf.RoundToInt(p.transform.position.x * 100)).Distinct().Count() >= 3,
+                "听觉发射点仍是一条整齐竖线");
+            Check(bullets.Select(p => Mathf.RoundToInt(((Vector2)Get(p, "_velocity")).y * 100)).Distinct().Count() >= 3,
+                "听觉方向没有散开");
+            Barrage.Clear(); yield return null;
+            Set(Barrage, "_hasTrace", false);
+            Battle.PlayerBody.position = new Vector2(-Battle.HalfWidth * .35f, -Battle.HalfHeight * .35f);
+            emit(3);
+            for (int i = 0; i < 30; i++)
+            {
+                Vector2 direction = i < 10 ? Vector2.right : i < 20 ? Vector2.up : Vector2.left;
+                Battle.PlayerBody.position += direction * Battle.Diameter * .45f;
+                emit(3); yield return null;
+            }
+            bullets = Object.FindObjectsOfType<EndingProjectile>();
+            Check(bullets.Length >= 25 && bullets.All(p => Mathf.Abs(p.transform.localScale.x / diameter - 1f) < .06f),
+                "嗅觉路径没有变密或仍是大弹丸");
+            Check(bullets.All(p => (Vector2)Get(p, "_velocity") == Vector2.zero), "嗅觉旧迹漂离原路径");
+            int beforeJump = bullets.Length;
+            Battle.PlayerBody.position = new Vector2(Battle.HalfWidth * .8f, Battle.HalfHeight * .8f);
+            emit(3);
+            Check(Object.FindObjectsOfType<EndingProjectile>().Length <= beforeJump + 1, "重生位移补出了整条嗅觉危险线");
+            Barrage.Clear(); Barrage.enabled = true;
+            Observations.Add("新版约束：视觉场外出生；触觉至少20颗、多边随机进入并持续转向、升空优先；听觉位置/方向打散；嗅觉等尺寸密集折线且传送断开。");
         }
 
         private static IEnumerator ObserveNaturalPatterns()

@@ -23,6 +23,8 @@ namespace Perception.Player
         private PasswordPanel _passwordPanel;
         private int _lineIndex;
         private DialogueLine[] _conversationLines;
+        // 提示只读取现有交互焦点，不改变候选筛选或交互许可。
+        public SingingNpc InteractionNpc => !IsTalking && _terminal == null && CanInteract && Time.timeScale > 0f ? _candidate : null;
         public bool IsTalking => (_dialogueFlow != null && _dialogueFlow.IsPlaying) || _speaker != null;
         public SingingNpc CurrentSpeaker => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.ConversationNpc : _speaker;
         public string CurrentLine => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.CurrentLineText :

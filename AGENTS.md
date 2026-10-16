@@ -1,18 +1,20 @@
 # 《感知 / Perception》项目规范
 
+- hecai3 已按用户选择接入美术、标题/NPC 外观、首次视觉 CG 和音频；保留本地字体、菱形颜色、移动/机关/存档、第五关及结局玩法，不接星野原型、移动端或结局按钮动效。视觉 CG 由 Level01VisionCgSequence 经原 SenseUnlockPresentation/Flow 驱动，替代第一关旧拾取文字与重复 Gain vision 对话；其他感官沿用原流程。RegionalVisionMask **仅挂第四关 L04_浅色地面**，Local Area 按实际铺地矩形设置，不使用带空白的 Tilemap 包围盒，不挂第三关。死亡只播短碎裂，不播死亡 BGM；备用音频入口不自动触发。具体类职责、区域、接线与验证入口见 Docs/CurrentArchitecture.md 的“hecai3 选择性接入”。
+
 - 第一、二关机关采用“逻辑根＋Visual 子对象”：PressurePlate/Door 保留原逻辑根、碰撞与存档身份，图片和 CartoonCourtyardMechanismVisual 收回对应机关，不再集中到 Integrated Presentation。表现只换图/显隐，不逐帧改 Transform；偏移、旋转、缩放由子层级继承。Integrated Presentation 保留地形、灯光和纯装饰。模板见 Assets/Prefabs/World/Mechanisms；使用与接线见 Docs/MechanismEditing.md。不要恢复先前集中机关美术的方案。
 
 - 各关调色板位于 `Assets/Art/Tiles/LevelPalettes`：L01_庭院、L02_雪地、L03_洞穴、L04_浅色庭园、L05_星夜及 ALL_共用碰撞。复用场景实际使用的原 Tile/动画，按用途分组；第五关由原烘焙图集精确切片还原为外观 Tilemap，地面 16 块、墙体 15 块。调色板选择与 Active Tilemap 独立，索引见 Docs/LevelPalettes.md。LevelTilePaletteBuilder 仅为编辑器创建工具，不挂场景，不覆盖用户已有调色板排布。
 
 - 瓦片画布已统一为「L01～L05_用途」，含共用碰撞共 17 张；原 Walls 仅改名为 `ALL_碰撞墙_全关卡`，保留同一对象的合并碰撞、遮挡与接触金线。已清理 15 张无玩法引用的空画布/禁用旧美术，同步移除 WorldVisualGroup 中对应 Renderer；第一、二关仍可见的补充地面保留。第五关 L05_地面、L05_墙体外观位于原 Artwork Grid，分别保留 Tile Anchor (0.5,0.5,0) 与 (0,0,0)，不添加碰撞；旧地面/墙体网格仅禁用渲染并移出视觉列表，星尘保持原样，不重新启用旧地形。美术与碰撞仍分离，修改通路时分别编辑；索引与操作见 Docs/TilemapRoom.md。不得按旧路径重建 Floor 或替换碰撞墙对象。
 
-- GameScenes 层级已整理为系统、开场、玩家、相机、World、常驻区域、UI、旧对象八个入口，配置通过 `Perception/整理/场景配置导航` 定位。按 Docs/SceneHierarchy.md 查当前路径；不要恢复旧 GameObject/new set 名称。依附 Walls 静态刚体的交互保留在 Static Interactions，巡逻点与移动怪物保持兄弟关系，原常驻对象不得为分类方便移入开场会禁用的 World。重分组须保留世界变换、SaveIdentity、Prefab 与 attachedRigidbody。新增整理和导航工具仅用于编辑器。
+- GameScenes 层级已整理为系统、开场、玩家、相机、World、常驻区域、UI、旧对象八个入口，配置通过 `Perception/整理/场景配置导航` 定位。按 Docs/SceneHierarchy.md 查当前路径；不要恢复旧 GameObject/new set 名称。50_UI 界面为运行必需根，必须启用；编辑时使用 Scene 可见性隐藏，不关闭整个对象，避免前置文字与暂停控制器停用。依附 Walls 静态刚体的交互保留在 Static Interactions，巡逻点与移动怪物保持兄弟关系，原常驻对象不得为分类方便移入开场会禁用的 World。重分组须保留世界变换、SaveIdentity、Prefab 与 attachedRigidbody。新增整理和导航工具仅用于编辑器。
 
 - 新游戏前置文字：Opening Prelude 用两个原 ScreenTextPresenter 实例显示黑底金色诊断与居中独白，之后黑幕用 3 秒淡出衔接原开场；此前阻挡开场推进与旧字幕，不改全局时间。开场 Waiting 等字幕队列全部消失后再等 2 秒显示下方“按 W”，实际向上挣脱后隐藏；同一底部标签复用首次视觉关闭/开启教学，上下带淡金细线。继续存档/Skip Opening 跳过前置文字，已有视觉不补播教学，参数见 Docs/ScreenText.md。
 
 - 人物四方向行走已用 Animator 接入：PlayerWalkAnimator 在 FixedUpdate 采样刚体实际位移，较大分量决定方向，等分量沿用上次方向；顶墙/推不动箱子时停步，停止保留方向首帧，传送与重生不算行走。视觉关闭保留菱形，PlayerAppearance 只管显隐，动画只改 Sprite。使用 hecai-2 描边人物素材，保留本地切片 GUID、5 FPS 与 Playback Speed；保持原图片高度与碰撞箱。资源、职责与接线见 Docs/PlayerAnimation.md。
 
-- 三槽本地存档已实现，入口 Start Scene，用户将游戏场景改名为 GameScenes。标题与暂停均使用 UGUI；暂停存档也打开三槽选择，覆盖非空槽需确认，另存后自动存档跟随所选槽。保存当前检查点、已解锁感官/拾取物、永久门/蓄力完成及一次性检查点触发结果；继续满血、关闭所有感官、跳过开场，新游戏播放开场。退出后箱子复位，本局重试仍不复位。返回标题保存当前进度。UGUI Slider 调节独立保存的音乐/音效；NPC/怪物/机关/噪声归音效。稳定 SaveIdentity 不得随意重建；复制保存对象后运行接线工具检查重复 ID。职责与配置见 Docs/SaveSystem.md。
+- 三槽本地存档已实现，入口 Start Scene，用户将游戏场景改名为 GameScenes。标题与暂停均使用 UGUI；暂停存档也打开三槽选择，覆盖非空槽需确认，另存后自动存档跟随所选槽。保存当前检查点、已解锁感官/拾取物、永久门/蓄力完成及一次性检查点触发结果；继续满血、关闭所有感官、跳过开场，新游戏播放开场。退出后箱子复位，本局重试仍不复位。返回标题时已有槽位先保存；未选槽直接回 Start Scene，不弹选槽且不自动保存。UGUI Slider 调节独立保存的音乐/音效；NPC/怪物/机关/噪声归音效。稳定 SaveIdentity 不得随意重建；复制保存对象后运行接线工具检查重复 ID。职责与配置见 Docs/SaveSystem.md。
 
 - 箱内开启触觉时自动扫描周围实体并向远离障碍的空旷方向受控短推；空地沿当前面向，静止保留最后非零方向。Player/TouchInteractor 配置 Push Speed 和 Push Distance，PushableBox 逐步扫掠实体限距，遇阻停止，仍与玩家重叠时继续忽略这对碰撞直到分离。不得直接恢复重叠碰撞让解算器弹飞玩家。暂停菜单 Retry 经 PlayerRespawn.TryRetry 和 Health.TryEndLife 复用完整死亡重生事件，回当前检查点，保留解锁/永久开门，关闭感官，不复位箱子；主动重试绕过受伤保护，普通伤害不变。
 

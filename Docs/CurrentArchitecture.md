@@ -84,6 +84,8 @@ flowchart LR
 ```mermaid
 classDiagram
 SaveMenuController --> SaveSession : 开始或继续
+SaveMenuController --> SaveSession : 未选槽直接返回标题，已选槽保存成功后返回
+SaveMenuController --> AsyncOperation : 标题加载进度与场景激活
 SaveMenuController --> SaveRepository : 槽信息
 SaveMenuController --> GameSaveController : 选择槽保存
 PauseMenuController --> SaveMenuController : 子面板Esc
@@ -106,6 +108,12 @@ HearingNoisePresenter --> AudioPreferences
 ```
 
 World 下 SaveData/SaveRepository/SaveSession 分别负责纯数据、文件和跨场景加载意图；SaveIdentity 挂在保存对象上，GameSaveController 挂 Level Flow 并在 Awake 缓存对象、OnEnable/OnDisable 对称订阅。UI 下 SaveMenuController、AudioSettingsPanel 挂标题 Canvas 和 Game HUD；AudioPreferences 独立保存音量，AudioVolumeSource 给普通背景音乐应用音量。机关不依赖菜单或 JSON，复活不负责文件读写。继续游戏重建场景后恢复永久进度，箱子复位；本局重试仍不复位箱子。
+
+2026-10-16 启动修复：`SaveSession.Launch` 改为返回 `SceneManager.LoadSceneAsync` 的操作；原 `SaveMenuController` 协程先绘制状态文字，再逐帧读取资源进度并在下一帧允许场景激活，`_busy` 阻止重复点击。不新增运行时管理器或场景，不改变存档内容与开场时长。`OpeningSequenceController.Initialize` 在前置黑幕期间就将镜头放到对齐出生点后的演出起点，避免淡出时仍显示玩家落点。`OpeningPrelude.Prepare` 不允许禁用组件持有开场阻挡；若前置 UI 被误禁用，警告并释放阻挡。`50_UI 界面` 是运行必需的常驻根，编辑时需要隐藏画面应使用 Scene 可见性或折叠层级，不关闭整个对象。
+
+同轮经用户确认清理碰撞画布中的 399,540 块无渲染、无碰撞雪地格子，保留原墙体对象及 18,504 块其余格子，合并碰撞轮廓逐边指纹保持一致。`CollisionTileCleanup` 为独立编辑器清理与验收工具；`StartupLoadChecks` 为独立编辑器启动测试，从真实标题按钮进入新游戏，隔离存档并记录加载帧间隔，检查前置字幕、提示、参考飞行和控制交接，不挂入场景。备份与报告位于忽略的 Logs/StartupLoading，见 Docs/TilemapRoom.md。
+
+本机 Unity 编辑器采样：原同步加载初始化约 6.186 秒、最大观察帧间隔 6.186 秒；异步加载并清理后初始化约 3.518 秒、最大观察帧间隔 2.060 秒，标题可显示加载反馈。该结果是一次前后编辑器采样，包含缓存与编辑器开销，不代表构建版保证值，场景激活仍有主线程停顿。完整开场回归通过：诊断、独白、W 提示、四次挣脱状态、真实时间的完整 52 秒参考飞行与玩家控制交接；仅测试中模拟挣脱输入，未更改正式时间参数。`OpeningPrelude.Prepare` 使用 `enabled && gameObject.activeInHierarchy` 判断可运行性，因为其它组件的 Awake 调用时其 OnEnable 可能尚未完成。禁用前置字幕时同时释放开场阻挡和外部提示控制，恢复原 W 提示；该分支及三槽保存、返回标题、异步继续读档回归均已在编辑器通过，继续游戏仍跳过开场。尚未进行目标平台构建验证。
 
 ## 1. 总览与目录
 
@@ -800,8 +808,8 @@ EndingView --> VideoPlayer : 可选CG
 | --- | --- | --- |
 | EndingEntrance | GameScenes 结局入口，资格检查、保存和切场淡出 | 不让主地图持有结局战斗状态 |
 | EndingBattle | EndingScene/00_Flow，三个生存计时阶段、死亡选择、暂停、三结局及固定镜头 | 特殊重试保留尚存感官，不改变普通重生规则 |
-| EndingBarrage | 40_Barrage，四种参数、扇形/双拍/碎片节奏与原地气味预告 | 调弹幕无需改流程和 UI |
-| EndingProjectile | Assets/Prefabs/Ending/EndingProjectile，共享材质绘制、预警和相对位移扫掠 | 普通天气弹丸依赖触觉/环境碰撞；结局按各感官伤害，避免给原类加入大量特例 |
+| EndingBarrage | 40_Barrage，场外扇形、错落双拍、随机触觉批次和密集实际路径采样 | 调弹幕无需改流程和 UI |
+| EndingProjectile | Assets/Prefabs/Ending/EndingProjectile，共享材质绘制、预警、触觉随机转向和相对位移扫掠 | 普通天气弹丸依赖触觉/环境碰撞；结局按各感官伤害，避免给原类加入大量特例 |
 | EndingView | 50_UI，常驻 UGUI/TMP、文案、死亡/确认/暂停/结果页面及空 CG 槽位 | 修改文字、界面、媒体不改结局判定 |
 
 复用 ActorMotor2D、PlayerInputReader、PlayerController、Health、SenseController、DiamondVisual、ScreenTextPresenter 与 SymbolStrokeReveal。PlayerController 只新增 Allow Sense Switching（普通关卡默认 true，结局 false）。SenseUnlockPresentation 只新增 PlayReverse：从原符号完整笔画倒退到零，黑幕退出后结束，不触发 RevealWorld 或解锁觉醒；原正向拾取流程不变。
@@ -810,11 +818,13 @@ EndingView --> VideoPlayer : 可选CG
 
 - **00_Flow 结局流程 / EndingBattle**：Width/Height Diameters=26/16，Segment Seconds=60/60/60，共180秒。场地中心固定(0,0)，按实际存活时间推进，与坐标无关；暂停、死亡和演出停表。当前速度1.5、碰撞直径0.4，场地10.4×6.4。玩家物理尺寸不改，结局菱形提亮、轮廓宽0.035。Hit Protection=0.7，Retry Protection=1.5，Spawn Grace=1.2，Required Continues=5；Opening Background 读取原开场材质颜色。
 - **30_Arena 固定生存场地**：四边实体与四条参考线。00_Flow/Boundaries按左、右、下、上接线，进入Play时按宽高同步；镜头适配屏幕宽高比，完整显示场地，不跟随玩家。移除旧四段长通路与阶段起点。
-- **40_Barrage / EndingBarrage**：Patterns 顺序为视觉、听觉、触觉、嗅觉；每种可配间隔、速度倍率、尺寸倍率、碰撞比例、预警、颜色和Warning Clip。听觉已接原0.28秒BULLET_PREVIEW_TICK，两拍都发声、左右声像交替、增益上限0.35并受音效设置控制。弹丸上限240、气味上限10；尺寸/速度随机±4%，节奏不随机。
-- 视觉：基准1.25秒/扇、0.6倍速度、0.42D尺寸、0.68碰撞比例、0.72秒预告；两个上方固定光源交替，100度扇形按12秒周期扫角22度。每阶段射线数9/11/13，扇内留一条随方向变化的缺口。
-- 听觉：基准5.4秒/组、两拍相隔0.72秒，0.72倍速度、0.42D、0.68碰撞比例、0.9秒预告；真正从左右侧边交替横穿，组内共享缺口，下组改变高度；与视觉没有公共安全走廊。
-- 触觉：基准3.2秒、0.32倍速度、1.12D、0.64碰撞比例、1.05秒预告；上下交错斜穿三条路线，第一阶段每轮一块，后两阶段两块。
-- 嗅觉：基准0.8秒尝试采样，采样即显示原地淡迹，2秒历史延迟+0.85秒预告后危险3.4秒；1.65D、0.78碰撞比例。移动约0.75D或停留0.9秒允许下次记录，因此站定也积累危险；它与后续扇形/声波一起影响玩家折返路线。
+- **40_Barrage / EndingBarrage**：Patterns 顺序为视觉、听觉、触觉、嗅觉；每种可配速度倍率、尺寸倍率、碰撞比例、预警、颜色和 Warning Clip，前三种使用 Interval，嗅觉改用 Smell Spacing 按距离采样。弹丸总上限480、气味上限160，保留全局尺寸/速度±4%变化。继续复用原材质与四种感官色彩，不新增运行时类或管理器。
+- 视觉：基准1.25秒/扇、0.6倍速度、0.42D尺寸、0.68碰撞比例、0.72秒预告；两个光源在场地上边缘之外1.2D，100度扇形按12秒周期扫角22度。每阶段射线数9/11/13，扇内留一条随方向变化的缺口。Outside Spawn Diameters 调整场外距离（场地外不等于摄像机画面外）。
+- 听觉：基准5.4秒/组，左右声源交替；两拍间隔0.72秒±20%。沿侧边不等距布点、出生纵深0.6～2D、角度±12°、速度额外±18%、预警0.9±0.18秒。保持大致缺口和可辨认声源节拍，飞行时自然错开，不再是两排整齐栅栏。Hearing Angle/Speed Scatter 可调；原 Warning Clip、声像和音量上限不变。
+- 触觉：基准1.2秒/批、0.5倍速度、0.42D（与视觉相同）、0.64碰撞比例、1.05秒预告。三阶段每批5/7/9颗，各自随机选择四条出生边及场内目标，初速另有±25%变化。进入后每0.65～1.4秒随机选择全周方向，以140°/秒转弯，不追踪玩家、不分固定通道。Touch Burst Counts / Turn Interval / Turn Degrees 集中配置。随机转向在预警/暂停时停止，真结局升空优先。
+- 嗅觉：0.42D（与视觉相同），按真实折线路程每0.85个弹丸直径留下一个静止微粒，不依赖 Pattern.Interval；转弯按逐帧路径累计，不跨拐角补斜线。保留2秒历史延迟+0.85秒预告后危险3.4秒，停留0.9秒仍留迹。死亡继续的瞬移会断开采样，旧危险保留；容量满不积压补发，每帧最多补12点。Smell Spacing 越小路径越密，Max Smell 限制留存量。自身旧迹与视觉扫掠、声波和随机触觉共同限制折返路线。
+
+2026-10-16 已用 Unity 2022.3.62f3 在隔离工程运行原 EndingChecks 并通过：场外出生、同尺寸密集气味/传送断线、多边触觉随机转向、听觉位置方向打散、升空无害，以及原三阶段、死亡继续、放弃和三种结局。固定种子采样的三阶段场内峰值分别为137/182/227颗，属于该次移动轨迹的观测值而非固定配置。已检查第二、三阶段截图；未进行目标平台构建，难度与操作手感仍需人工试玩。
 - 三阶段发射间隔倍率1.4/1/0.82，只增加密度、不突然加速。第一阶段前8秒逐步引入四类，其后持续组合；后两阶段重试快速错峰恢复组合。换阶段调用AdvanceStage保留旧弹，只有重试调用ResetSegment清场。放弃后不补偿剩余类型密度。
 - **EndingProjectile预制体**：Particle Material接`Assets/Art/Ending/EndingSenseParticle.mat`；Glow Intensity、Trail Opacity、Detail Amount调柔光/尾纹/细节。共享4顶点网格+材质，PropertyBlock传每弹参数，不创建逐弹材质或ParticleSystem。视觉聚焦光梭、听觉重复波包、触觉切面碎屑、嗅觉卷动微粒；预告无伤、激活有亮芯，装饰不参与碰撞。命中立即无害，0.18秒碎散；排序10，保留主角11/12层可辨。
 - **50_UI 结局界面 / EndingView**：流程文案、五次询问、阶段提示、感官名称、确认、全部按钮、HUD格式和结局说明均可编辑。HUD支持`{感官}`、`{生命}`、`{上限}`、`{阶段}`、`{总阶段}`、`{剩余}`，按整秒更新。控制器常驻，仅隐藏菜单子对象；全部UGUI/TMP。
@@ -881,3 +891,71 @@ EndingUiSetup ..> DeathTextRelay : 读取主场景字幕样式
 - `ProjectileHitPresenter` 在所有场景均停止写入/显示伤害数字，Awake/OnEnable/OnDisable 清理旧标签，只保留原受伤轻闪和视觉过滤。旧序列化引用保留，避免损坏已有接线；真实扣血、保护时间、死亡事件不变。
 - `PlayerHealthPresenter` 新增默认关闭的 `_showDebugHealth`。GameScenes 原 OnGUI 血量框不再绘制；如需调试可在 Inspector 临时开启。只控制显示，不禁用 Health 或玩家。
 - 没有新增运行时组件，无需重新接线。开场黑屏配置文字仍按上一节恢复；阶段字幕、暂停、外框与战斗 HUD 继续关闭。
+
+### hecai3 选择性接入（2026-10-16）
+
+本轮以本地 033ab04 的玩法和场景配置为底座，选取 hecai-3/a098183 的地图与物体美术、标题和 NPC 界面、首次视觉 CG、音频及死亡短碎裂。没有合并分支或整份覆盖场景。原字体、玩家起点/驱动/实际位移动画、重生点、存档身份、菱形颜色、第五关与结局流程保持本地配置；不引入星野原型、移动端输入或结局按钮动效。新增资源保留源 GUID，既有场景对象保留 fileID。
+
+**首次视觉 CG**
+
+- 新增 `Level01/Level01VisionCgSequence`：独立负责人物图、暗手、亮手和庭院揭幕的材质与字幕编排，依赖 RawImage、CanvasGroup、专用 ScreenTextPresenter 和 CG 材质。挂载于 `10_Opening 开场演出/Level01 Vision CG`，由原 `SenseUnlockPresentation._visionCg` 引用。
+- `SenseUnlockPresentation` 在视觉符号后进入 `VisionCg`，以非缩放时间调用 CG 的 `Tick`；亮手阶段只发出一次原 `RevealWorld` 事件。真实解锁、暂停、取消回滚仍由原 `SenseUnlockFlow` 管理，CG 不写感官状态、生命或移动。
+- 视觉拾取物的原 `_unlockMessages` 留空，第一关 `Gain vision` 上的重复对话触发器禁用；演出文案集中于 CG 的 Burst Messages / Hands Message。其他感官字幕、开场文字与继续游戏规则不变。
+- CG 的 `Awake` 隐藏图片，`Begin` 创建材质副本并订阅字幕结束，`Tick` 推进阶段；取消/关闭/销毁统一退订、清理图片与材质。已解锁视觉不重播，结局的反向符号不进入 CG。新文字继续使用本地字体。
+
+**第四关局部视野**
+
+- 新增 `World/RegionalVisionMask`，只挂在 `World/Integrated Presentation/40_Level04_Ocean/Artwork Grid/L04_浅色地面`，不挂第三关。它是表现组件，不增加 Trigger、刚体或存档身份，也不改怪物判定和全局灯光。
+- `_localArea` 为该对象坐标系下的矩形 `(116.25, -37.5, 43.75, 45)`，对应实际第四关地面格子 x=465…639、y=-150…29、Cell Size=0.25；当前世界范围 x=111.46…155.21、y=-18.03…26.97。没有使用含历史空白边界的 Tilemap.localBounds。范围随地面父层级移动，扩建地图时同步调整 Local Area。
+- 必填引用为原 Player Transform、Main Camera、SenseController、遮罩 Shader。Clear Radius=1.5，Soft Edge=0.9。`Awake` 创建一个网格与独立材质；镜头跟随后的 `LateUpdate` 按实际位置和视觉开关显隐；`OnDisable` 隐藏，`OnDestroy` 释放资源。传送、死亡和读档不依赖 Trigger Exit。
+- 遮罩位于普通世界之上、气味19/听觉20及21/UI之下，保留原弹幕层。关闭视觉时遮罩解除，继续沿用原无视觉规则与撞墙金线。Scene 选中该地面可查看矩形 Gizmo。
+
+**NPC 与标题外观**
+
+- 标题原生 Button 换 PNG 和 Sprite Swap；按钮自身与点击事件保留。NPC 对话面板换 PNG 并调整内部排版，沿用原文本与字体。
+- 新增 `UI/SingingNpcPromptView`，挂 Game HUD，依赖原世界相机、提示 RectTransform/CanvasGroup/TMP 与指定 SingingNpc/Body 列表。`NpcDialogueView` 将原交互候选传入；`InteractionController.InteractionNpc` 只是只读接口，不改变交互距离、遮挡、听觉或密码优先级。
+- `Awake/OnEnable` 缓存引用，`LateUpdate` 把提示放到 NPC 图片上方并淡入，离屏/进入对话/禁用时隐藏；提示不拦截鼠标。原 DialogueFlow 留在常驻 HUD，避免隐藏对话窗口时关闭流程。其他 NPC/密码仍走原提示。
+
+**音频职责**
+
+| 类（Assets/Scripts/Audio） | 职责和依赖 | 场景接线与生命周期 |
+| --- | --- | --- |
+| PlayerFootstepAudio | 读取 Rigidbody2D 实际位移、ActorMotor2D、PlayerRespawn.PositionRevision、Health 与 SenseController；只发脚步声音，不给怪物增加听觉规则 | 原 Player；FixedUpdate 采样，传送/静止不累计，停用清理，听觉关闭停止自己的声部 |
+| SmellRevealAudio | 订阅原 SmellPresenter.BecameVisible，真实气味出现时触发提示 | 原 Player；OnEnable/OnDisable 成对订阅，不生成假气味路径 |
+| WeatherAudioFeedback | 读取原 PressurePlateWeather、当前检查点与听觉状态 | Presentation Audio/Weather Audio；LateUpdate 处理天气循环及切换，离关/停用清理 |
+| ProjectileEmissionAudio | 订阅原 AmbientProjectileEmitter.Emitted，按距离和冷却节流播放 | Presentation Audio/Projectile Audio；OnEnable/OnDisable 成对订阅，不改变发射或命中规则 |
+| WatcherActivationAudio | 读取原 DarknessWatcher 激活事件；SoundEmitter 发苏醒声，GameplayAudioDirector 临时覆盖音乐 | Presentation Audio 下两个 Stone Angel Activation；停用/失活释放声源与音乐请求 |
+| AudioCueEndpoint | 供明确的 UnityEvent/动画事件调用 Play/Stop 的备用入口 | Presentation Audio/Audio Event Slots，共76个；不自动播放，不视为已完成剧情触发接线 |
+| EndingAudioDirector | 只读原 EndingBattle 阶段和结果，管理独立结局音乐、死亡碎裂及视频声音让位 | EndingScene 新增 Presentation Audio，连接 MusicManager/SfxManager；LateUpdate 读取，停用清理；不修改结局按钮和玩法 |
+
+- `GameplayAudioDirector` 增加按 owner/优先级申请与释放的临时音乐；开场首次挣脱后心跳、NPC 专属音色、天气及脚步沿用原听觉门控。`DarknessWatcherPresenter` 从统一 SfxLibrary 取得石天使循环音，空间定位仍由原 SoundField/HearingPresenter 负责。
+- 普通死亡与结局死亡只播放 `DEATH_FRACTURE_SHORT`，不循环、不接死亡背景曲，不给死亡字幕叠加字音。普通主动重试仍静音，快速重生保留碎裂尾音；死亡、重生与感官规则未改变。音乐/音效仍分别读原音量设置。
+- MusicLibrary/SfxLibrary 及实际引用素材接入；库中的备用 ID 并不代表已绑定最终剧情。未引入作者电脑绝对路径的自动安装器；改素材可直接使用原库 Inspector。
+
+```mermaid
+flowchart LR
+    SenseUnlockFlow --> SenseUnlockPresentation
+    SenseUnlockPresentation --> Level01VisionCgSequence
+    Level01VisionCgSequence --> ScreenTextPresenter
+    RegionalVisionMask --> SenseController
+    RegionalVisionMask --> MainCamera
+    NpcDialogueView --> SingingNpcPromptView
+    InteractionController --> NpcDialogueView
+    PlayerFootstepAudio --> SfxManager
+    SmellPresenter --> SmellRevealAudio
+    SmellRevealAudio --> SfxManager
+    AmbientProjectileEmitter --> ProjectileEmissionAudio
+    ProjectileEmissionAudio --> SfxManager
+    PressurePlateWeather --> WeatherAudioFeedback
+    WeatherAudioFeedback --> SfxManager
+    DarknessWatcher --> WatcherActivationAudio
+    WatcherActivationAudio --> GameplayAudioDirector
+    GameplayAudioDirector --> MusicManager
+    EndingBattle --> EndingAudioDirector
+    EndingAudioDirector --> MusicManager
+    EndingAudioDirector --> SfxManager
+```
+
+`Tests/Editor/Hecai3IntegrationChecks` 为独立编辑器验证入口，不挂场景：引用检查会拒绝重新加载未保存场景；Play 检查只改运行实例并停用存档写入，覆盖第四关边界/视觉反复切换、首次视觉 CG 正常完成/提交前取消/不重复播放、HUD与暂停恢复、死亡短音分支。检查产物保存在忽略的 Logs/Hecai3Integration，不代表平台构建或全流程通关验收。
+
+本轮已在 Unity 2022.3.62f3 编译并完成引用与 Play 检查：第四关遮罩开关和离区释放、首次视觉 CG 播放/取消/不重复、NPC 原听觉与暂停条件、原字体正文无溢出、死亡短碎裂音分支均通过。已查看遮罩、人物/双手 CG 和 NPC 面板截图；原配置静态比对通过 1286 项。尚未执行目标平台构建、全流程通关或所有音轨的听感验收。运行检查退出后恢复编辑场景，不保存测试中的玩家位置、镜头或时间参数。

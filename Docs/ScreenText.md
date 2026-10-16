@@ -29,6 +29,8 @@
 - `Screen Text / Text`：TextMeshProUGUI 的 Font Asset、Font Size、Color，以及 RectTransform 的位置和尺寸。默认按 1920×1080 缩放，锚点 (0.5, 0.62)，字号 30。
 - 已导入 Unity TMP Essential Resources。自带 LiberationSans 不覆盖中文，现由全局中文后备字库补齐；发布时保留新字库、源字体和许可文件。
 - 不要把 Screen Text 放到会被开场关闭的 World Root 或玩家对象下面。不要把 UI 纳入世界视觉隐藏组。保持 Raycast Target 关闭。
+- `50_UI 界面` 根必须启用。关闭它会同时停用前置文字、字幕、暂停和对话；编辑时只需隐藏 Scene 中的 UI，可使用场景可见性按钮，不能用对象启用开关代替。`OpeningPrelude.Prepare` 已增加保护：前置组件不可运行时不持有开场阻挡，并给出警告。正式场景仍应保持该根启用，才能播放完整前置文字。
+- 开场镜头在 `OpeningSequenceController.Initialize` 中立即对齐演出起点，前置字幕与 3 秒黑幕淡出期间保持该构图；不会等到解锁 `Update` 后才从玩家出生点跳到悬线菱形处。
 
 ## 类职责与生命周期
 

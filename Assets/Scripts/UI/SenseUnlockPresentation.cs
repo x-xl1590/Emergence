@@ -1,4 +1,5 @@
 using Perception.Player;
+using Perception.Level01;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -7,7 +8,7 @@ namespace Perception.UI
     /// <summary>黑底文字、符号、感官觉醒的表现编排；感官提交和暂停仍交给 SenseUnlockFlow。</summary>
     public sealed class SenseUnlockPresentation : MonoBehaviour
     {
-        public enum Step { None, Blackout, Text, Symbol, Awakening }
+        public enum Step { None, Blackout, Text, Symbol, Awakening, VisionCg }
         [SerializeField] private Camera _viewCamera;
         [SerializeField] private SymbolStrokeReveal[] _symbols;
         [SerializeField, Min(0.1f)] private float _drawDuration = 2.8f;
@@ -32,6 +33,10 @@ namespace Perception.UI
         [SerializeField, Min(.1f)] private float _pulseRadius = .85f;
         [SerializeField] private UnityEvent _started = new UnityEvent();
         [SerializeField] private UnityEvent _completed = new UnityEvent();
+        [Header("第一关可选视觉 CG")]
+        [Tooltip("仅首次视觉正向解锁使用；为空时保留原四感官流程。暂停与能力提交仍由原 Flow 持有。")]
+        [SerializeField] private Level01VisionCgSequence _visionCg;
+        private bool _cgRevealed;
         private Mesh _backdropMesh;
         private MeshRenderer _backdrop;
         private MaterialPropertyBlock _backdropProperties;
@@ -55,6 +60,7 @@ namespace Perception.UI
             if (!isActiveAndEnabled || IsPlaying || _viewCamera == null || _symbols == null || index < 0 || index >= _symbols.Length || _symbols[index] == null) return false;
             _index = index;
             _reverse = false;
+            _cgRevealed = false;
             _messages = messages;
             FinishedNormally = false;
             IsPlaying = true;
@@ -115,6 +121,11 @@ namespace Perception.UI
                     SetBackdrop(Mathf.SmoothStep(0f, 1f, _elapsed / Mathf.Max(.001f, FadeIn)));
                     if (_elapsed < FadeIn) return;
                     SetBackdrop(1f);
+                    if (_index == 0 && _visionCg != null && _visionCg.isActiveAndEnabled)
+                    {
+                        ChangeStep(Step.Symbol);
+                        break;
+                    }
                     ChangeStep(Step.Text);
                     if (_textPresenter != null && _messages != null)
                         foreach (string message in _messages) _textPresenter.Show(message);
@@ -128,11 +139,27 @@ namespace Perception.UI
                     DrawSymbol(_index, _elapsed);
                     if (_elapsed < SymbolDuration) return;
                     HideAll();
+                    if (_index == 0 && _visionCg != null && _visionCg.Begin())
+                    {
+                        ChangeStep(Step.VisionCg);
+                        break;
+                    }
                     ChangeStep(Step.Awakening);
                     if (_index == 1 && _hearing != null) _hearing.SetUnlockProgress(0f);
                     if (_index == 2 && _smell != null) _smell.SetUnlockRadius(0f);
                     // 先设置表现门控，再开启真实感官，防止在同帧闪出完整声纹或气味。
                     RevealWorld?.Invoke();
+                    break;
+                case Step.VisionCg:
+                    if (_visionCg == null || !_visionCg.isActiveAndEnabled) { Finish(false); return; }
+                    _visionCg.Tick(Time.unscaledDeltaTime);
+                    if (_visionCg.RevealRequested && !_cgRevealed)
+                    {
+                        _cgRevealed = true;
+                        RevealWorld?.Invoke();
+                    }
+                    SetBackdrop(_visionCg.RevealWorldBehind ? 0f : 1f);
+                    if (_visionCg.IsComplete) Finish(_visionCg.FinishedNormally);
                     break;
                 case Step.Awakening:
                     DrawAwakening(_index, Mathf.Clamp01(_elapsed / Mathf.Max(.5f, _awakeningDuration)));
@@ -198,6 +225,7 @@ namespace Perception.UI
         private void Finish(bool completed)
         {
             bool wasPlaying = IsPlaying;
+            if (_visionCg != null) _visionCg.Cancel();
             IsPlaying = false;
             FinishedNormally = completed;
             CurrentStep = Step.None;

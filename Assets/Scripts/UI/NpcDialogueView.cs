@@ -15,6 +15,8 @@ namespace Perception.UI
         [SerializeField] private TMP_Text _speakerName;
         [SerializeField] private TMP_Text _line;
         [SerializeField] private TMP_Text _prompt;
+        [Tooltip("可选歌者上方提示，仅接管组件列表内的 NPC；密码等底部提示保留。 ")]
+        [SerializeField] private SingingNpcPromptView _npcPrompt;
         [Tooltip("共用对话流程；留空时兼容原交互控制器的文字对话。")]
         [SerializeField] private DialogueFlow _flow;
         [Tooltip("左侧主角完整立绘，按比例缩放，不裁剪。")]
@@ -175,7 +177,7 @@ namespace Perception.UI
 
         private void UpdateContinueHint()
         {
-            SetText(_continueHint, IsTyping ? "E / 点击 · 显示完整句子" : "E / 点击 · 继续");
+            SetText(_continueHint, (IsTyping ? "E / 点击 · 显示完整句子" : "E / 点击 · 继续"));
         }
 
         private static void SetPortrait(Image image, Sprite sprite, bool visible, bool speaking)
@@ -189,8 +191,18 @@ namespace Perception.UI
 
         private void SetPrompt(string text)
         {
-            SetText(_prompt, text);
-            if (_prompt != null) _prompt.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            bool aboveNpc = false;
+            if (_npcPrompt != null)
+            {
+                SingingNpc npc = CanShowPrompt ? _interaction.InteractionNpc : null;
+                aboveNpc = _npcPrompt.Present(npc, text);
+                // 模态开始或焦点转向终端时立即清掉背景提示；普通离开才淡出。
+                if (!CanShowPrompt || _interaction.IsTalking ||
+                    (!aboveNpc && !string.IsNullOrEmpty(text))) _npcPrompt.HideImmediately();
+            }
+            string bottomText = aboveNpc ? "" : text;
+            SetText(_prompt, bottomText);
+            if (_prompt != null) _prompt.gameObject.SetActive(!string.IsNullOrEmpty(bottomText));
         }
 
         private static void SetText(TMP_Text target, string text)
@@ -202,6 +214,7 @@ namespace Perception.UI
         {
             HideDialogue();
             SetPrompt("");
+            if (_npcPrompt != null) _npcPrompt.HideImmediately();
         }
     }
 }

@@ -25,6 +25,74 @@ namespace Perception.EditorTests
         private static float _musicBefore, _effectsBefore;
         private static bool _capturedPreferences;
 
+        [MenuItem("Perception/UI/验证未存档返回标题")]
+        public static void RunReturnToTitle()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+                if (SceneManager.GetSceneAt(i).isDirty)
+                    throw new InvalidOperationException("请先保存场景，再运行返回标题检查。");
+            if (SceneManager.GetActiveScene().path != SaveSystemSetup.GameScene)
+                throw new InvalidOperationException("请在 GameScenes 运行返回标题检查。");
+            _capturedPreferences = false;
+            SessionState.SetBool(Pending + ".ReturnOnly", true);
+            SessionState.SetBool(Pending, true);
+            Attach();
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void CheckReturnToTitle()
+        {
+            if (_stage == 0)
+            {
+                _directory = Path.Combine(Application.temporaryCachePath, "ReturnTitleChecks-" + Guid.NewGuid().ToString("N"));
+                SaveRepository.EditorTestDirectory = _directory;
+                SaveSession.SelectSlot(0);
+                var flow = Object.FindObjectOfType<LevelFlow>(true);
+                var so = new SerializedObject(flow);
+                so.FindProperty("_skipOpening").boolValue = true;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                var prelude = Object.FindObjectOfType<OpeningPrelude>(true);
+                if (prelude != null) prelude.enabled = false;
+                _stage = 1;
+                return;
+            }
+            if (_stage == 1)
+            {
+                var flow = Object.FindObjectOfType<LevelFlow>(true);
+                if (flow.CurrentPhase != LevelFlow.Phase.Playing) return;
+                var pause = Object.FindObjectOfType<PauseMenuController>(true);
+                Check(pause != null, "场景保留暂停控制器");
+                // 编辑时可能隐藏 HUD；仅在测试实例启用菜单层级，保留场景资产配置。
+                for (var parent = pause.transform; parent != null; parent = parent.parent)
+                    parent.gameObject.SetActive(true);
+                _stage = 10;
+                return;
+            }
+            if (_stage == 10)
+            {
+                var pause = Object.FindObjectOfType<PauseMenuController>();
+                pause.Open();
+                Check(pause.IsOpen, "能打开暂停菜单");
+                var menu = Object.FindObjectOfType<SaveMenuController>();
+                Button("Save Button").onClick.Invoke();
+                Check(menu.transform.Find("Save Slots").gameObject.activeSelf, "存档按钮仍打开选槽");
+                pause.HandleEscape();
+                Check(pause.IsOpen && !menu.transform.Find("Save Slots").gameObject.activeSelf, "关闭选槽仍保持暂停");
+                _stage = 2;
+                Button("Title Button").onClick.Invoke();
+                return;
+            }
+            Check(SceneManager.GetActiveScene().path == SaveSystemSetup.TitleScene, "未选槽点击返回标题应进入 Start Scene");
+            Check(Time.timeScale == 1f && !AudioListener.pause, "返回标题恢复时间和音频");
+            Check(SaveSession.Slot == 0 && !SaveSession.HasLaunchRequest, "未擅自绑定档位或保留加载请求");
+            Check(!SaveRepository.Local.Exists(1) && !SaveRepository.Local.Exists(2) && !SaveRepository.Local.Exists(3), "直接返回不写任何槽位");
+            Directory.CreateDirectory("Logs");
+            File.WriteAllText("Logs/ReturnTitleChecks.txt", "PASS：真实存档按钮与返回标题按钮、Start Scene 跳转、暂停释放、无隐式存档。");
+            Debug.Log("RETURN_TITLE_CHECKS_PASS");
+            Finish();
+        }
+
         [MenuItem("Perception/UI/验证三存档与标题设置")]
         public static void Run()
         {
@@ -48,6 +116,7 @@ namespace Perception.EditorTests
             try
             {
                 if (EditorApplication.timeSinceStartup - _started > 120) throw new Exception("检查超时");
+                if (SessionState.GetBool(Pending + ".ReturnOnly", false)) { CheckReturnToTitle(); return; }
                 var menu = Object.FindObjectOfType<SaveMenuController>();
                 if (menu == null) return;
                 if (_stage == 0)
@@ -67,16 +136,21 @@ namespace Perception.EditorTests
                     // 模拟上局绑定过档位，确认新游戏不会沿用该档或弹出选槽。
                     SaveSession.SelectSlot(3);
                     Button("StartButton").onClick.Invoke();
-                    Check(SaveSession.HasLaunchRequest && SaveSession.Slot == 0 && SaveSession.PendingLoad == null,
-                        "开始游戏直接发起新游戏并解除旧槽位绑定");
                     return;
                 }
                 var flow = Object.FindObjectOfType<LevelFlow>(true);
                 if (_stage == 1)
                 {
                     if (SceneManager.GetActiveScene().path != SaveSystemSetup.GameScene || flow == null) return;
+                    Check(SaveSession.HasLaunchRequest && SaveSession.Slot == 0 && SaveSession.PendingLoad == null,
+                        "开始游戏异步载入后保留新游戏意图并解除旧槽位绑定");
                     Check(flow.CurrentPhase == LevelFlow.Phase.Opening && !new SerializedObject(flow).FindProperty("_skipOpening").boolValue, "新游戏强制完整开场");
                     // 已验证开场开关后，仅测试夹具跳过漫长演出，不修改场景资产。
+                    var prelude = Object.FindObjectOfType<OpeningPrelude>();
+                    var opening = Object.FindObjectOfType<OpeningSequenceController>();
+                    prelude.enabled = false;
+                    prelude.Prepare(true);
+                    Check(!opening.PreludeBlocked && !opening.UseExternalPrompt, "禁用前置字幕不阻挡开场，并恢复原 W 提示");
                     var so = new SerializedObject(flow); so.FindProperty("_skipOpening").boolValue = true; so.ApplyModifiedPropertiesWithoutUndo();
                     _stage = 2; return;
                 }
@@ -166,6 +240,7 @@ namespace Perception.EditorTests
         private static void Finish()
         {
             EditorApplication.update -= Tick; SessionState.SetBool(Pending, false);
+            SessionState.SetBool(Pending + ".ReturnOnly", false);
             if (_capturedPreferences) { AudioPreferences.SetMusic(_musicBefore); AudioPreferences.SetEffects(_effectsBefore); AudioPreferences.Flush(); }
             // 保留隔离目录直到编辑器完全退出 Play，避免 OnApplicationQuit 写入正式档位。
             EditorApplication.ExitPlaymode();

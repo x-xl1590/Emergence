@@ -23,6 +23,8 @@ namespace Perception.Player
         [SerializeField, Min(0.05f)] private float _fadeSeconds = 0.3f;
         [Tooltip("同一格只画最新的轨迹，防止长寿命轨迹反复叠浓；不删除真实记录。")]
         [SerializeField, Min(0.03f)] private float _overlapCellSize = 0.14f;
+        public event System.Action BecameVisible;
+        private bool _wasVisible;
         private ParticleSystem _system;
         private ParticleSystemRenderer _renderer;
         private ParticleSystem.Particle[] _particles;
@@ -69,6 +71,7 @@ namespace Perception.Player
         private void OnDisable() { SetUnlockRadius(-1f); _fade = 0f; Hide(); }
         private void Hide()
         {
+            _wasVisible = false;
             if (_renderer != null) _renderer.enabled = false;
             if (_system != null) _system.Clear();
         }
@@ -100,6 +103,9 @@ namespace Perception.Player
             }
             _system.SetParticles(_particles, _count);
             _renderer.enabled = _count > 0;
+            bool visible = CanSmell && _count > 0;
+            if (visible && !_wasVisible) BecameVisible?.Invoke();
+            _wasVisible = visible;
         }
         private void DrawMarker(ScentMarker marker)
         {
