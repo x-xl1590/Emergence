@@ -56,9 +56,16 @@ namespace Perception.World
         // LevelFlow 在 Awake 决定新游戏或继续，先于所有 Update 阻止开场抢跑。
         public void Prepare(bool play)
         {
+            // 禁用的 MonoBehaviour 不会执行 Start，不能让它持有永远无法释放的开场阻挡。
+            // 此调用来自其它组件的 Awake；本组件可能尚未 OnEnable，不能用 isActiveAndEnabled 判断。
+            if (play && (!enabled || !gameObject.activeInHierarchy))
+            {
+                Debug.LogWarning("前置字幕或其父对象未启用，已跳过前置字幕以避免开场卡死。请启用 50_UI 界面。", this);
+                play = false;
+            }
             _play = play;
             _opening.PreludeBlocked = play;
-            _opening.UseExternalPrompt = true;
+            _opening.UseExternalPrompt = enabled && gameObject.activeInHierarchy;
             _blackout.gameObject.SetActive(play);
             _blackout.alpha = play ? 1f : 0f;
             _movementHint.gameObject.SetActive(false);
@@ -128,7 +135,11 @@ namespace Perception.World
         {
             if (_senses != null) _senses.Changed -= OnSenseChanged;
             StopAllCoroutines();
-            if (_opening != null) _opening.PreludeBlocked = false;
+            if (_opening != null)
+            {
+                _opening.PreludeBlocked = false;
+                _opening.UseExternalPrompt = false;
+            }
             if (_blackout != null) _blackout.gameObject.SetActive(false);
             if (_movementHint != null) _movementHint.gameObject.SetActive(false);
         }

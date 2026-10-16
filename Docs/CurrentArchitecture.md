@@ -1046,3 +1046,21 @@ StarfieldCourse（第五关专属）：位于 Systems；依赖序列化 World、
 StarfieldIceChallenge → ValdiGame.ConfigurePlayerAppearance：只传入世界主角图片与动画资源；ValdiGame 使用私有 SpriteRenderer 采样 Sprite 曲线，再显示到 UGUI Image。棋盘规则仍由 BoardModel 唯一维护，人物图像不带物理或第二个玩家控制器。采样对象随挑战销毁。Level05StandaloneMenu 仅编辑器导航，直接复用挑战 Enter 和返回流程，无运行时场景组件。
 
 场景修复保留资源 .meta/GUID，将37个超界场景内部ID映射为合法唯一ID。后续生成/追加场景对象时必须避开SceneRoots的 Int64.MaxValue，不得简单用场景最大编号递增。
+
+## 朋友快照增量合并（2026-10-16）
+
+以 hecai 的 2971390 为基底合并 Downloads/Emergence-UnityProject-20261014-234535.zip。压缩包虽沿用旧名，说明文件记录为10月16日快照；未将快照缺少的929个最新版文件视为删除。五份原分关场景在本次合并产物中保留作来源参考；沿用工程忽略规则，不提交到仓库或加入Build Settings。
+
+GameScenes 接受第三关出口及气味路线、第四关嗅觉引导与局部视野、第五关入口和外观调整。共享碰撞画布清除399541个ColliderType.None雪地格；有实体的边界调整为删除6墙格、63雪格改实体Floor、1墙格改Floor。场景序列化对象ID集合不变；最新字体、死亡音频、移动端和第五关独立场景保留。
+
+RegionalVisionMask 是第四关专属表现组件：Awake验证玩家/相机/感官/矩形/Shader，创建运行期网格与材质；LateUpdate在区域内且视觉开启时显示柔边遮罩，离区立即清除；OnDisable隐藏，OnDestroy释放。只影响普通画面，不停模拟，不改碰撞、感官状态或进度；Inspector区域可选中查看Gizmo。
+
+SaveMenuController.LoadGame先绘制简短进度，再调用SaveSession.Launch返回的AsyncOperation；资源就绪后激活场景。_busy拦重复输入；目标Awake仍读取同一新游戏/继续意图。未绑定存档返回标题仍先询问保存。新增进度文字最多6字，与标题按钮预算合计20字；原剧情和演出全文保留。
+
+EndingBarrage新增触觉随机转弯、听觉角度/速度散射、嗅觉按真实路径间距布点。EndingProjectile同时保留StarfieldHoming依赖的Steer；Health.ProtectFor、EndingBattle准备阶段及EndingView按钮动画接口保留。EndingScene只接受弹幕参数变化，最新按钮UI、蓝色主角和字体不回退。
+
+开场保留移动端挣脱；OpeningSequenceController初始化时提前对齐相机；OpeningPrelude禁用时释放外部提示阻挡，防隐藏UI后永久卡住。新增StartupLoadChecks只用于编辑器与隔离存档。未执行快照内硬编码碰撞清理或旧字体断言工具。
+
+合并验收（2026-10-17，Unity 2022.3.62f3隔离工程Play Mode）：编译、完整开场、三槽存档/损坏恢复/跨场景继续通过；第四关遮罩进出与视觉开关通过；从第三关真实走入LevelEnd后到达第五关并绑定检查点通过。独立第五关42项检查通过，覆盖两关Valdi入口、引导、失败重置、解题、移动端输入模拟、门与返回后的世界状态；场景及玩法资源仍与合并前一致。结局检查覆盖死亡重试、按钮点击动画后提交、三种结局和自然四类弹幕；180秒规则以加速计时验证，未冒充实时完整通关。未运行平台构建或真机验收。
+
+回归助手随新版交互更新：出口测试先站区外再连续移动进入，尊重到达保护；结局测试等待放弃/确认的四帧按钮演出，不在同帧调用尚未显示的按钮。主地图DiamondVisual恢复7441eba起的蓝色，丢弃朋友快照带回的旧绿色配置。

@@ -13,6 +13,7 @@ namespace Perception.Ending
         public sealed class Pattern
         {
             public SenseKind Sense;
+            [Tooltip("发射批次间隔；嗅觉按实际路径间距采样，不使用此项。")]
             [Min(.1f)] public float Interval = 2f;
             [Tooltip("相对于玩家移动速度。")][Min(0f)] public float SpeedRatio = .65f;
             [Tooltip("相对于玩家碰撞直径；粒子外光不参与碰撞。")][Min(.1f)] public float DiameterRatio = .45f;
@@ -28,39 +29,53 @@ namespace Perception.Ending
         {
             new Pattern { Sense = SenseKind.Vision, Interval = 1.25f, SpeedRatio = .6f, DiameterRatio = .42f, HitRatio = .68f, WarningSeconds = .72f, Color = new Color(.92f,.84f,.57f) },
             new Pattern { Sense = SenseKind.Hearing, Interval = 5.4f, SpeedRatio = .72f, DiameterRatio = .42f, HitRatio = .68f, WarningSeconds = .9f, Color = new Color(.5f,.85f,.9f) },
-            new Pattern { Sense = SenseKind.Touch, Interval = 3.2f, SpeedRatio = .32f, DiameterRatio = 1.12f, HitRatio = .64f, WarningSeconds = 1.05f, Color = new Color(.94f,.59f,.48f) },
-            new Pattern { Sense = SenseKind.Smell, Interval = .8f, SpeedRatio = 0f, DiameterRatio = 1.65f, HitRatio = .78f, WarningSeconds = .85f, Color = new Color(.65f,.8f,.54f) }
+            new Pattern { Sense = SenseKind.Touch, Interval = 1.2f, SpeedRatio = .5f, DiameterRatio = .42f, HitRatio = .64f, WarningSeconds = 1.05f, Color = new Color(.94f,.59f,.48f) },
+            new Pattern { Sense = SenseKind.Smell, Interval = .1f, SpeedRatio = 0f, DiameterRatio = .42f, HitRatio = .78f, WarningSeconds = .85f, Color = new Color(.65f,.8f,.54f) }
         };
         [Header("阶段密度")]
         [Tooltip("三个阶段的发射间隔倍率；小于 1 更密集，不增加飞行速度。")]
         [SerializeField] private float[] _stageIntervalMultipliers = { 1.4f, 1f, .82f };
         [Tooltip("每轮视觉扇形的射线数；中间留一条随扇形转动的缺口。")]
         [SerializeField] private int[] _visionRayCounts = { 9, 11, 13 };
-        [SerializeField, Min(40)] private int _maxProjectiles = 240;
+        [SerializeField, Min(40)] private int _maxProjectiles = 480;
         [SerializeField, Range(0f, .15f)] private float _variation = .04f;
 
         [Header("视觉：双固定光源交替扫掠")]
         [SerializeField, Range(40f, 140f)] private float _visionFanDegrees = 100f;
         [SerializeField, Range(0f, 30f)] private float _visionSweepDegrees = 22f;
         [SerializeField, Min(3f)] private float _phraseSeconds = 12f;
+        [Tooltip("发射位置在场地边缘外的距离，以玩家直径为单位。")]
+        [SerializeField, Min(.6f)] private float _outsideSpawnDiameters = 1.2f;
 
-        [Header("听觉：左右交替的两拍波列")]
+        [Header("听觉：左右交替的错落两拍")]
         [SerializeField, Min(.2f)] private float _hearingBeatGap = .72f;
         [SerializeField, Min(2f)] private float _hearingGapDiameters = 3.8f;
         [SerializeField] private AudioSource _warningAudio;
+        [SerializeField, Range(0f, 30f)] private float _hearingAngleScatter = 12f;
+        [SerializeField, Range(0f, .4f)] private float _hearingSpeedScatter = .18f;
+
+        [Header("触觉：随机边缘进入、随机转向")]
+        [SerializeField] private int[] _touchBurstCounts = { 5, 7, 9 };
+        [Tooltip("每颗弹丸重新随机选择飞行方向的间隔范围，单位秒。")]
+        [SerializeField] private Vector2 _touchTurnInterval = new Vector2(.65f, 1.4f);
+        [Tooltip("向随机方向转弯的最大角速度；不会跟踪玩家。")]
+        [SerializeField, Min(1f)] private float _touchTurnDegrees = 140f;
 
         [Header("嗅觉：旧迹先可见、后危险")]
         [SerializeField, Min(.2f)] private float _smellHistorySeconds = 2f;
         [SerializeField, Min(.2f)] private float _smellDangerSeconds = 3.4f;
         [Tooltip("停留也会留下气味，避免站在缺口内一直不动。")]
         [SerializeField, Min(.2f)] private float _smellLingerSeconds = .9f;
-        [SerializeField, Min(1)] private int _maxSmell = 10;
+        [SerializeField, Min(1)] private int _maxSmell = 160;
+        [Tooltip("沿实际走过的折线路径布点，间距以嗅觉弹丸直径为单位，小于 1 更密集。")]
+        [SerializeField, Range(.3f, 2f)] private float _smellSpacing = .85f;
 
         private readonly List<EndingProjectile> _active = new List<EndingProjectile>(240);
         private readonly float[] _next = new float[4];
         private float _clock, _grace, _secondBeat = -1f, _hearingGapY, _lastTraceTime;
-        private int _visionWave, _hearingWave, _touchWave, _side = -1;
-        private Vector2 _lastTrace;
+        private int _visionWave, _hearingWave, _side = -1;
+        private Vector2 _lastTrace, _lastPathPosition;
+        private float _traceDistance;
         private bool _hasTrace;
 
         public int ActiveCount => _active.Count;
@@ -77,7 +92,7 @@ namespace Perception.Ending
         {
             Clear();
             _clock = 0f; _grace = Mathf.Max(0f, grace);
-            _visionWave = _hearingWave = _touchWave = 0;
+            _visionWave = _hearingWave = 0;
             _hasTrace = false; _lastTraceTime = 0f;
             // 只有首阶段逐项介绍；后两段死亡重试很快恢复完整组合。
             bool first = _battle != null && _battle.Segment == 0;
@@ -140,7 +155,8 @@ namespace Perception.Ending
             {
                 Pattern pattern = _patterns[i];
                 if (pattern == null || !_battle.Senses.IsEnabled(pattern.Sense) || _clock < _next[i]) continue;
-                // 间隔保持明确节拍，只给尺寸、速度少量变化；卡帧时不补发整屏弹幕。
+                // 气味逐帧累计真实折线路程，拐角不被低频采样截成直线。
+                if (i == 3) { SpawnSmell(pattern); continue; }
                 _next[i] = _clock + Interval(pattern);
                 if (i == 0) SpawnVision(pattern);
                 else if (i == 1)
@@ -148,10 +164,9 @@ namespace Perception.Ending
                     _side = (_hearingWave++ & 1) == 0 ? -1 : 1;
                     _hearingGapY = Mathf.Sin(_clock * Mathf.PI * 2f / Mathf.Max(3f, _phraseSeconds) + .7f) * _battle.HalfHeight * .58f;
                     SpawnHearing(pattern, true);
-                    _secondBeat = _clock + _hearingBeatGap;
+                    _secondBeat = _clock + _hearingBeatGap * UnityEngine.Random.Range(.8f, 1.2f);
                 }
                 else if (i == 2) SpawnTouch(pattern);
-                else SpawnSmell(pattern);
             }
         }
 
@@ -159,7 +174,7 @@ namespace Perception.Ending
         {
             float d = _battle.Diameter;
             int side = (_visionWave++ & 1) == 0 ? -1 : 1;
-            Vector2 source = new Vector2(side * _battle.HalfWidth * .52f, _battle.HalfHeight - d * .4f);
+            Vector2 source = new Vector2(side * _battle.HalfWidth * .52f, _battle.HalfHeight + d * _outsideSpawnDiameters);
             int rays = _visionRayCounts.Length == 0 ? 11 :
                 _visionRayCounts[Mathf.Clamp(_battle.Segment, 0, _visionRayCounts.Length - 1)];
             rays = Mathf.Clamp(rays, 5, 31);
@@ -178,12 +193,16 @@ namespace Perception.Ending
         {
             float d = _battle.Diameter;
             float gap = _hearingGapDiameters * d * .5f;
-            // 两拍来自同一侧、保留同一个横向缺口；下一组才换边。与视觉缺口没有共用安全走廊。
-            for (float y = -_battle.HalfHeight + d * .5f; y <= _battle.HalfHeight - d * .5f; y += d * 1.8f)
+            // 保留两拍来源与大致缺口，打散纵深、间距、角度和速度，不再同时形成两条笔直栅栏。
+            for (float y = -_battle.HalfHeight + d * UnityEngine.Random.Range(.3f, 1.3f);
+                y <= _battle.HalfHeight - d * .3f; y += d * UnityEngine.Random.Range(1.15f, 2f))
             {
                 if (Mathf.Abs(y - _hearingGapY) < gap) continue;
-                Vector2 origin = new Vector2(_side * (_battle.HalfWidth - d * .25f), y);
-                Spawn(pattern, origin, Vector2.left * _side, 15f);
+                Vector2 origin = new Vector2(_side * (_battle.HalfWidth + d * UnityEngine.Random.Range(.6f, 2f)), y);
+                float angle = ((_side < 0 ? 0f : 180f) + UnityEngine.Random.Range(-_hearingAngleScatter, _hearingAngleScatter)) * Mathf.Deg2Rad;
+                Spawn(pattern, origin, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 15f,
+                    warning: Mathf.Max(.1f, pattern.WarningSeconds + UnityEngine.Random.Range(-.18f, .18f)),
+                    speedMultiplier: UnityEngine.Random.Range(1f - _hearingSpeedScatter, 1f + _hearingSpeedScatter));
             }
             if (pattern.WarningClip != null && _warningAudio != null)
             {
@@ -196,42 +215,72 @@ namespace Perception.Ending
 
         private void SpawnTouch(Pattern pattern)
         {
-            int count = _battle.Segment == 0 ? 1 : 2;
+            int count = _touchBurstCounts.Length == 0 ? 5 :
+                Mathf.Clamp(_touchBurstCounts[Mathf.Clamp(_battle.Segment, 0, _touchBurstCounts.Length - 1)], 1, 24);
             for (int i = 0; i < count; i++)
             {
-                int lane = (_touchWave + i * 2) % 3;
-                float x = (lane - 1) * _battle.HalfWidth * .65f;
-                int side = ((_touchWave + i) & 1) == 0 ? 1 : -1;
-                Vector2 source = new Vector2(x, side * (_battle.HalfHeight - _battle.Diameter * .7f));
-                Vector2 target = new Vector2(-x * .45f, -side * _battle.HalfHeight);
-                Spawn(pattern, source, (target - source).normalized, 18f, side * 17f);
+                int edge = UnityEngine.Random.Range(0, 4);
+                float outside = _battle.Diameter * _outsideSpawnDiameters;
+                Vector2 source = edge < 2
+                    ? new Vector2((edge == 0 ? -1 : 1) * (_battle.HalfWidth + outside), UnityEngine.Random.Range(-_battle.HalfHeight, _battle.HalfHeight))
+                    : new Vector2(UnityEngine.Random.Range(-_battle.HalfWidth, _battle.HalfWidth), (edge == 2 ? -1 : 1) * (_battle.HalfHeight + outside));
+                Vector2 target = new Vector2(UnityEngine.Random.Range(-_battle.HalfWidth * .8f, _battle.HalfWidth * .8f),
+                    UnityEngine.Random.Range(-_battle.HalfHeight * .8f, _battle.HalfHeight * .8f));
+                var projectile = Spawn(pattern, source, (target - source).normalized, 12f, UnityEngine.Random.Range(-40f, 40f),
+                    speedMultiplier: UnityEngine.Random.Range(.75f, 1.25f));
+                if (projectile != null) projectile.ConfigureRandomFlight(_touchTurnInterval, _touchTurnDegrees);
             }
-            _touchWave++;
         }
 
         private void SpawnSmell(Pattern pattern)
         {
-            if (CountActive(SenseKind.Smell) >= _maxSmell) return;
             Vector2 position = _battle.PlayerBody.position;
-            bool moved = !_hasTrace || (position - _lastTrace).sqrMagnitude >= _battle.Diameter * _battle.Diameter * .56f;
-            if (!moved && _clock - _lastTraceTime < _smellLingerSeconds) return;
-            // 在留下气味时就显示淡迹，延迟结束才伤害。它保留在原地，让自己的旧路成为下一轮走位条件。
-            Spawn(pattern, position, Vector2.zero, _smellDangerSeconds, 0f,
-                _smellHistorySeconds + pattern.WarningSeconds);
-            _hasTrace = true; _lastTrace = position; _lastTraceTime = _clock;
+            float distance = Vector2.Distance(_lastPathPosition, position);
+            // 死亡继续会瞬移回中心且保留旧弹幕，不能把这个跳跃补成一整条危险线。
+            if (!_hasTrace || distance > _battle.Speed * Time.deltaTime * 2f + _battle.Diameter)
+            {
+                _hasTrace = true; _lastPathPosition = position; _lastTrace = position; _traceDistance = 0f;
+                _lastTraceTime = _clock;
+                EmitTrace(pattern, position);
+                return;
+            }
+            float spacing = Mathf.Max(.1f, pattern.DiameterRatio * _smellSpacing) * _battle.Diameter;
+            int capacity = Mathf.Min(_maxSmell - CountActive(SenseKind.Smell), _maxProjectiles - _active.Count);
+            Vector2 start = _lastPathPosition;
+            Vector2 direction = distance > .00001f ? (position - start) / distance : Vector2.zero;
+            int emitted = 0;
+            while (_traceDistance + distance >= spacing && emitted < Mathf.Min(12, capacity))
+            {
+                float step = spacing - _traceDistance;
+                start += direction * step; distance -= step; _traceDistance = 0f;
+                EmitTrace(pattern, start); emitted++;
+            }
+            // 达到容量时不积压补发；恢复容量后只记录新走过的位置。
+            _traceDistance = Mathf.Min(_traceDistance + distance, spacing * .999f);
+            _lastPathPosition = position;
+            if (emitted == 0 && Vector2.Distance(position, _lastTrace) < spacing && _clock - _lastTraceTime >= _smellLingerSeconds)
+                EmitTrace(pattern, position);
         }
 
-        private void Spawn(Pattern pattern, Vector2 position, Vector2 direction, float life, float spin = 0f, float warning = -1f)
+        private void EmitTrace(Pattern pattern, Vector2 position)
         {
-            if (_projectilePrefab == null || _active.Count >= _maxProjectiles) return;
+            if (CountActive(SenseKind.Smell) >= _maxSmell) return;
+            if (Spawn(pattern, position, Vector2.zero, _smellDangerSeconds, warning: _smellHistorySeconds + pattern.WarningSeconds) == null) return;
+            _lastTrace = position; _lastTraceTime = _clock;
+        }
+
+        private EndingProjectile Spawn(Pattern pattern, Vector2 position, Vector2 direction, float life, float spin = 0f, float warning = -1f, float speedMultiplier = 1f)
+        {
+            if (_projectilePrefab == null || _active.Count >= _maxProjectiles) return null;
             var instance = Instantiate(_projectilePrefab, position, Quaternion.identity, transform);
             instance.gameObject.SetActive(true);
             float scale = UnityEngine.Random.Range(1f - _variation, 1f + _variation);
             instance.Launch(_battle, pattern.Sense,
-                direction * (_battle.Speed * pattern.SpeedRatio * UnityEngine.Random.Range(1f - _variation, 1f + _variation)),
+                direction * (_battle.Speed * pattern.SpeedRatio * speedMultiplier * UnityEngine.Random.Range(1f - _variation, 1f + _variation)),
                 _battle.Diameter * pattern.DiameterRatio * scale, pattern.HitRatio,
                 warning >= 0f ? warning : pattern.WarningSeconds, life, pattern.Color, spin);
             _active.Add(instance);
+            return instance;
         }
     }
 }

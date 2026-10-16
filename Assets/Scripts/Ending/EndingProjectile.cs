@@ -24,10 +24,21 @@ namespace Perception.Ending
         private MeshRenderer _renderer;
         private MaterialPropertyBlock _properties;
         private Vector2 _velocity, _originalVelocity, _lastPlayer;
+        private Vector2 _turnInterval;
+        private float _turnRate, _turnCountdown, _targetAngle;
         private Color _color;
         private float _radius, _age, _warning, _lifetime, _spin, _seed, _hitRatio, _heading, _ascent = -1f, _impact = -1f;
         public SenseKind Kind { get; private set; }
         public bool IsHarmless => _ascent >= 0f || _impact >= 0f || _age < _warning;
+
+        public void ConfigureRandomFlight(Vector2 interval, float turnDegrees)
+        {
+            _turnInterval = new Vector2(Mathf.Max(.1f, interval.x), Mathf.Max(.1f, Mathf.Max(interval.x, interval.y)));
+            _turnRate = Mathf.Max(1f, turnDegrees);
+            _targetAngle = Mathf.Atan2(_velocity.y, _velocity.x) * Mathf.Rad2Deg;
+            // 先沿初始方向进入场地，再随机转向，避免在场外预警时就拐走。
+            _turnCountdown = UnityEngine.Random.Range(_turnInterval.x, _turnInterval.y);
+        }
 
         public void Launch(EndingBattle battle, SenseKind kind, Vector2 velocity, float diameter,
             float hitRatio, float warning, float lifetime, Color color, float spin)
@@ -101,6 +112,20 @@ namespace Perception.Ending
                 _velocity = Vector2.Lerp(_originalVelocity, Vector2.up * _battle.Speed * .8f, Mathf.SmoothStep(0, 1, _ascent / 1.5f));
                 if (_velocity.sqrMagnitude > .0001f)
                     _heading = Mathf.Atan2(_velocity.y, _velocity.x) * Mathf.Rad2Deg - 90f;
+                transform.rotation = Quaternion.Euler(0f, 0f, _heading);
+            }
+            else if (!warning && _turnRate > 0f)
+            {
+                _turnCountdown -= dt;
+                if (_turnCountdown <= 0f)
+                {
+                    _targetAngle = UnityEngine.Random.Range(-180f, 180f);
+                    _turnCountdown = UnityEngine.Random.Range(_turnInterval.x, _turnInterval.y);
+                }
+                float angle = Mathf.MoveTowardsAngle(Mathf.Atan2(_velocity.y, _velocity.x) * Mathf.Rad2Deg, _targetAngle, _turnRate * dt);
+                float radians = angle * Mathf.Deg2Rad;
+                _velocity = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * _velocity.magnitude;
+                _heading = angle - 90f;
                 transform.rotation = Quaternion.Euler(0f, 0f, _heading);
             }
             Vector2 next = origin + (warning && _ascent < 0 ? Vector2.zero : _velocity * dt);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using Perception.World;
 using TMPro;
 using UnityEngine;
@@ -51,7 +52,7 @@ namespace Perception.UI
             if (!CanUse || !_isTitle) return;
             _busy = true;
             // 新游戏直接进入开场；清除上局槽位绑定，首次手动保存时再选择档位。
-            SaveSession.Launch(0, null, _gameScene);
+            StartCoroutine(LoadGame(0, null));
         }
         public void ContinueGame() { if (CanUse) OpenSlots(Mode.Continue); }
         public void SaveGame() { if (CanUse) { _returnAfterSave = false; OpenSlots(Mode.Save); } }
@@ -112,7 +113,42 @@ namespace Perception.UI
             if (_mode == Mode.Continue && (!SaveRepository.Local.TryRead(_pendingSlot, out data, out string message) || data.ScenePath != _gameScene))
             { ShowStatus("无法读取该存档，或存档场景不匹配。"); return; }
             _busy = true;
-            SaveSession.Launch(_pendingSlot, data, _gameScene);
+            StartCoroutine(LoadGame(_pendingSlot, data));
+        }
+        private IEnumerator LoadGame(int slot, SaveData data)
+        {
+            ClosePanels();
+            ShowStatus("载入中");
+            // 先让标题反馈绘制一帧，再发起资源加载；_busy 拦截重复点击。
+            yield return null;
+            AsyncOperation loading;
+            try { loading = SaveSession.Launch(slot, data, _gameScene); }
+            catch (Exception error)
+            {
+                _busy = false;
+                SaveSession.FinishLaunch();
+                ShowStatus("载入失败");
+                Debug.LogException(error);
+                yield break;
+            }
+            if (loading == null)
+            {
+                _busy = false;
+                SaveSession.FinishLaunch();
+                ShowStatus("场景未配置");
+                Debug.LogError("载入游戏时没有返回场景加载操作，请检查游戏场景配置。", this);
+                yield break;
+            }
+            // 0.9 表示资源准备完成，最后一次场景激活仍由 Unity 主线程执行。
+            loading.allowSceneActivation = false;
+            while (loading.progress < 0.9f)
+            {
+                ShowStatus("载入 " + Mathf.FloorToInt(loading.progress / 0.9f * 100f) + "%");
+                yield return null;
+            }
+            ShowStatus("进入中");
+            yield return null;
+            loading.allowSceneActivation = true;
         }
         public bool HandleBack()
         {

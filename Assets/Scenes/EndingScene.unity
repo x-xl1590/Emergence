@@ -4459,9 +4459,9 @@ MonoBehaviour:
     Color: {r: 0.5, g: 0.85, b: 0.9, a: 1}
     WarningClip: {fileID: 8300000, guid: 0d7abdced1949224eb3042127bd405c8, type: 3}
   - Sense: 4
-    Interval: 3.2
-    SpeedRatio: 0.32
-    DiameterRatio: 1.12
+    Interval: 1.2
+    SpeedRatio: 0.5
+    DiameterRatio: 0.42
     HitRatio: 0.64
     WarningSeconds: 1.05
     Color: {r: 0.94, g: 0.59, b: 0.48, a: 1}
@@ -4469,7 +4469,7 @@ MonoBehaviour:
   - Sense: 8
     Interval: 0.8
     SpeedRatio: 0
-    DiameterRatio: 1.65
+    DiameterRatio: 0.42
     HitRatio: 0.78
     WarningSeconds: 0.85
     Color: {r: 0.65, g: 0.8, b: 0.54, a: 1}
@@ -4479,18 +4479,25 @@ MonoBehaviour:
   - 1
   - 0.82
   _visionRayCounts: 090000000b0000000d000000
-  _maxProjectiles: 240
+  _maxProjectiles: 480
   _variation: 0.04
   _visionFanDegrees: 100
   _visionSweepDegrees: 22
   _phraseSeconds: 12
+  _outsideSpawnDiameters: 1.2
   _hearingBeatGap: 0.72
   _hearingGapDiameters: 3.8
   _warningAudio: {fileID: 1184278858}
+  _hearingAngleScatter: 12
+  _hearingSpeedScatter: 0.18
+  _touchBurstCounts: 050000000700000009000000
+  _touchTurnInterval: {x: 0.65, y: 1.4}
+  _touchTurnDegrees: 140
   _smellHistorySeconds: 2
   _smellDangerSeconds: 3.4
   _smellLingerSeconds: 0.9
-  _maxSmell: 10
+  _maxSmell: 160
+  _smellSpacing: 0.85
 --- !u!82 &1184278858
 AudioSource:
   m_ObjectHideFlags: 0

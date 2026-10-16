@@ -13,14 +13,15 @@ namespace Perception.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() { Slot = 0; HasLaunchRequest = false; PendingLoad = null; Notice = null; }
         public static void SelectSlot(int slot) => Slot = slot;
-        public static void Launch(int slot, SaveData data, string scenePath)
+        public static AsyncOperation Launch(int slot, SaveData data, string scenePath)
         {
             Slot = slot;
             PendingLoad = data;
             HasLaunchRequest = true;
             Time.timeScale = 1f;
             AudioListener.pause = false;
-            SceneManager.LoadScene(scenePath);
+            // 大地图分帧载入；保持同一新游戏/继续意图，供目标场景 Awake 读取。
+            return SceneManager.LoadSceneAsync(scenePath);
         }
         public static void FinishLaunch() { HasLaunchRequest = false; PendingLoad = null; }
         public static void ReturnToTitle(string scenePath)

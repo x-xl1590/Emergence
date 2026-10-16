@@ -92,3 +92,7 @@ HearingNoisePresenter --> AudioPreferences : 音效增益
 当前干净封面 `Assets/Art/1014/592fbde9ffd92c9ef8ff7699405ecfec.png` 与用户效果参考一致，继续沿用；不把绘画软件截图作为游戏背景。开始、继续、设置、退出与音效仍使用原 SaveMenuController 和 UiAudioFeedback，没有新增运行时逻辑。
 
 一次性编辑期工具位于 `Assets/Tests/Editor/TitleButtonPngInstaller.cs`，只保存标题场景的目标视图字段，保留前后场景副本并验证其余组件未变。原按钮资源留在原位。常态、按下态与两种尺寸的真实 UGUI 渲染预览及检查报告放在桌面工作区 `工作材料/20261015_封面按钮PNG替换`。
+
+## 2026-10-16 异步载入
+
+新游戏/继续仍保留原槽位、确认与启动意图，SaveSession.Launch现在返回LoadSceneAsync的AsyncOperation。标题先显示“载入中”，按资源进度更新简短百分比，准备完毕才进入；_busy避免重复点击。未绑定槽位的返回标题仍先询问保存，没有采纳快照里绕过询问的旧版本。

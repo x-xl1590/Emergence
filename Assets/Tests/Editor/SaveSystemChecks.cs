@@ -67,16 +67,21 @@ namespace Perception.EditorTests
                     // 模拟上局绑定过档位，确认新游戏不会沿用该档或弹出选槽。
                     SaveSession.SelectSlot(3);
                     Button("StartButton").onClick.Invoke();
-                    Check(SaveSession.HasLaunchRequest && SaveSession.Slot == 0 && SaveSession.PendingLoad == null,
-                        "开始游戏直接发起新游戏并解除旧槽位绑定");
                     return;
                 }
                 var flow = Object.FindObjectOfType<LevelFlow>(true);
                 if (_stage == 1)
                 {
                     if (SceneManager.GetActiveScene().path != SaveSystemSetup.GameScene || flow == null) return;
+                    Check(SaveSession.HasLaunchRequest && SaveSession.Slot == 0 && SaveSession.PendingLoad == null,
+                        "开始游戏异步载入后保留新游戏意图并解除旧槽位绑定");
                     Check(flow.CurrentPhase == LevelFlow.Phase.Opening && !new SerializedObject(flow).FindProperty("_skipOpening").boolValue, "新游戏强制完整开场");
                     // 已验证开场开关后，仅测试夹具跳过漫长演出，不修改场景资产。
+                    var prelude = Object.FindObjectOfType<OpeningPrelude>();
+                    var opening = Object.FindObjectOfType<OpeningSequenceController>();
+                    prelude.enabled = false;
+                    prelude.Prepare(true);
+                    Check(!opening.PreludeBlocked && !opening.UseExternalPrompt, "禁用前置字幕不阻挡开场，并恢复原 W 提示");
                     var so = new SerializedObject(flow); so.FindProperty("_skipOpening").boolValue = true; so.ApplyModifiedPropertiesWithoutUndo();
                     _stage = 2; return;
                 }

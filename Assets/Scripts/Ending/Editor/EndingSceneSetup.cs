@@ -175,11 +175,11 @@ namespace Perception.Ending.Editor
             var barrage = All<EndingBarrage>(scene).Single();
             data = new SerializedObject(barrage);
             var patterns = data.FindProperty("_patterns");
-            float[,] values = { {1.25f,.60f,.42f,.68f,.72f}, {5.4f,.72f,.42f,.68f,.9f}, {3.2f,.32f,1.12f,.64f,1.05f}, {.8f,0f,1.65f,.78f,.85f} };
+            float[,] values = { {1.25f,.60f,.42f,.68f,.72f}, {5.4f,.72f,.42f,.68f,.9f}, {1.2f,.5f,.42f,.64f,1.05f}, {.1f,0f,.42f,.78f,.85f} };
             string[] names = { "Interval","SpeedRatio","DiameterRatio","HitRatio","WarningSeconds" };
             for (int i = 0; i < Mathf.Min(4,patterns.arraySize); i++)
                 for (int j = 0; j < names.Length; j++) patterns.GetArrayElementAtIndex(i).FindPropertyRelative(names[j]).floatValue = values[i,j];
-            data.FindProperty("_maxProjectiles").intValue = 240; data.FindProperty("_maxSmell").intValue = 10;
+            data.FindProperty("_maxProjectiles").intValue = 480; data.FindProperty("_maxSmell").intValue = 160;
             data.FindProperty("_smellHistorySeconds").floatValue = 2f; data.FindProperty("_smellDangerSeconds").floatValue = 3.4f;
             data.FindProperty("_hearingBeatGap").floatValue = .72f; data.FindProperty("_variation").floatValue = .04f;
             data.ApplyModifiedPropertiesWithoutUndo();
