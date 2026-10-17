@@ -62,6 +62,7 @@ namespace Perception.UI
                 if (_flow.IsPlaying)
                 {
                     SetPrompt("");
+                    UpdateContinueHint();
                     return;
                 }
                 HideDialogue();
@@ -177,7 +178,7 @@ namespace Perception.UI
 
         private void UpdateContinueHint()
         {
-            SetText(_continueHint, MobileControls.Enabled ? (IsTyping ? "点击展开" : "点击继续") :
+            SetText(_continueHint, GamepadInput.UsingGamepad ? (IsTyping ? "A · 展开" : "A · 继续") : MobileControls.Enabled ? (IsTyping ? "点击展开" : "点击继续") :
                 (IsTyping ? "E / 点击 · 显示完整句子" : "E / 点击 · 继续"));
         }
 

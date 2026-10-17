@@ -144,7 +144,7 @@ namespace Perception.World
                 if (_guides != null) _guides.Evaluate(_referenceTime);
                 return;
             }
-            State.Step(Time.deltaTime, (Input.GetKey(KeyCode.W) || Perception.Player.MobileInput.Move.y > .35f));
+            State.Step(Time.deltaTime, (Input.GetKey(KeyCode.W) || Perception.Player.MobileInput.Move.y > .35f || Perception.Player.GamepadInput.OpeningHeld));
             if (_useReferenceFlight && State.CurrentPhase == OpeningSequenceState.Phase.Ascending)
             {
                 _referenceStarted = true;

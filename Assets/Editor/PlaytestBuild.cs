@@ -11,7 +11,7 @@ namespace Perception.BuildTools
     {
         private static string _previousJdk;
         private static System.Reflection.PropertyInfo _jdkProperty;
-        public static void Windows() => Build(BuildTarget.StandaloneWindows64, "Windows/Emergence.exe");
+        public static void Windows() => Build(BuildTarget.StandaloneWindows64, "Windows/piror.exe");
         public static void Android()
         {
             // 仅本机构建缺少内置 JDK 时使用已校验的工具包；云构建沿用容器工具链。
@@ -24,7 +24,7 @@ namespace Perception.BuildTools
                 _previousJdk = (string)_jdkProperty.GetValue(null);
                 _jdkProperty.SetValue(null, jdk);
             }
-            Build(BuildTarget.Android, "Android/Emergence.apk");
+            Build(BuildTarget.Android, "Android/piror.apk");
         }
         public static void IOS() => Build(BuildTarget.iOS, "iOS");
         private static void Build(BuildTarget target, string path)
@@ -44,8 +44,8 @@ namespace Perception.BuildTools
                 PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
                 PlayerSettings.allowedAutorotateToLandscapeLeft = true;
                 PlayerSettings.allowedAutorotateToLandscapeRight = true;
-                PlayerSettings.productName = "Emergence";
-                PlayerSettings.bundleVersion = "0.1.20261015";
+                PlayerSettings.productName = "piror";
+                PlayerSettings.bundleVersion = "0.1.20261017";
                 var group = BuildPipeline.GetBuildTargetGroup(target);
                 if (target == BuildTarget.Android)
                 {
@@ -55,6 +55,7 @@ namespace Perception.BuildTools
                     PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
                     PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel34;
                     PlayerSettings.Android.useCustomKeystore = false;
+                    PlayerSettings.Android.bundleVersionCode = 20261017;
                     EditorUserBuildSettings.buildAppBundle = false;
                     EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
                 }
@@ -67,7 +68,7 @@ namespace Perception.BuildTools
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = scenes, target = target, locationPathName = Path.Combine(root, path),
-                    options = BuildOptions.None
+                    options = BuildOptions.CompressWithLz4HC | BuildOptions.DetailedBuildReport
                 });
 #if UNITY_IOS
                 if (target == BuildTarget.iOS && report.summary.result == BuildResult.Succeeded)

@@ -108,6 +108,32 @@ namespace Perception.Ending
         private RenderTexture _videoTexture;
         private bool _choicePlaying;
 
+        public GameObject NavigationRoot => isActiveAndEnabled && _menu != null && _menu.activeInHierarchy ? _menu : null;
+        public int NavigationVersion { get; private set; }
+        public bool NavigationLocked => _choicePlaying;
+        public Selectable PreferredNavigationTarget
+        {
+            get
+            {
+                if (NavigationRoot == null || _choicePlaying) return null;
+                // 放弃确认先选返回；死亡菜单先选继续，防延续上一帧的确认。
+                if (_confirm != null && _confirm.gameObject.activeInHierarchy) return _back;
+                if (_continue != null && _continue.gameObject.activeInHierarchy) return _continue;
+                if (_title != null && _title.gameObject.activeInHierarchy) return _title;
+                if (_senseButtons != null)
+                    foreach (var button in _senseButtons)
+                        if (button != null && button.gameObject.activeInHierarchy && button.IsInteractable()) return button;
+                return _back;
+            }
+        }
+        public bool HandleGamepadBack()
+        {
+            if (NavigationRoot == null || _choicePlaying || _back == null ||
+                !_back.gameObject.activeInHierarchy || !_back.IsInteractable()) return false;
+            _back.onClick.Invoke();
+            return true;
+        }
+
         private void Awake()
         {
             _continue.onClick.AddListener(_battle.ContinueAfterDeath); _abandon.onClick.AddListener(() => PlayChoice(_abandon, _battle.ChooseAbandon));
@@ -195,12 +221,13 @@ namespace Perception.Ending
         }
         private string SenseName(int index) => index < _senseNames.Length ? _senseNames[index] : Kinds[index].ToString();
         public void ClearText() => _text.Clear();
-        public void HideMenu() { RestoreTextScale(); _menu.SetActive(false); if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null); }
+        public void HideMenu() { NavigationVersion++; RestoreTextScale(); _menu.SetActive(false); if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null); }
         public void ShowStage(int index) { if (index < _stageMessages.Length) _text.Show(_stageMessages[index]); }
         public void ShowEmptyWalk() => _text.Show(_emptyWalk);
 
         private void Menu(string heading, string description, params Button[] visible)
         {
+            NavigationVersion++;
             _textAnimationStart = Time.unscaledTime;
             RestoreTextScale();
             _text.Clear(); _menu.SetActive(true); _heading.text = heading; _description.text = description;
@@ -270,6 +297,8 @@ namespace Perception.Ending
                 if (_noSelfCg != null) yield return PlayClip(_noSelfCg, false);
                 else yield return Say(_noneDescription);
             }
+            // 正式剧本：放弃任意感官的结局停留于夜海，只有真结局进入出生演出。
+            else if (outcome == EndingBattle.Outcome.Partial) yield return Say(_partialDescription);
             else foreach (var moment in _birth)
                 if ((retained & moment.Sense) != 0)
                 {

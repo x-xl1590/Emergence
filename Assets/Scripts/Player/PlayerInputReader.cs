@@ -21,14 +21,20 @@ namespace Perception.Player
         {
             if (!isActiveAndEnabled || !Application.isFocused) return default;
 
-            var move = new Vector2(Input.GetAxisRaw(_horizontalAxis), Input.GetAxisRaw(_verticalAxis));
+            // 原 Horizontal/Vertical 混合了键盘与未经径向死区处理的摇杆；分开采样再择强。
+            string horizontal = _horizontalAxis == "Horizontal" ? "Keyboard Move X" : _horizontalAxis;
+            string vertical = _verticalAxis == "Vertical" ? "Keyboard Move Y" : _verticalAxis;
+            var move = new Vector2(Input.GetAxisRaw(horizontal), Input.GetAxisRaw(vertical));
+            if (GamepadInput.Move.sqrMagnitude > move.sqrMagnitude) move = GamepadInput.Move;
             if (MobileInput.Move.sqrMagnitude > move.sqrMagnitude) move = MobileInput.Move;
-            SenseKind toggles = SenseKind.None;
+            SenseKind toggles = GamepadInput.ToggleSenses;
             if (Input.GetKeyDown(_visionKey)) toggles |= SenseKind.Vision;
             if (Input.GetKeyDown(_hearingKey)) toggles |= SenseKind.Hearing;
             if (Input.GetKeyDown(_touchKey)) toggles |= SenseKind.Touch;
             if (Input.GetKeyDown(_smellKey)) toggles |= SenseKind.Smell;
-            return new PlayerInputFrame(move, toggles, (MobileInput.ConsumeInteract() | Input.GetKeyDown(_interactKey)), Input.GetKeyDown(_cancelKey));
+            return new PlayerInputFrame(move, toggles,
+                MobileInput.ConsumeInteract() | Input.GetKeyDown(_interactKey) | GamepadInput.ConsumeConfirm(),
+                Input.GetKeyDown(_cancelKey) | GamepadInput.ConsumeCancel());
         }
     }
 }

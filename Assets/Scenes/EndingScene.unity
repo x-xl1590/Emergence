@@ -5493,7 +5493,7 @@ MonoBehaviour:
   _videoImage: {fileID: 26700588}
   _video: {fileID: 1274092026}
   _videoAudio: {fileID: 1274092025}
-  _introduction: "\u6BCF\u4E00\u79CD\u611F\u77E5\uFF0C\u90FD\u8BA9\u4E16\u754C\u4E0E\u4F60\u4EA7\u751F\u8054\u7CFB\u3002\n\u5728\u8FD9\u91CC\u575A\u6301\u4E09\u4E2A\u9636\u6BB5\uFF0C\u6BCF\u9636\u6BB560\u79D2\u3002\n\u5931\u8D25\u540E\uFF0C\u4F60\u53EF\u4EE5\u9009\u62E9\u7EE7\u7EED\uFF0C\u6216\u653E\u5F03\u4E00\u79CD\u611F\u5B98\u3002"
+  _introduction: "光的栅栏一一倒下\n除了敏捷的骑手，一切都被摔下\n从世界的树梢垂落。"
   _deathQuestions:
   - "\u4F60\u8FD8\u8981\u7EE7\u7EED\u611F\u53D7\u8FD9\u4E2A\u4E16\u754C\u5417\uFF1F"
   - "\u5373\u4F7F\u4F1A\u53D7\u4F24\uFF1F"
@@ -5501,7 +5501,6 @@ MonoBehaviour:
   - "\u5373\u4F7F\u65E0\u6CD5\u4FDD\u8BC1\u7ED3\u679C\uFF1F"
   - "\u90A3\u4E48\uFF0C\u7EE7\u7EED\u611F\u53D7\u5427\u3002"
   _deathDescription: "\u4FDD\u7559\u611F\u5B98\uFF0C\u91CD\u8BD5\u5F53\u524D\u9636\u6BB5\uFF1B\u6216\u653E\u5F03\u4E00\u79CD\u611F\u5B98\uFF0C\u51CF\u5C11\u4E00\u79CD\u5371\u9669\u3002"
-  _projectileDeathText: "\u82E5\u4F60\u9009\u62E9\u89E6\u78B0\uFF0C\u4FBF\u8981\u63A5\u53D7\u75BC\u75DB"
   _chooseHeading: "\u4F60\u613F\u610F\u653E\u5F03\u4EC0\u4E48\uFF1F"
   _chooseDescription: "\u672C\u6B21\u6311\u6218\u4E2D\uFF0C\u653E\u5F03\u7684\u611F\u5B98\u65E0\u6CD5\u6062\u590D\u3002"
   _confirmHeading: "\u653E\u5F03{\u611F\u5B98}\uFF1F"
@@ -5512,9 +5511,9 @@ MonoBehaviour:
   - "\u89E6\u89C9"
   - "\u55C5\u89C9"
   _stageMessages:
-  - "\u5149\u4F1A\u8F6C\u5411\uFF0C\u58F0\u97F3\u4F1A\u56DE\u54CD\u3002"
-  - "\u8D70\u8FC7\u7684\u8DEF\uFF0C\u4E5F\u7559\u4E0B\u4E86\u4F60\u7684\u6C14\u606F\u3002"
-  - "\u5E26\u7740\u5168\u90E8\u7684\u611F\u53D7\uFF0C\u575A\u6301\u4E0B\u53BB\u3002"
+  - "光的栅栏一一倒下"
+  - "除了敏捷的骑手，一切都被摔下"
+  - "从世界的树梢垂落。"
   _emptyWalk: "\u5DF2\u7ECF\u6CA1\u6709\u4EC0\u4E48\u80FD\u591F\u4F24\u5BB3\u4F60\u3002"
   _pauseHeading: "\u6682\u505C"
   _pauseDescription: "\u91CD\u8BD5\u4F1A\u6E05\u96F6\u5F53\u524D\u9636\u6BB5\u7684\u8BA1\u65F6\uFF0C\u4FDD\u7559\u5DF2\u5B8C\u6210\u9636\u6BB5\u4E0E\u5DF2\u7ECF\u505A\u51FA\u7684\u9009\u62E9\u3002"
@@ -5532,8 +5531,8 @@ MonoBehaviour:
   _partialTitle: "\u666E\u901A\u7ED3\u5C40"
   _noneTitle: "\u884C\u81F3\u65E0\u6211"
   _trueDescription: "\u4F60\u9009\u62E9\u5E26\u7740\u5168\u90E8\u611F\u77E5\uFF0C\u6765\u5230\u8FD9\u4E2A\u4E16\u754C\u3002"
-  _partialDescription: "\u4F60\u6765\u5230\u4E86\u4E16\u754C\u3002\u4ECD\u6709\u4E00\u4E9B\u8054\u7CFB\uFF0C\u7559\u5728\u4E86\u6765\u65F6\u7684\u8DEF\u4E0A\u3002"
-  _noneDescription: "\u6240\u6709\u5371\u9669\u90FD\u5DF2\u8FDC\u53BB\u3002\u6240\u6709\u8054\u7CFB\uFF0C\u4E5F\u968F\u4E4B\u6D88\u6563\u3002"
+  _partialDescription: "你迷失在布满夜色的海洋，等待她下一次的召唤"
+  _noneDescription: "你迷失在布满夜色的海洋，等待她下一次的召唤"
   _noSelfCg: {fileID: 0}
   _birth:
   - Sense: 1
@@ -5548,6 +5547,7 @@ MonoBehaviour:
   - Sense: 4
     Text: "\u4F60\u4F38\u51FA\u624B\uFF0C\u6293\u4F4F\u4E86\u5988\u5988\u7684\u624B\u6307\u3002"
     Clip: {fileID: 0}
+  _projectileDeathText: "\u82E5\u4F60\u9009\u62E9\u89E6\u78B0\uFF0C\u4FBF\u8981\u63A5\u53D7\u75BC\u75DB"
 --- !u!114 &1274092028
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6272,6 +6272,7 @@ GameObject:
   - component: {fileID: 1535431059}
   - component: {fileID: 1535431064}
   - component: {fileID: 1535431063}
+  - component: {fileID: 1907101710}
   m_Layer: 0
   m_Name: "10_Player \u83F1\u5F62\u73A9\u5BB6"
   m_TagString: Untagged
@@ -6373,7 +6374,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 019710592ed44aa6982bbdca41f69b49, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _maxHealth: 3
+  _maxHealth: 5
+  _regenerationEnabled: 1
+  _regenerationDelay: 8
+  _regenerationInterval: 2
 --- !u!58 &1535431065
 CircleCollider2D:
   m_ObjectHideFlags: 0
@@ -9594,3 +9598,18 @@ SceneRoots:
   - {fileID: 1403586676}
   - {fileID: 1691883657}
   - {fileID: 88000000000000002}
+--- !u!114 &1907101710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1535431058}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56e9c9724dca4727acbee9f5df6e4120, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _showHealthBar: 1
+  _showCriticalEdges: 1
+  _criticalEdgeOpacity: 0.16

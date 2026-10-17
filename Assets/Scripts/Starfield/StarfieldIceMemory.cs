@@ -25,7 +25,7 @@ namespace Perception.Starfield
             {
                 var cell = Floor.WorldToCell(point);
                 if (!Floor.HasTile(cell) && !Ice.HasTile(Ice.WorldToCell(point)))
-                { _health.TryEndLife(); return; }
+                { _health.TryEndLife(Health.DamageSource.Fall); return; }
                 var iceCell = Ice.WorldToCell(point);
                 if (Ice.HasTile(iceCell) && !_visited.ContainsKey(iceCell)) _visited.Add(iceCell, Time.time);
             }

@@ -65,3 +65,13 @@
 打开 Assets/Scenes/Level05_Starfield_Prototype.unity 后直接 Play。菜单 Perception → 第五关 → 打开独立测试关卡提供快捷入口；出生引导结束后可用两个 Play 中测试菜单分别进入 Valdi 第3/5关。主标题和正式存档入口仍维持原配置。
 
 本次隔离 Play 验证：55 项小游戏/引导/返回/重生检查，以及5项出生画面、实际移动与相机跟随检查通过。测试采用入口传送和原棋盘解法，未重新构建安装包或替代完整手动通关。记录位于本聊天 output/Level05StandaloneFix 与 output/Playtest_20261015。
+
+## 2026-10-17 影兽与石天使显示比例
+
+右路五只影兽的 Character Sprite 子节点由约 1.15 单位高缩为主角的 0.5 单位高，保持图片宽高比。只修改五个场景 Prefab 实例的图片缩放覆盖，不修改 Watcher 原预制体、碰撞半径、位置、发现范围、速度或教程控制。
+
+`StarfieldFinalWaves._playerVisual` 显式引用探索玩家的 Character Sprite。终局第 30 秒生成影兽与石天使时，根据该 Sprite 的世界显示高度设置图片子节点缩放；探索根关闭、玩家闭眼时仍可取得同一比例。终局尚未使用人物 Sprite 的菱形玩家不影响此基准。旧场景未填写引用时才尝试终局玩家的 Animator/Sprite，最后回退其碰撞直径。
+
+石天使仍在终局第 30 秒与追踪影兽一起出现，注视停步、转身追赶以及 180 秒三阶段编排保持不变。`StarfieldMechanismFinalize` 同步采用主角高度，避免未来在隔离工程重建时恢复大尺寸。正式主场景的雨关怪物不受此修改影响。
+
+石天使源图存在透明留白，`StarfieldFinalWaves.Angel Visual Scale` 默认 1.56 补偿可见主体高度；不裁改源图、不改变碰撞。隔离 Play 验证以 alpha 大于 16 的非透明像素测量可见高度，两种敌人与主角差异均小于 3%，同时验证 30 秒生成、注视停步与转身追赶。

@@ -76,7 +76,8 @@ namespace Perception.Ending.Editor
             var senses = player.AddComponent<SenseController>();
             var controller = player.AddComponent<PlayerController>(); Bool(controller, "_allowSenseSwitching", false);
             Set(controller, "_input", input); Set(controller, "_motor", motor); Set(controller, "_senses", senses);
-            var health = player.AddComponent<Health>(); var hd = new SerializedObject(health); hd.FindProperty("_maxHealth").intValue = 3; hd.ApplyModifiedPropertiesWithoutUndo();
+            var health = player.AddComponent<Health>(); var hd = new SerializedObject(health); hd.FindProperty("_maxHealth").intValue = 5; hd.FindProperty("_regenerationEnabled").boolValue = true; hd.ApplyModifiedPropertiesWithoutUndo();
+            player.AddComponent<PlayerHealthPresenter>();
             var diamond = player.AddComponent<DiamondVisual>(); EditorUtility.CopySerialized(sourcePlayer.GetComponent<DiamondVisual>(), diamond);
             var dd = new SerializedObject(diamond); dd.FindProperty("_color").colorValue = new Color(.24f,.68f,1f,1f); dd.ApplyModifiedPropertiesWithoutUndo();
             float diameter = collider.radius * 2f * Mathf.Max(player.transform.lossyScale.x, player.transform.lossyScale.y);

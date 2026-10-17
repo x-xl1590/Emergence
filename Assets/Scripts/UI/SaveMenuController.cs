@@ -28,8 +28,44 @@ namespace Perception.UI
         private Mode _mode;
         private int _pendingSlot;
         private bool _busy, _returnAfterSave;
+        private GameObject _titleNavigationRoot;
 
-        private void Awake() => ClosePanels();
+        /// <summary>只公开最上层可操作区域，导航不得落到其背后的标题或暂停按钮。</summary>
+        public GameObject NavigationRoot
+        {
+            get
+            {
+                if (!isActiveAndEnabled || !CanUse) return null;
+                if (_confirmationRoot != null && _confirmationRoot.activeInHierarchy) return _confirmationRoot;
+                if (_settings != null && _settings.IsOpen) return _settings.NavigationRoot;
+                if (_slotsRoot != null && _slotsRoot.activeInHierarchy) return _slotsRoot;
+                return _isTitle ? _titleNavigationRoot : null;
+            }
+        }
+        public bool IsTitle => _isTitle;
+        public Selectable PreferredNavigationTarget
+        {
+            get
+            {
+                // 覆盖存档是不可逆操作，初始焦点始终放在取消。
+                if (_confirmationRoot == null || !_confirmationRoot.activeInHierarchy) return null;
+                foreach (var button in _confirmationRoot.GetComponentsInChildren<Button>())
+                    for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
+                        if (button.onClick.GetPersistentMethodName(i) == nameof(CancelOverwrite)) return button;
+                return null;
+            }
+        }
+
+        private void Awake()
+        {
+            if (_isTitle && _continueButton != null)
+            {
+                var canvas = _continueButton.GetComponentInParent<Canvas>();
+                _titleNavigationRoot = canvas != null ? canvas.gameObject :
+                    (_continueButton.transform.parent != null ? _continueButton.transform.parent.gameObject : null);
+            }
+            ClosePanels();
+        }
         private void OnEnable() { if (_saves != null) _saves.StatusChanged += ShowStatus; }
         private void OnDisable() { if (_saves != null) _saves.StatusChanged -= ShowStatus; }
         private void Start()

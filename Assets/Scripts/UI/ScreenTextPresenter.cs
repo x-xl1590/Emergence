@@ -15,6 +15,8 @@ namespace Perception.UI
         [SerializeField, Min(0f)] private float _fadeSeconds = 0.8f;
         [Tooltip("上一句完全淡出后的间隔，也用于手动换行后的打字停顿。设为 0 则直接衔接；自动折行不停顿。")]
         [SerializeField, Min(0f)] private float _messageGapSeconds = 0.8f;
+        [SerializeField, Tooltip("仅诊断字音使用：掉帧时逐字推进，不同帧补播、不叠加声音；其他字幕默认关闭。") ]
+        private bool _oneCharacterPerFrame;
         private readonly Queue<string> _pending = new Queue<string>();
         private readonly List<int> _lineBreaks = new List<int>();
         private float _gapRemaining;
@@ -129,6 +131,13 @@ namespace Perception.UI
                 typingTime -= lineGap;
                 // 停顿期间保留上一行，下一行首字等待完整间隔后才出现。
                 visibleCharacters = Mathf.Clamp(Mathf.FloorToInt(typingTime * speed), lineBreak, _characterCount);
+            }
+            if (_oneCharacterPerFrame && visibleCharacters > _visibleCharacters + 1)
+            {
+                // 放慢本字幕的打字时间，避免一帧显示多字却只响一次，也不提前进入淡出。
+                int capped = _visibleCharacters + 1;
+                _elapsed -= (visibleCharacters - capped) / speed;
+                visibleCharacters = capped;
             }
             _label.maxVisibleCharacters = visibleCharacters;
             // TMP 的字符索引已去掉富文本标记；只通知本帧真实出现的一个可发声字符。

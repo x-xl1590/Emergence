@@ -23,6 +23,7 @@ namespace Perception.UI
         private bool _previousAudioPause;
         private bool _hasEnteredGameplay;
         public bool IsOpen { get; private set; }
+        public GameObject NavigationRoot => _panelRoot;
 
         private void Awake()
         {
@@ -41,8 +42,10 @@ namespace Perception.UI
 
         private void Update()
         {
-            if (!Application.isFocused || !Input.GetKeyDown(KeyCode.Escape)) return;
-            HandleEscape();
+            if (!Application.isFocused) return;
+            // B 仅在已有弹层中返回；Menu 才打开暂停，避免游戏中的取消键意外开菜单。
+            bool padBack = (IsOpen || (_password != null && _password.IsOpen)) && GamepadInput.ConsumeCancel();
+            if (Input.GetKeyDown(KeyCode.Escape) || GamepadInput.ConsumePause() || padBack) HandleEscape();
         }
 
         // 统一优先级，也便于不依赖真实键盘的行为检查。

@@ -1,0 +1,48 @@
+{
+  "paths": [
+    "Assets/Art/UI/TitleButtons/TitleStartLettering.png",
+    "Assets/Art/UI/TitleButtons/TitleContinueLettering.png",
+    "Assets/Art/UI/TitleButtons/TitleSettingsLettering.png",
+    "Assets/Art/UI/TitleButtons/TitleExitLettering.png"
+  ],
+  "whiteMasks": [
+    true,
+    false,
+    false,
+    false
+  ],
+  "spriteRects": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    {
+      "x": 293,
+      "y": 291,
+      "width": 1193,
+      "height": 316
+    },
+    {
+      "x": 360,
+      "y": 484,
+      "width": 552,
+      "height": 275
+    },
+    {
+      "x": 303,
+      "y": 278,
+      "width": 1185,
+      "height": 312
+    }
+  ],
+  "inkShaderPath": "Assets/Art/UI/TitleButtons/TitleLetteringInk.shader",
+  "inkMaterialPath": "Assets/Art/UI/TitleButtons/TitleLetteringInk.mat",
+  "glyphHeight": 54,
+  "spritePadding": 4,
+  "allowDirtyScene": false,
+  "saveScene": true,
+  "renderPreview": true,
+  "outputDirectory": "C:/Users/hecai65647/Desktop/5人聚光灯/output/TitleLettering_20261017/ValidationFormal"
+}

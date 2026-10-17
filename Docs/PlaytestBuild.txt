@@ -31,3 +31,20 @@ Android 与 IOS 对应替换最后一个方法名。可用 -playtestOutput <目�
 诊断不创建存档槽，强制测试跳过演出仅发生在显式命令行模式；正常游戏完全保持原流程。
 
 验收限制：桌面模拟触屏输入和截图不能替代 Android/iPhone 真机；须关注刘海/手势条、同时移动和切换感官、开场向上操作、密码拖动、对话继续、暂停恢复和结局。具体通过结果见交付证据，不应仅根据此说明断言已通过。
+
+2026-10-17 正式剧本试玩版
+本地产品名 piror，版本 0.1.20261017；Windows/piror.exe、Android/piror.apk。
+Android versionCode=20261017，保留 com.xxl1590.emergence 标识以兼容此前试玩安装；使用同机默认调试证书。
+Windows完整目录压缩为 piror-Windows-20261017.zip，须整体解压。应用名变更后 Windows 的 persistentDataPath 改为 piror，因此此前其他产品名的本地存档目录不会自动合并；旧目录不删除。APK以包标识保持原有数据目录。
+本轮先交付 Windows、APK；iOS 未生成安装包，待用户设备及签名环境准备后继续。
+
+
+2026-10-17 图标与包体优化
+渐生.png 已接入默认、Windows、Android应用图标；Android包括传统、圆形与自适应图标。
+重新导入时按已保存的.meta平台设置执行，PNG无损优化不改变原图尺寸与切片。
+Windows使用BC7（不满足4倍尺寸的原画保留RGBA32）；Android/iPhone预设ASTC 4x4。
+发布流程使用LZ4HC数据压缩，Android继续保留ARM64+ARMv7，不通过删除32位支持缩小包体。
+备用500W字体移到Source文件夹保留，主400W字重和Noto回退照常打包；不得为进一步缩包盲删字库或正在使用的Resources。
+
+2026-10-17 修订：第一关漫画逐格淡入并使用第一关BGM；地下迷宫出口要求解锁嗅觉，不再误判结局四感官；首位雪人指路及死亡返回提醒、后三位纯吟唱；雨关还原原瓦片、动态笔触归独立星野；对话立绘压缩为共享BC7/ASTC图集。新试玩包输出目录 output/PirorPortraits_Level03_20261017/试玩包，iOS本轮未生成。
+

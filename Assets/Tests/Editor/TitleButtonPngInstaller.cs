@@ -69,6 +69,7 @@ namespace Perception.EditorTests
         }
         [Serializable] private sealed class LabelResult
         {
+            public bool usesLettering;
             public string button;
             public string text;
             public float fontSize;
@@ -476,6 +477,19 @@ namespace Perception.EditorTests
                 Canvas.ForceUpdateCanvases();
                 foreach (var target in cloneTargets)
                 {
+                    // 新字图已经接管显示时，不强制生成隐藏 TMP 的 mesh/textInfo。
+                    var lettering = target.button.GetComponentsInChildren<Image>(false).FirstOrDefault(candidate =>
+                        candidate != target.image && candidate.isActiveAndEnabled &&
+                        candidate.name.EndsWith(" Lettering", StringComparison.Ordinal));
+                    if (lettering != null)
+                    {
+                        bool spriteValid = lettering.sprite != null && lettering.sprite.rect.width > 0f && lettering.sprite.rect.height > 0f;
+                        result.labels.Add(new LabelResult { usesLettering = true, button = target.button.name, text = target.label.text,
+                            fontSize = target.label.fontSize, overflow = !spriteValid, characters = target.label.text.Length,
+                            allCharactersPresent = spriteValid, margins = Vector4.zero,
+                            insideButton = Inside(lettering.rectTransform, target.rect) });
+                        continue;
+                    }
                     target.label.ForceMeshUpdate(true, true);
                     result.labels.Add(new LabelResult { button = target.button.name, text = target.label.text,
                         fontSize = target.label.fontSize, overflow = target.label.isTextOverflowing,
@@ -483,7 +497,8 @@ namespace Perception.EditorTests
                         allCharactersPresent = target.label.textInfo.characterCount == target.label.text.Length,
                         margins = target.label.margin, insideButton = Inside(target.label.rectTransform, target.rect) });
                 }
-                result.functionalTextCharacters = clone.GetComponentsInChildren<TMP_Text>(false).Where(t => t.enabled).Sum(t => t.text.Length);
+                result.functionalTextCharacters = clone.GetComponentsInChildren<TMP_Text>(false).Where(t => t.enabled).Sum(t => t.text.Length)
+                    + result.labels.Where(label => label.usesLettering).Sum(label => label.characters);
                 if (GraphicsSettings.currentRenderPipeline != null)
                 {
                     var renderRequest = new UniversalRenderPipeline.SingleCameraRequest { destination = texture };

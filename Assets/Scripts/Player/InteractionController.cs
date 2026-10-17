@@ -29,7 +29,9 @@ namespace Perception.Player
         public SingingNpc CurrentSpeaker => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.ConversationNpc : _speaker;
         public string CurrentLine => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.CurrentLineText :
             _speaker != null ? (CanHear ? _conversationLines[_lineIndex].Text : SingingNpc.UnheardDialogue) : "";
-        public string Prompt => MobileControls.Enabled ? (IsTalking ? "点击继续" :
+        public string Prompt => GamepadInput.UsingGamepad ? (IsTalking ? "A · 继续" :
+            _terminal != null ? (_terminal.IsUnlocked ? "已解锁" : "A · 输入密码") :
+            _candidate != null ? "A · 交谈" : "") : MobileControls.Enabled ? (IsTalking ? "点击继续" :
             _terminal != null ? (_terminal.IsUnlocked ? "已解锁" : "点击交互输入密码") :
             _candidate != null ? "点击交互" : "") :
             IsTalking ? (_dialogueFlow != null ? "E · 继续" : "E · 继续    Esc · 结束") :
@@ -54,7 +56,7 @@ namespace Perception.Player
 
         private bool CanReach(SingingNpc npc)
         {
-            if (!CanInteract || npc == null || !npc.isActiveAndEnabled ||
+            if (!CanInteract || npc == null || !npc.CanConverse ||
                 ((Vector2)(npc.transform.position - transform.position)).sqrMagnitude > _talkRange * _talkRange) return false;
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(_interactionBlockers);

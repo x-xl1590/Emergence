@@ -27,6 +27,7 @@ namespace Perception.Player
         [SerializeField, Min(0f)] private float _protectionSeconds = 1f;
         [Tooltip("常驻 UI 中的检查点过渡。目标点没有 RespawnTransition 时沿用即时切换。")]
         [SerializeField] private CheckpointTransitionPresenter _transitionPresenter;
+        [SerializeField] private GameSaveController _saveController;
         private EnemyPose[] _enemyPoses;
         private bool _playerWasEnabled;
         private bool _playerWasSimulated;
@@ -62,6 +63,9 @@ namespace Perception.Player
                 enabled = false;
                 return;
             }
+            if (_saveController == null)
+                foreach (var save in FindObjectsOfType<GameSaveController>(true))
+                    if (save.gameObject.scene == gameObject.scene) { _saveController = save; break; }
             _playerColliders = _body.GetComponentsInChildren<Collider2D>(true);
             // 开局只收集一次，包含暂时未启用的房间；不在每帧或每次死亡时搜索场景。
             var enemies = new HashSet<EnemyBrain>(_enemies);
@@ -97,15 +101,13 @@ namespace Perception.Player
             if (IsRespawning) CompleteRespawn();
         }
 
-        /// <summary>主动重试走完整死亡事件与当前检查点复活，不重置箱子或本局开门进度。</summary>
+        /// <summary>重置当前关卡机关并重新载入场景；普通死亡仍走原复活流程。</summary>
         public bool TryRetry()
         {
-            if (!isActiveAndEnabled || IsRespawning || IsTransitioning || _health == null || _health.IsDead || _player == null ||
-                !_player.isActiveAndEnabled || _body == null || !_body.simulated || _respawnPoint == null) return false;
-            // 复用死亡事件完成复位，但让表现端识别主动重试，不播放死亡提示。
-            IsRetrying = true;
-            try { return _health.TryEndLife(); }
-            finally { IsRetrying = false; }
+            if (!isActiveAndEnabled || IsRespawning || IsTransitioning || _health == null || _health.IsDead ||
+                _player == null || !_player.isActiveAndEnabled || _body == null || !_body.simulated) return false;
+
+            return _saveController != null && _saveController.TryResetCurrentRoom();
         }
 
         /// <summary>仅更新重生点，不移动玩家，也不修改生命、感官或镜头。</summary>
@@ -296,7 +298,8 @@ namespace Perception.Player
             _player.enabled = false;
             _motor.Stop();
             _body.simulated = false;
-            foreach (SenseKind kind in new[] { SenseKind.Vision, SenseKind.Hearing, SenseKind.Touch, SenseKind.Smell })
+            // 普通死亡保留视觉与听觉原状态；未解锁感官不受影响。
+            foreach (SenseKind kind in new[] { SenseKind.Touch, SenseKind.Smell })
                 if (_senses.IsUnlocked(kind)) _senses.TrySetEnabled(kind, false);
             foreach (var wall in _wallFeedback) if (wall != null) wall.ClearContact();
             for (int i = 0; i < _enemyPoses.Length; i++)

@@ -4,7 +4,7 @@
 
 - UGUI/TMP：`Assets/Art/fonts/LXGW975Yuan/LXGW975YuanSC-Regular SDF.asset`。
 - 原生 Font/IMGUI：`Assets/Art/fonts/LXGW975Yuan/Resources/Fonts/LXGW975YuanSC-400W.ttf`，Resources 键 `Fonts/LXGW975YuanSC-400W`。
-- `500W.ttf` 作为备用字重导入，现有文本的权重、字号和样式保持原值。
+- `Source/LXGW975YuanSC-500W.ttf` 作为备用字重保留在 Resources 外（GUID不变，不强制进入包体），现有文本的权重、字号和样式保持原值。
 - 动态 SDF、2048×2048、多图集，预热当前游戏文案；完整 NotoCJK 仍作为生僻字补缺。
 - 开场薄字使用同目录 `LXGW975YuanSC-OpeningThin.mat`，保留原 Face Dilate 等样式，图集对应新字体。
 - 旧 Noto 字体及 `OpeningThin.mat` 保留原位，不删除。

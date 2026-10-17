@@ -46,6 +46,17 @@ namespace Perception.Audio
                     if (anchor != null && (checkpoint == anchor || checkpoint.IsChildOf(anchor))) return true;
                 return false;
             }
+            public int MatchDistance(Transform checkpoint)
+            {
+                int distance = 0;
+                for (var node = checkpoint; node != null; node = node.parent, distance++)
+                {
+                    if (node == _checkpoint) return distance;
+                    foreach (var anchor in _additionalCheckpoints)
+                        if (anchor != null && node == anchor) return distance;
+                }
+                return int.MaxValue;
+            }
             public string Resolve(SenseController senses)
             {
                 if (senses == null || (_requireVisionUnlock && !senses.IsUnlocked(SenseKind.Vision)) ||
@@ -75,6 +86,7 @@ namespace Perception.Audio
         [SerializeField] private GameObject _titleOverlay;
         [SerializeField] private string _titleMusicId = "BGM01";
         [SerializeField] private RoomMusicBinding[] _rooms = new RoomMusicBinding[0];
+        public System.Collections.Generic.IReadOnlyList<RoomMusicBinding> RoomBindings => _rooms;
         [SerializeField] private string _goodEndingMusicId = "NEW_END_VOCAL";
         [SerializeField] private string _ordinaryEndingMusicId = "NEW_END_PARTIAL";
         [SerializeField] private string _silenceEndingMusicId = "NEW_END_SILENCE";

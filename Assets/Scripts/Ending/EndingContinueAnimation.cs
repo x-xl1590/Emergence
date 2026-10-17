@@ -9,12 +9,16 @@ namespace Perception.Ending
     [DisallowMultipleComponent]
     public sealed class EndingContinueAnimation : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler, ISubmitHandler
     {
+        [SerializeField, Min(.7f), Tooltip("整圈与文字同步经历红橙黄绿青蓝紫的周期，使用未缩放时间；默认7秒一圈。")]
+        private float _colorCycleSeconds = 7f;
         private Button _button;
         [SerializeField] private RectTransform _visual;
         [SerializeField] private RawImage _border, _label;
         private EndingView.ButtonMotionSettings _motion = new EndingView.ButtonMotionSettings();
         public void ConfigureMotion(EndingView.ButtonMotionSettings settings) => _motion = settings ?? new EndingView.ButtonMotionSettings();
         private Material _borderMaterial, _textMaterial;
+        [SerializeField, Range(0f, 1f), Tooltip("继续感受的独立按下音量；仍跟随玩家音效设置。默认比旧版低约5dB。")]
+        private float _feedbackVolume = .4f;
         private AudioSource _audio;
         private bool _ready, _held;
         private float _feedbackTime = 1f;
@@ -46,7 +50,10 @@ namespace Perception.Ending
             _button.transition = Selectable.Transition.None;
             _borderMaterial = _border.material != null && _border.material.shader == shader ? new Material(_border.material) : new Material(shader);
             _textMaterial = _label.material != null && _label.material.shader == shader ? new Material(_label.material) : new Material(shader);
+            _borderMaterial.SetFloat("_Mode", 0f);
             _textMaterial.SetFloat("_Mode", 1f);
+            _borderMaterial.SetFloat("_CycleSeconds", Mathf.Max(.7f, _colorCycleSeconds));
+            _textMaterial.SetFloat("_CycleSeconds", Mathf.Max(.7f, _colorCycleSeconds));
             _border.material = _borderMaterial;
             _label.material = _textMaterial;
             // 音源留在常驻 Canvas，松开隐藏按钮也不会截断星光尾音。
@@ -78,6 +85,9 @@ namespace Perception.Ending
             float time = Time.unscaledTime;
             _borderMaterial.SetFloat("_FlowTime", time);
             _textMaterial.SetFloat("_FlowTime", time);
+            float cycleSeconds = Mathf.Max(.7f, _colorCycleSeconds);
+            _borderMaterial.SetFloat("_CycleSeconds", cycleSeconds);
+            _textMaterial.SetFloat("_CycleSeconds", cycleSeconds);
             _feedbackTime += Time.unscaledDeltaTime;
             float bounce = Mathf.Sin(_feedbackTime * 24f) * Mathf.Exp(-_feedbackTime * 9f) * .07f;
             float idle = Mathf.Sin(time * 2f) * .012f;
@@ -93,7 +103,7 @@ namespace Perception.Ending
         private void Press()
         {
             if (!_ready || !_button.IsInteractable()) return;
-            _audio.volume = AudioPreferences.Effects * .7f;
+            _audio.volume = AudioPreferences.Effects * _feedbackVolume;
             _audio.Play();
             _held = true;
             _feedbackTime = 0f;

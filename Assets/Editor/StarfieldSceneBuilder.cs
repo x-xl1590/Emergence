@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -40,6 +40,8 @@ namespace Perception.Starfield.EditorTools
         {
             var g=new GameObject(name,typeof(Tilemap),typeof(TilemapRenderer));g.transform.SetParent(parent,false);
             var r=g.GetComponent<TilemapRenderer>();r.sharedMaterial=material;r.sortingOrder=order;
+            string brush=name=="L05_地面"?"StarfieldGround":name=="L05_墙体"?"StarfieldWalls":null;
+            if(brush!=null){var selected=AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Level05Brush20261017/"+brush+".mat");if(selected!=null)r.sharedMaterial=selected;}
             return g.GetComponent<Tilemap>();
         }
         public static void Build()

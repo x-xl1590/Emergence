@@ -22,6 +22,7 @@ namespace Perception.UI
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-playtestProbe");
             if (i < 0 || i + 1 >= args.Length) return;
+            Application.runInBackground = true; // 仅显式验收入口使用，避免后台窗口暂停验收。
             var probe = new GameObject("Playtest probe").AddComponent<PlaytestProbe>();
             DontDestroyOnLoad(probe.gameObject);
             probe._output = args[i + 1]; Directory.CreateDirectory(probe._output);
@@ -50,7 +51,8 @@ namespace Perception.UI
             yield return new WaitForSecondsRealtime(3);
             Check(FindObjectOfType<MobileControls>() == null, "Title has no movement overlay");
             yield return Capture("Title");
-            SaveSession.Launch(0, null, "GameScenes");
+            // 等待真正完成异步载入；下一帧不保证大地图已可查询。
+            yield return SaveSession.Launch(0, null, "GameScenes");
             yield return null;
             // 验收直接进入玩法，不执行新建槽位，不改写现有存档。
             var prelude = FindObjectOfType<OpeningPrelude>(true);

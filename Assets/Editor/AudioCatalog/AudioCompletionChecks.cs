@@ -86,12 +86,15 @@ namespace Perception.EditorAudioCatalog
                         var director=All<GameplayAudioDirector>().Single();
                         var rooms=new SerializedObject(director).FindProperty("_rooms");
                         Check(rooms.GetArrayElementAtIndex(2).FindPropertyRelative("_normalCue").stringValue=="BGM_L03_UNDERGROUND_SNOW","第三关错曲");
-                        Check(rooms.GetArrayElementAtIndex(3).FindPropertyRelative("_normalCue").stringValue=="BGM_L04_FACTORY_RAIN","第四关错曲");
+                        Check(rooms.GetArrayElementAtIndex(3).FindPropertyRelative("_normalCue").stringValue=="BGM_L03_UNDERGROUND_SNOW","地下嗅觉迷宫错曲");
+                        Check(string.IsNullOrEmpty(rooms.GetArrayElementAtIndex(0).FindPropertyRelative("_normalCue").stringValue),"第一关CG后不应续播房间曲");
+                        Check(rooms.GetArrayElementAtIndex(4).FindPropertyRelative("_normalCue").stringValue=="NEW_L04_THEME","雨雪关应固定原第四关主题");
+                        foreach(var activation in All<WatcherActivationAudio>()) Check(string.IsNullOrEmpty(Text(activation,"_musicCue")),"天气关石天使不应切换背景音乐");
                         var npc=new SerializedObject(All<NpcDialogueAudioFeedback>().Single()).FindProperty("_bindings");
                         Check(npc.arraySize==All<SingingNpc>().Length,"NPC 音色数量不匹配");
                         for(int i=0;i<npc.arraySize;i++) Check(npc.GetArrayElementAtIndex(i).FindPropertyRelative("_npc").objectReferenceValue!=null,"NPC 引用断开");
                     }
-                    if (scene=="EndingScene") Check(All<EndingAudioDirector>().Length==1,"结局音频未接");
+                    if (scene=="EndingScene") { Check(All<EndingAudioDirector>().Length==1,"结局音频未接"); Check(Text(All<EndingAudioDirector>().Single(),"_battleMusic")=="BGM06","结局弹幕战应使用Star Night 星夜主题"); }
                     report.Add(scene+": 音乐/音效管理器各1，引用解析通过");
                 }
                 report.Add("PASS: "+_checks+" 项素材/引用检查。未进行听感验收或完整通关。");

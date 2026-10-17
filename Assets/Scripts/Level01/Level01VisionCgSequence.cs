@@ -1,4 +1,5 @@
 using Perception.UI;
+using Perception.Audio;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,7 +9,7 @@ namespace Perception.Level01
     [DisallowMultipleComponent]
     public sealed class Level01VisionCgSequence : MonoBehaviour
     {
-        public enum Stage { Idle, PortraitFadeIn, BurstText, HandsFadeIn, HandsHold, HandsLight, GardenReveal, Completed, Cancelled }
+        public enum Stage { Idle, PortraitFadeIn, BurstText, HandsFadeIn, HandsHold, HandsLight, GardenReveal, Completed, Cancelled, ComicIntro, ComicToPortrait }
 
         [SerializeField] private RawImage _image = null;
         [SerializeField] private CanvasGroup _group = null;
@@ -16,12 +17,17 @@ namespace Perception.Level01
         [SerializeField] private ScreenTextPresenter _text = null;
         [Tooltip("引用三张原图的本关材质。只修改运行时副本。")]
         [SerializeField] private Material _material = null;
+        [SerializeField] private Level01ComicSequence _comicIntro;
+        [SerializeField] private GameplayAudioDirector _audioDirector;
+        [Tooltip("音乐库的第一关视觉觉醒循环曲；仅CG配乐忽略听觉门控和演出暂停。")]
+        [SerializeField] private string _musicCue = "L01_VISION_ON_loop_file";
         [SerializeField, TextArea(2, 5)] private string[] _burstMessages =
         {
             "那些暗夜中的某种情愫在翻涌，从那立足的一小片光点开始，光开始撕扯幕帘，一瞬间光斑涌现——",
             "整个世界螺旋摊开成了一副阳光明媚的庭院。"
         };
         [SerializeField, TextArea(1, 3)] private string _handsMessage = "这是...我的手。我能看见了！";
+        [SerializeField, Min(.1f)] private float _comicToPortraitSeconds = 1.1f;
         [SerializeField, Min(0f)] private float _portraitFadeIn = .65f;
         [SerializeField, Min(0f)] private float _handsFadeIn = .6f;
         [SerializeField, Min(0f)] private float _handsHold = .7f;
@@ -51,7 +57,7 @@ namespace Perception.Level01
         /// <summary>只有最终揭幕时才移除原黑幕，CG在此前完整遮挡已经解锁的世界。</summary>
         public bool RevealWorldBehind => CurrentStage == Stage.GardenReveal || CurrentStage == Stage.Completed;
         public float StageElapsed => _elapsed;
-        public float StageProgress => CurrentStage == Stage.Completed ? 1f : Progress(Duration(CurrentStage));
+        public float StageProgress => CurrentStage == Stage.ComicIntro && _comicIntro != null ? _comicIntro.Progress : CurrentStage == Stage.Completed ? 1f : Progress(Duration(CurrentStage));
 
         private void Awake() => HideVisuals();
 
@@ -79,7 +85,8 @@ namespace Perception.Level01
             IsComplete = false;
             FinishedNormally = false;
             RevealRequested = false;
-            SetStage(Stage.PortraitFadeIn);
+            if (_audioDirector != null) _audioDirector.RequestMusic(this, _musicCue, 100, false, true);
+            SetStage(_comicIntro != null && _comicIntro.Begin() ? Stage.ComicIntro : Stage.PortraitFadeIn);
             SetVisual(0f, 0f, 0f, 0f);
             UpdateAspect();
             return true;
@@ -100,17 +107,23 @@ namespace Perception.Level01
             UpdateAspect();
             switch (CurrentStage)
             {
+                case Stage.ComicIntro:
+                    _comicIntro.Tick(deltaTime);
+                    if (!_comicIntro.IsComplete) return;
+                    if (!_comicIntro.FinishedNormally) { Cancel(); return; }
+                    // 立绘先在漫画下面就绪，再淡出庭院；字幕等转场结束才开始。
+                    SetVisual(0f, 0f, 1f, 0f);
+                    SetStage(Stage.ComicToPortrait);
+                    break;
+                case Stage.ComicToPortrait:
+                    _comicIntro.SetTransitionProgress(Progress(Mathf.Max(.1f, _comicToPortraitSeconds)));
+                    if (_elapsed < Mathf.Max(.1f, _comicToPortraitSeconds)) return;
+                    ShowPortrait();
+                    break;
                 case Stage.PortraitFadeIn:
                     _runtimeMaterial.SetFloat(Opacity, Ease(Progress(_portraitFadeIn)));
                     if (_elapsed < Mathf.Max(0f, _portraitFadeIn)) return;
-                    _runtimeMaterial.SetFloat(Opacity, 1f);
-                    SetStage(Stage.BurstText);
-                    foreach (string message in _burstMessages)
-                    {
-                        if (_text.Show(message)) continue;
-                        Cancel();
-                        return;
-                    }
+                    ShowPortrait();
                     break;
                 case Stage.BurstText:
                     if (_text.HasPendingMessages) return;
@@ -141,6 +154,7 @@ namespace Perception.Level01
                     IsComplete = true;
                     FinishedNormally = true;
                     CurrentStage = Stage.Completed;
+                    if (_audioDirector != null) _audioDirector.ReleaseMusic(this);
                     UnsubscribeText();
                     HideVisuals();
                     break;
@@ -149,6 +163,8 @@ namespace Perception.Level01
 
         public void Cancel()
         {
+            if (_audioDirector != null) _audioDirector.ReleaseMusic(this);
+            if (_comicIntro != null) _comicIntro.Cancel();
             bool alreadyCompleted = FinishedNormally && CurrentStage == Stage.Completed;
             IsPlaying = false;
             IsComplete = true;
@@ -181,6 +197,17 @@ namespace Perception.Level01
             foreach (string message in _burstMessages) if (string.IsNullOrWhiteSpace(message)) return false;
             return true;
         }
+        private void ShowPortrait()
+        {
+            SetVisual(0f, 0f, 1f, 0f);
+            SetStage(Stage.BurstText);
+            foreach (string message in _burstMessages)
+            {
+                if (_text.Show(message)) continue;
+                Cancel();
+                return;
+            }
+        }
         private void SetStage(Stage stage) { CurrentStage = stage; _elapsed = 0f; }
         private float Progress(float duration) => duration <= 0f ? 1f : Mathf.Clamp01(_elapsed / duration);
         private static float Ease(float value) => Mathf.SmoothStep(0f, 1f, value);
@@ -188,6 +215,7 @@ namespace Perception.Level01
         {
             switch (stage)
             {
+                case Stage.ComicToPortrait: return Mathf.Max(.1f, _comicToPortraitSeconds);
                 case Stage.PortraitFadeIn: return _portraitFadeIn;
                 case Stage.HandsFadeIn: return _handsFadeIn;
                 case Stage.HandsHold: return _handsHold;

@@ -1,4 +1,4 @@
-﻿using Perception.Ending;
+using Perception.Ending;
 using Perception.Senses;
 using Perception.World;
 using UnityEngine;
@@ -34,7 +34,7 @@ namespace Perception.Starfield
         private void OnCollisionStay2D(Collision2D collision)
         {
             if(_battle==null||!_battle.CanTakeHits||Time.time<_grace||collision.rigidbody!=_battle.PlayerBody||_battle.Health.IsInvulnerable)return;
-            _battle.Health.TryEndLife();
+            _battle.Health.TryEndLife(_angel ? Health.DamageSource.StoneAngel : Health.DamageSource.Shadow);
         }
     }
 }

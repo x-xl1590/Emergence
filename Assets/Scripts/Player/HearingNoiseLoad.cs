@@ -47,7 +47,7 @@ namespace Perception.Player
             {
                 Load = Mathf.Clamp01(Load + CurrentArea.LoadPerSecond * Time.deltaTime);
                 // 复用既有保护与死亡事件；触觉关闭不阻止听觉风险。
-                if (Load >= 1f) _health.TryApplyDamage(_health.CurrentHealth);
+                if (Load >= 1f) _health.TryApplyDamage(_health.CurrentHealth, source: Health.DamageSource.HearingOverload);
             }
             else Load = Mathf.Max(0f, Load - Time.deltaTime / Mathf.Max(0.1f, _recoverySeconds));
         }

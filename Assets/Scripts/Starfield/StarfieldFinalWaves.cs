@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Perception.Ending;
 using Perception.Senses;
 using UnityEngine;
@@ -15,6 +15,10 @@ namespace Perception.Starfield
         [SerializeField] private RuntimeAnimatorController _shadowController;
         private readonly List<EndingProjectile> _shots=new List<EndingProjectile>();
         private readonly List<StarfieldFinalEnemy> _enemies=new List<StarfieldFinalEnemy>();
+        [Tooltip("星野探索主角的图片；终局仍以它的显示高度为基准，闭眼或切换到菱形也不改变比例。")]
+        [SerializeField] private SpriteRenderer _playerVisual;
+        [Tooltip("石天使原图透明边距的补偿倍率，只调整可见图片，不改变碰撞。")]
+        [SerializeField, Min(.01f)] private float _angelVisualScale = 1.56f;
         private int _segment=-1,_initial;private float _last;private bool _twenty,_thirty,_ascending;
         public int EmittedCount {get;private set;}
         public int InitialCount=>_initial;
@@ -62,10 +66,25 @@ namespace Perception.Starfield
             var g=new GameObject(angel?"石像_注视静止":"影兽_持续追踪");g.SetActive(false);g.transform.SetParent(transform);g.transform.position=position;
             var visual=new GameObject("Character Sprite");visual.transform.SetParent(g.transform,false);
             var r=visual.AddComponent<SpriteRenderer>();r.sprite=angel?_angelSprite:_shadowSprite;r.sharedMaterial=_spriteMaterial;r.sortingOrder=8;
-            visual.transform.localScale=Vector3.one*(angel?1.3f:1.15f)/Mathf.Max(.01f,r.sprite.bounds.size.y);
+            // 只缩放图片，终局两种敌人与本场景玩家等高；不改变碰撞和移动。
+            float parentScale=Mathf.Abs(g.transform.lossyScale.y);
+            visual.transform.localScale=Vector3.one*PlayerVisualHeight()*(angel?_angelVisualScale:1f)/Mathf.Max(.01f,r.sprite.bounds.size.y*parentScale);
             var e=g.AddComponent<StarfieldFinalEnemy>();g.GetComponent<CircleCollider2D>().radius=.28f;e.Configure(_battle,angel);
             if(!angel&&_shadowController!=null){var animator=visual.AddComponent<Animator>();animator.runtimeAnimatorController=_shadowController;g.AddComponent<Perception.World.FourDirectionAnimator>();}
             g.SetActive(true);_enemies.Add(e);
+        }
+        private float PlayerVisualHeight()
+        {
+            if(_playerVisual==null)
+            {
+                var animator=_battle.PlayerBody.GetComponentInChildren<Animator>(true);
+                if(animator!=null)_playerVisual=animator.GetComponent<SpriteRenderer>();
+                if(_playerVisual==null)_playerVisual=_battle.PlayerBody.GetComponentInChildren<SpriteRenderer>(true);
+            }
+            // 读 Sprite 的尺寸，即使玩家暂时闭眼隐藏图片，也能得到同一比例。
+            return _playerVisual!=null&&_playerVisual.sprite!=null
+                ?_playerVisual.sprite.bounds.size.y*Mathf.Abs(_playerVisual.transform.lossyScale.y)
+                :_battle.Diameter;
         }
         private void ClearEnemies(){foreach(var e in _enemies)if(e!=null)Destroy(e.gameObject);_enemies.Clear();}
         private void Clear(){foreach(var s in _shots)if(s!=null)Destroy(s.gameObject);_shots.Clear();ClearEnemies();}

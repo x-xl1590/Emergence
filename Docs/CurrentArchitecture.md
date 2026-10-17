@@ -1064,3 +1064,202 @@ EndingBarrage新增触觉随机转弯、听觉角度/速度散射、嗅觉按真
 合并验收（2026-10-17，Unity 2022.3.62f3隔离工程Play Mode）：编译、完整开场、三槽存档/损坏恢复/跨场景继续通过；第四关遮罩进出与视觉开关通过；从第三关真实走入LevelEnd后到达第五关并绑定检查点通过。独立第五关42项检查通过，覆盖两关Valdi入口、引导、失败重置、解题、移动端输入模拟、门与返回后的世界状态；场景及玩法资源仍与合并前一致。结局检查覆盖死亡重试、按钮点击动画后提交、三种结局和自然四类弹幕；180秒规则以加速计时验证，未冒充实时完整通关。未运行平台构建或真机验收。
 
 回归助手随新版交互更新：出口测试先站区外再连续移动进入，尊重到达保护；结局测试等待放弃/确认的四帧按钮演出，不在同帧调用尚未显示的按钮。主地图DiamondVisual恢复7441eba起的蓝色，丢弃朋友快照带回的旧绿色配置。
+
+
+## 开场诊断机械字音（2026-10-17）
+
+新增 `Assets/Scripts/Audio/OpeningDiagnosticAudio.cs`，挂在 Opening Prelude / Blackout / Diagnostics 的原字幕对象。依赖明确指定的 ScreenTextPresenter 和现有 SfxManager。OnEnable/OnDisable 成对订阅/退订 CharacterRevealed、MessageEnded；只负责声音，不改文案、打字速度或开场流程。
+
+```mermaid
+flowchart LR
+    Diagnostics[Diagnostics / ScreenTextPresenter] -->|CharacterRevealed| Tick[OpeningDiagnosticAudio]
+    Tick -->|PlayOneShot| SFX[SfxManager]
+    SFX --> Library[SfxLibrary / OPENING_DIAGNOSTIC_TICK]
+```
+
+每个真实显现的汉字、字母或数字触发一次52毫秒机械咕嘟声；空白/标点、手动换行停顿、打完后的停留不发声。沿用打字机掉帧合并策略（一帧至多一次），不补播积压字音。最短间隔为0，速度只由 Diagnostics 的 Characters Per Second 决定；高速时切掉上一声尾音，避免叠响。整句结束/清除、跳过开场、禁用或切场停止；居中独白和其他字幕未挂此组件。
+
+这是玩家可听见的系统诊断界面声，开场尚未获得听觉也允许播放；遵守全局音频暂停与 Effects 音量。初始无文字时不发声，不自动循环。默认库音量0.38，约52毫秒单声道PCM、48kHz/16位。替换素材改 SfxLibrary 中 OPENING_DIAGNOSTIC_TICK 的 Clip；保持 Loop 关闭、Minimum Interval 为0。
+
+当前主场景已接好。给其他工程使用的小包不包含整场景或整库，导入后在游戏主场景执行 `Perception → 音频 → 接入开场机械字音`，再保存场景。工具按原 Prelude 引用定位 Diagnostics，增量注册条目；重复执行保留自定义素材/音量且不重复加组件。
+
+
+### 开场科技字音与逐帧同步修订（2026-10-17）
+
+OPENING_DIAGNOSTIC_TICK 改为36毫秒电子双脉冲，减少低频圆润滑音，保留较轻音量与不循环。ScreenTextPresenter 新增 One Character Per Frame，仅在开场 Diagnostics 开启：低帧率时延长本字幕的打字时间，每帧最多显现一个字符，不堆叠补播，也不提前淡出；其余字幕默认保持原行为。OpeningDiagnosticAudio 仍只监听真实显字事件，StopOwner 后触发唯一短声部，标点/空白、换行停顿、整句停留不响，清除/禁用停止。音量仍由 SfxLibrary 条目和 Effects 控制。导入工具同步打开诊断字幕的此开关，不修改其他字幕参数。
+
+验证使用当前主场景的原诊断Canvas、文案、字体、打字参数和SfxManager抽取到隔离Unity场景，进入真正Play Mode核对显字/发声计数、换行停顿、低帧率、清除/禁用、暂停/恢复、音效静音、独白隔离，并检查实际音频输出。结果以随包Unity_PlayMode_结果.txt为准；不是完整游戏通关或整段开场镜头验收。
+
+
+标题手写按钮文字（2026-10-17）：Start Scene 的 UI/Panel 继续复用 StartButton、ContinueButton、SettingButton、ExitButton；原 Button、背景 Image、蓝色常态/灰色按下 Sprite Swap、SaveMenuController 的 NewGame/ContinueGame/OpenSettings/QuitGame 回调及点击音效不变。每个按钮的 Lettering 子对象仅持有 RectTransform、CanvasRenderer、Image，raycastTarget=false，不拦截点击；旧 TMP 标签保留文案但停用显示，Legacy Text 继续禁用。标题四项功能文字合计 14 字，无重复叠字。
+
+字图位于 Assets/Art/UI/TitleButtons。TitleStartLettering 沿用用户 PSD 提取的白色透明蒙版及原 Single Sprite 导入和 GUID；其余三张保留生图原始 PNG，以 alpha≥16 的有效字框加 4px 边导入为 Multiple 单 Sprite，避免透明留白影响对齐。四份字的实际高度统一为 54，宽度保留原比例且不超过 230。Image 统一暗墨色 Tint(31,42,45)；三张黑色字图共用 TitleLetteringInk 材质，其 Shader 以 alpha×(1−亮度)取得笔触蒙版，保留灰色笔触的透明度，并支持 UGUI Stencil、RectMask2D 柔边裁切、AlphaClip 与 CanvasGroup 透明度。开始字仍使用默认 UI 材质。
+
+TitleLetteringInstaller 位于 Editor 目录，仅承担资源导入、原按钮子层级接线、前后快照与预览生成，通过明确执行入口读取 LetteringInstall.request.json；它不挂场景、不添加运行时 MonoBehaviour、不改变启动或存档生命周期。Inspector 可直接调整各 Lettering 的 Image/Sprite、Material、Tint 和 RectTransform；按钮热区、点击目标和 Sprite Swap 仍在原按钮根上配置。隔离工程已通过导入及 Shader 编译检查，并核对 1920×1080 常态与 1280×720 按下态预览；场景差异审查确认仅新增三个字图对象，四个原 Button/背景/音效组件均保持完整。此项视觉验收不替代发布构建或实际点击流程回归。
+
+
+## 重置与出口聚集彩蛋（2026-10-17）
+
+本次修改：暂停菜单“重置”重新载入当前主场景，回当前关入口；密码输入、箱子、怪物、弹幕、气味与临时表现重新初始化。清除当前关门永久解锁、双板完成、一次性检查点和对话结果，保留已获得感官/拾取物及其他关卡永久进度。由于五关共用一个场景，其他关卡的临时箱子/弹幕状态也随重载复原，永久进度保留。
+
+普通死亡仍走 PlayerRespawn 原流程，保留视觉/听觉原来的开关状态；不会强制打开原来关闭的感官。触觉、嗅觉仍在死亡时关闭。读普通存档仍按原规则关闭感官；只有游戏内主动重置恢复重置前感官开关。新游戏和开场流程不改。
+
+实现位置：PlayerRespawn.TryRetry 委托 Awake 缓存的同场景 GameSaveController.TryResetCurrentRoom；后者通过既有 GameplayAudioDirector.RoomBindings 的检查点归属定位关卡编号和入口，按场景现有 L01～L05 逻辑分组清除对应存档记录，借 SaveSession 内存载入流程重建场景。没有新增重生管理器，没有改场景 YAML、稳定存档 ID 或用户现有磁盘存档。未来新增/重排关卡时应保持 RoomBindings 顺序与 Lxx 分组一致；未知检查点会拒绝重置并返回状态消息。
+
+生命周期：GameSaveController.OnGameplayStarted 完成原存档还原后，恢复仅供本次重置使用的感官掩码，然后清除跨场景意图。_resetting 拦截重复请求并停止旧场景的帧末存档。重置保留当前槽号；之后玩家正常存档时才写入新的重置结果。
+
+彩蛋：LevelEnd.Awake 为原出口补挂独立 PortalCrowdEasterEgg（已有组件则不重复）。组件只观察出口原 Collider 的重叠怪物，5 个不同 EnemyBrain 持续聚集 0.8 秒后播放 2 秒、三次扩散的金色涟漪。本次场景生命周期只播一次；重置重新载入后可再次触发。可在出口预挂该组件后通过 Inspector 调整人数/停留/演出时间。不移动怪物、不解除攻击、不暂停、不解锁门、不调用传送，正常通关条件保持不变。
+
+新增类 PortalCrowdEasterEgg 位于 World，独立于 LevelEnd 的传送职责。依赖 LevelEnd/EnemyBrain/WorldVisualGroup，仅管理自身 LineRenderer 与材质生命周期。Awake 缓存出口与视觉组并注册动态渲染，Update 观察聚集并绘制，OnDisable 隐藏，OnDestroy 退订视觉组并释放材质。彩蛋新增功能文字 0 字，原剧情全文不改。
+
+验证在 TestProject 隔离工程执行，SaveRepository.EditorTestDirectory 指向 Validation/Saves，禁止读写正式玩家存档。结果见 Validation/playmode.txt；Unity 日志见 unity.log。未验证的平台构建或完整通关不得按本测试宣称通过。
+
+
+```mermaid
+flowchart LR
+    PauseMenuController --> PlayerRespawn
+    PlayerRespawn -->|TryResetCurrentRoom| GameSaveController
+    GameSaveController -->|检查点归属| GameplayAudioDirector
+    GameSaveController --> SaveSession
+    SaveSession -->|重新载入并还原| GameSaveController
+    LevelEnd --> PortalCrowdEasterEgg
+    PortalCrowdEasterEgg --> WorldVisualGroup
+```
+
+重置使用 SaveSession.ResetRoomIndex 携带本次入口编号；入口未配置 SaveIdentity 时也可执行，不为此生成或改写稳定 ID。GameSaveController.Capture 仅在内存重置时允许缺少检查点 ID；普通磁盘存档仍使用原有 ID 校验。关卡归属按 RoomMusicBinding.MatchDistance 选择最近的明确检查点引用，避免父子检查点的宽泛匹配。
+
+
+## 2026-10-17 感官 UI 恢复、Xbox 与制作名单
+
+- `SenseToggleButton` 将展示与可操作条件分开；已进入游玩后暂时暂停／重生只禁止点击，未解锁与结局禁用仍隐藏。`UiPointerFeedback` 修复鼠标移出遗留状态，并提供不修改原字图／底图的手柄焦点角标。
+- `GamepadInput` 在旧 Input Manager 上统一采样 Xbox；`PlayerInputReader`、开场与 `DialogueFlow` 复用已有游戏命令。`GamepadUiNavigator` 为常驻单实例、按场景刷新引用，只导航最上层 UGUI；密码和冰砖小游戏也可操作。没有新增玩法、UI 框架或第三方依赖。
+- 标题 Canvas 的左下制作名单入口现已按用户修订为游戏图标，名单以最新 CreditsPanel 配置为准；实际第五关仅以 `HandwrittenContinueLabel` 替换原继续字图，保留动画和事件。
+- 挂载、轴名、按键、职责与验证入口见 `Docs/UiInput.md`。既有 `_allowSenseSwitching`、解锁、死亡保留视觉听觉、存档／关卡重置规则继续生效。
+
+### 2026-10-17 第四关原出口接入独立结局
+
+第四关现有最终出口 `World/20_Levels 关卡玩法/L04 第四关/60_Transfers 出口与检查点/end2 (1)/Level End (1)`（世界坐标 147,16.82）改接现有 `EndingEntrance` → `Assets/Scenes/EndingScene.unity`。原 `LevelEnd` 组件保留但停用，原目的地字段保留作为恢复依据，避免同一个 Trigger 同时传回第三关。原出口位置、1×1 BoxCollider2D/IsTrigger、图片及出口前嗅觉引导不变；第五关原入口不变。
+
+新入口复用 GameScenes 内原 `PlayerRespawn`、`GameSaveController`、`ScreenTextPresenter` 和结局淡出 CanvasGroup，参数沿用现有入口：四感官已解锁即可进入，不要求当时开启。触发时先提交独立子对象 `Checkpoint 第四关结局前检查点`（145.75,16.82，Trigger 左侧外），其 `SaveIdentity` 已序列化且唯一；有当前槽位沿用原保存分支，随后用非缩放时间淡出并异步加载结局。没有新运行时类、跨场景对象引用或第二套玩家/相机。EndingScene 保留原初始化与引导。
+
+隔离 Play 暴露原 `EndingEntrance` 的层级假设错误：它在 Player 上取 PlayerRespawn，而正式场景将后者挂于 Level Flow 系统对象，原触发会直接返回。现增加序列化 `_respawn` 并由第四关显式引用原实例；旧入口未配置时仅在 Awake 收集本场景唯一实例缓存，多实例不猜测，触发时仍由 TrySetRespawnPoint 校验玩家归属。保留玩家同物体组件的兼容回退，不搬动组件，不每次触发查找。第五关入口的序列化文档不变。
+
+`Assets/Tests/Editor/Level04EndingSetup.cs` 为显式菜单接线工具，验证原对象身份、位置和引用后复用组件；不挂场景，菜单不自动保存。`Level04EndingLiveAudit.cs` 是仅编辑器的只读请求验收工具，初始化后轮询一次性请求，跳过 Play/编译；inventory 只列当前场景，verify 必要时 Additive 读取且只关闭自己打开的场景，不保存。两者职责与运行时入口分离。Inspector 调整出口时保留检查点在触发范围外，`_scenePath` 为 EndingScene 路径，`_save/_hints/_fade` 均来自本场景；不能重新启用同对象的旧 LevelEnd。
+
+标题字图亦已在正式编辑器只读验收：四个 Image/Sprite/材质及原 Button 回调完整，正常/按下预览通过；`TitleButtonPngInstaller` 预览兼容隐藏 TMP 后的字图，不再读取未生成的隐藏文字网格，功能字符仍为 14。`TitleLetteringLivePreviewProbe` 仅用于编辑器渲染验收，未保存或切换用户当前工作场景，没有新增标题运行时组件。
+
+验证：隔离副本跳过开场后，从出口前检查点用原玩家刚体逐步走入原触发器，缺嗅觉拒绝、离区后四感官解锁再进入成功；检查点提交、淡出暂停、EndingScene只加载一次，保留原引导后进入Fighting且计时推进，无Console错误、真实存档未变化。原循环边界保持，测试目标在出口盒内且循环边界内。正式Unity只读接线检查通过，当前第五关active/dirty保持、主场景文件哈希未变。有槽位保存分支仅检查接线，未实测；本次不代表完整第四关解谜或180秒结局挑战已通关。
+
+
+## 第五关参考笔触瓦片（2026-10-17）
+
+已接入 ImageGen 参考笔触原画及新地面/墙体图集，保留原31个Tile的GUID与所有场景布局。原两份第五关材质切换为BrushFlow，按游戏时间绘制大色块缓慢流动、6 FPS微错位和轻微明暗变化；暂停冻结、视觉显隐沿用原WorldVisualGroup。没有新增运行时组件或碰撞。新增Editor类Level05BrushInstaller负责资产烘焙/接入，Level05BrushPreviewClock只在编辑器预览材质；实际职责、依赖、接线与18项验证记录见 [第五关参考笔触瓦片](Level05BrushTiles.md)。
+
+
+## 2026-10-17 继续按钮七色同步描边
+
+现有 `EndingContinueAnimation` 为边框和文字共用一个未缩放时间、一个可调的七色周期（默认7秒）。`ContinueFlow` Shader 去除空间彩虹与彩色内填：原笔刷轮廓内部为黑色，仅外描边和原手绘字形按红橙黄绿青蓝紫同步平滑轮换。现有按钮、PNG、材质GUID、点击／音效／回弹和剧情流程继续复用，无新增运行时组件。
+
+
+## 2026-10-17 首次拾光漫画与五点生命
+
+第一关原视觉光点通过现有 SenseUnlockFlow / SenseUnlockPresentation 播放三页漫画后衔接原 CG。新增 Level01ComicSequence 负责独立背景、完整人物、翻起瓦片与万花筒扇区；跨格人物不切碎。暂停、重复拾取、存档和视觉提交仍归原流程。素材分层、时序、生命周期与安全区见 [首次拾光漫画](FirstLightComic.md)。
+
+正式主场景、独立结局、第五关原型玩家设为5点生命。Health 在实际受伤后等待8秒，再每2秒恢复1点，暂停不累计、死亡不回血；原事件和重生逻辑保留。PlayerHealthPresenter 复用为五格无文字血条，LowHealthVignetteGraphic 在剩1血时绘制轻微红边，中心透明；剧情和暂停隐藏。配置与职责见 [玩家生命](PlayerHealth.md)。
+
+
+## 2026-10-17 雨关钢管装饰
+
+主场景现有雨雪双板地图（工程层级 L05）新增 22 束钢管与 22 张接地阴影，集中在六组墙边。仅添加 GameObject / Transform / SpriteRenderer，原地图、机关、弹幕和碰撞保持；44 个 Renderer 接入原 WorldVisualGroup 静态列表。三款 URP 2D Shader 共用 RainPipeSurface.hlsl，提供调色、旧漆/锈斑、湿润反光；四套外观材质与可复用预制体已接线，没有新增运行时 MonoBehaviour。具体位置、尺寸和材质参数见 [雨关钢管装饰](RainPipeDecoration.md)。
+
+
+## 2026-10-17 漫画万花筒与庭院翻砖
+
+首次拾光漫画第二页先亮出中心点，八片原画扇区共用一个旋转父节点，依次出现时保持统一相位；取消独立摇摆与缩放。第三页复用背景贴图裁出 53 块地面几何，先绕人物脚边平转，再沿各块内侧边缘向上掀起，完整人物、喷泉及建筑保持独立。第三页时长 7.5 秒，之后进入原视觉 CG，解锁/暂停/取消/存档边界不变。
+
+新增 `ComicCenterPointGraphic` 只绘制中心点，`ComicCourtyardFloorGraphic` 只处理地面投影与原图 UV；都由 `Level01ComicSequence` 在临时 Canvas 中创建，依赖 Unity UGUI，无新增图片、材质或第三方依赖。唯一时钟仍为父 CG 的非缩放 Tick，结束/取消隐藏、销毁 Canvas 时一并释放。挂载、参数、分层和验证边界见 [首次拾光漫画](FirstLightComic.md)。
+
+## 2026-10-17 固定画格万花筒与星野敌人比例
+
+`Level01ComicSequence` 保留唯一时间、输入、翻页、人物与旧 CG 的交接；新 `ComicKaleidoscopeView` 位于 Level01，仅负责原画扇区合成、RawImage 显示及私有 GPU 资源释放，依赖 `ComicKaleidoscope.shader`。五种镜像结构只改变原下格内部采样，原画框和中心不移动。第三页 `ComicCourtyardFloorGraphic` 的平转设为 0，继续使用原贴图地砖翻起。
+
+实际接线：GameScenes 原 Level01 Vision CG 漫画组件显式引用新 shader，页时长为 8.5/18.5/7.5 秒；EnsureView 自动创建 View，不增加解锁、存档或全局暂停控制器。Begin/Cancel/重播仍使用原 Canvas 生命周期。
+
+星野独立场景右路五个影兽 Prefab 实例只调整 Character Sprite 的缩放到主角 0.5 单位高。`StarfieldFinalWaves` 新增显式 `_playerVisual` 引用探索玩家 Sprite，生成终局两种敌人时读取其世界显示高度；探索根关闭仍可读取。`StarfieldFinalEnemy` 行为与碰撞不改，石天使仍随第 30 秒波次生成；编辑器 `StarfieldMechanismFinalize` 使用相同比例。两个冰台小游戏和三阶段计时不变。
+
+石天使源图存在透明留白，`StarfieldFinalWaves.Angel Visual Scale` 默认 1.56 补偿可见主体高度；不裁改源图、不改变碰撞。隔离 Play 验证以 alpha 大于 16 的非透明像素测量可见高度，两种敌人与主角差异均小于 3%，同时验证 30 秒生成、注视停步与转身追赶。
+
+
+## 2026-10-17 正式剧本文案与死因
+
+来源为用户《渐生——A pirori》.docx；软件名称按用户明确拼写为 `piror`。不改标题原画上的手绘字。
+
+`Health.DamageSource` 保留 Other=0 / Projectile=1，新增 Shadow / HearingOverload / StoneAngel / Fall。Health 仅记录最后一次实际扣血来源及 DeathSequence；无敌/暂停/重复碰撞不推进序号。Watcher 预制体的 ContactAttack 显式标记 Shadow，静态门机关仍为 Other；HearingNoiseLoad 和 DarknessWatcher 各自标记噪声/石天使，星野终局影兽与石天使也分别标记。伤害数值、五点血量、8秒无伤回血、正常死亡保留视觉/听觉状态及重生流程不变。
+
+新增普通 C# 类 `Assets/Scripts/UI/DeathNarrative.cs`，由 DeathTextRelay、EndingView 各持有一个实例；不需要挂新组件。它依赖 Health 的来源/序号，负责原文和本次场景会话的影兽死亡次数，并缓存同次死亡结果，避免选择菜单反复打开时跳台词。不写玩家存档；重新加载场景时递进次数重新开始。这样可让叙事独立于伤害、重生和菜单实现。
+
+原文对应：
+
+- 影兽第1次：文档1.1.3.2，“与怪物战斗的人，应当小心自己不要成为怪物。当你凝视深渊，深渊也在凝视你。”
+- 影兽第2次：同节，“深渊不是被动的...”
+- 影兽第3次及以后：同节以“‘凝视’这个词的关键在于”开头的完整段落，代码逐字保存原稿的中文引号与标点。
+- 噪声过载：4.3被守卫击败，“风雪吞没一切，灰色的雪覆盖了霁的整个身躯。”
+- 弹幕：4.5玩家死亡，“精神自诞生起，就是为了永世接受折磨。”
+- 石天使、坠落、静态致死机关：稿中没有专属死亡旁白，留空，不挪用其他死因。主动重试不显示、不推进影兽次数。
+
+GameScenes、独立星野场景清空非正式稿的 RespawnHint；保留 Other 来源的自定义扩展接口。普通字幕仍按原 Presenter 抢占、打字和跨重生显示；结局继续/放弃菜单保留，只在说明前显示对应死因原文。
+
+主场景开场独白、四名雪人、阿鲁姆首次与嗅觉后对话、雪原/陷阱/出洞/赴工厂转场按4.1～4.5原文替换；保留原有触发、交互和立绘。雪人1的两句目前仍按现有一次交互的线性对话播放，不添加新的交互次数机制。EndingScene与独立星野的入场三行诗及普通/无我结局海洋文案按4.6替换；三段60秒及五次保留感官继续规则不改。
+
+验证入口：`Perception.EditorTools.PirorScriptChecks.Run`（隔离批处理工程，须传 `-playtestOutput`）。检查交错死因、重复菜单、重试、无敌/暂停、Prefab来源与三个场景接线；ProjectileFeedbackChecks 同步使用正式原文并验证石天使不回退检查点。
+
+普通结局的 PlayEnding 改为直接播放正式原文的夜海旁白；只有真结局播放出生感官演出。此修改只纠正叙事分支，不更改任何结局触发条件。PlaytestProbe 等待 SaveSession.Launch 返回的异步载入完成，避免在大地图加载期间查找尚不存在的玩家与开场对象。
+
+
+## 2026-10-17 应用图标与贴图包体优化
+
+`Assets/Editor/BuildAssetOptimizer.cs` 为显式菜单/批处理编辑器工具，依赖 TextureImporter、PlayerSettings 和 AssetDatabase，不挂场景、不增加运行时组件、不自动改后续导入资源。菜单为“Perception/构建/应用贴图压缩与应用图标”，批处理入口为 `Perception.BuildTools.BuildAssetOptimizer.RunBatch`。输出逐图导入报告并检查 GUID、Sprite 本地文件 ID、矩形、Pivot 和 PPU 是否一致。
+
+用户提供的渐生图标保存在 `Assets/Art/AppIcon/Piror.png`，配置默认/Windows及Android图标；安卓自适应图标使用青色底和安全区域内的完整原图。原图512像素，未伪称为更高分辨率原稿。
+
+本次对 PNG 逐张以 Pillow 无损重新编码，仅采用更小且 RGBA 像素逐字节相同的结果，不裁剪、不改尺寸、不量化颜色；保留色彩配置。Unity 对大于等于256×256、非Point、非CPU读取的普通贴图和 Sprite 设置平台格式：Windows 使用 BC7（非4倍尺寸为 RGBA32，避免改变切片），Android/iPhone 为 ASTC 4×4。小型像素瓦片继续使用原导入配置。三张第一关全屏 VisionCG 保留源图、发布端上限2048并关闭不需要的UI mipmap；人物/地图图集保留原最大尺寸。
+
+备用500W字重通过 AssetDatabase 移到 `Assets/Art/fonts/LXGW975Yuan/Source`，GUID和OFL不变，避免无使用者的字体因Resources目录被强制包含。主400W字重、原TMP字体、回退字体和小游戏字体均保留。RoundedGameFontImporter 的备用源路径同步调整。
+
+PlaytestBuild 开启 LZ4HC 数据压缩，并保留完整构建报告。产品名、包标识、场景顺序、双安卓ABI、玩法与存档逻辑不变。压缩是否生效以平台构建产物实测为准，不把源PNG节省量等同于APK节省量。
+
+### 2026-10-17 死亡文案恢复（覆盖上文全局死因文案映射）
+用户要求恢复正式剧本替换前、最近本地恢复版本的死亡提示。撤回把第一关影兽递进台词用于所有关卡的 DeathNarrative 接入：DeathTextRelay 每次死亡重新读取当前 PlayerRespawn.CurrentRespawnPoint 上的 RespawnHint，空白回退 Default Death Text；弹幕仍用原独立 Projectile Death Text，留空不回退。主动重置不显示，死亡优先级/重生和生命规则不变。EndingView 仅恢复原弹幕专用说明，其原继续/放弃询问保留。DeathNarrative 不再被这两个运行时显示组件调用；Health 的伤害来源元数据保留，不改变敌人或伤害规则。
+
+逐字段恢复源为 PirorRelease_20261017/InstalledBackup，与今日合并后、第四关接入及首关CG备份交叉核对一致。只恢复三场死亡配置，保留所有其他剧本文字、关卡出口、机关、素材和游戏名。原空检查点仍为空；用户可在实际重生目标的 RespawnHint 中继续编辑，不能再运行“清空全部检查点文案”的旧替换程序。
+
+验证：隔离真实Play中32次Died，跨四检查点交错影兽/噪声/石天使/坠落/其他/弹幕；28条非空死亡字幕与原配置一致，换点及原点改字不缓存，空白回退、弹幕留空、主动重试早退和订阅生命周期均通过，不访问存档。DeathTextRestoreEditorBridge 仅编辑器一次请求同步已保存的死亡字段到当前已加载场景，完整预检GUID/FileID与磁盘SHA，不保存/重载/切换场景，保留原未保存状态；原本干净的场景只清除本次自身产生的标记。
+
+## 2026-10-17 漫画简化、雪原引导、嗅觉出口与地图归属纠正
+
+- Level01ComicSequence 改为 4/2/1 格静态渐显，移除运行时万花筒和翻地砖实例。Level01VisionCgSequence 显式引用 GameplayAudioDirector，以 owner 请求第一关 L01_VISION_ON_loop_file；完成和取消释放，由既有房间音乐逻辑恢复。详见 FirstLightComic.md。
+- SingingNpc 新增序列化 Chant Only。InteractionController 通过 CanConverse 排除纯吟唱 NPC，避免弹交谈提示和打断歌声。主场景第二关第一位雪人保留指路对白；后三位只有吟唱；SfxLibrary NPC_SNOWMAN_CHANT 音量 0.38 → 0.50，半径与噪声机制不变。
+- Assets/Scripts/World/SnowfieldGuide.cs：依赖显式玩家/Health/SenseController/PlayerRespawn/首位 SingingNpc/DialogueFlow/ScreenTextPresenter 引用。雪原 Rect(49,-1,29,32) 内的 Health.Died 只设置待提醒；复活后靠近首位雪人 2.1 单位且听觉开启时显示一次路线提示。不传送、不改存档、不改变感官，禁用解绑事件。每次雪原死亡可重新提示。
+- 地下嗅觉迷宫出口 (147,16.82) 恢复原 LevelEnd → (72.2,62.4)，停用误接的 EndingEntrance。历史 L04/L05 层级名不能代替用户实际关卡编号。雨关之后的真正结局门保留四感官“已解锁”资格。EndingEntrance 拒绝禁用组件、远处旧碰撞、已死亡玩家，缺感官提示按解锁状态去重，避免排队刷屏。
+- 动态笔触归属独立星野：雨关 31 个 Tile 和原两材质恢复；星野四层使用 StarfieldGround/StarfieldWalls 独立材质。详见 Level05BrushTiles.md。
+- Assets/Editor/PortraitAtlasOptimizer.cs 显式创建/更新 DialoguePortraits.spriteatlasv2：主角、雪人和狐狸对话立绘，发布上限 1024，图集 2048，禁旋转/紧密裁切，Windows BC7、移动 ASTC4x4。原 PNG、Sprite GUID/localID/PPU 保留。BuildAssetOptimizer 调用它，避免后续通用压缩撤销此配置。编辑器工具不参与游戏流程。
+
+地下迷宫出口额外配置 LevelEnd.Required Unlocked Senses = Smell：未解锁嗅觉无法离开，解锁后沿原气味路径触碰出口即可传送（不要求触觉或四感官齐开）。站在出口内解锁也允许正常完成；原位置循环边界、气味路径和黑暗效果保留。旧 Level04EndingSetup 接线入口已停用以防再次误接。
+
+雪人吟唱在 OnEnable 补缓存，并在 LateUpdate 只对非交谈且循环停止的已启用声源补启动，修复世界根开场启用顺序导致的静默；不会每帧重启已有音源。隔离实际 Play 检查已验证四位雪人的 SoundEmitter.IsLooping、雪原真实死亡/复活/返回首位提示，以及原玩家无嗅觉拒绝与有嗅觉传送。
+
+
+
+## 2026-10-17 首关横版漫画与渐变衔接
+
+Level01ComicSequence 管理 1920×1080 安全区内的 16:9 画框：前两页按左、右双页自动逐格显示，第三页放大后从顶到底平移；背景与完整人物由同一父级同步移动。GameScenes 的漫画组件引用 ComicInvert.mat / ComicInvert.shader，仅反转颜色并保留透明度，支持 UI 裁剪且随构建收录。Level01VisionCgSequence 在漫画结束后进入追加枚举 ComicToPortrait，原拾光立绘先就绪，漫画 CanvasGroup 1.1 秒淡出，完成后再开始原字幕。原暂停、HUD、感官提交和音乐请求生命周期不变；取消包括渐变中途均清理。详见 FirstLightComic.md。
+
+EndingContinueAnimation 新增 Feedback Volume（默认 0.4，原固定 0.7，约降低 4.9 dB），只控制“继续感受”按下声音，乘原 AudioPreferences.Effects；原按钮、流彩与继续战斗逻辑保持。没有修改全局音效或 BGM 音量。
+
+## 2026-10-17 音乐归属与响度校准
+本轮不新增运行时系统。GameScenes/GameplayAudioDirector 的五个区域按实际检查点校正：首关无常驻BGM，CG owner释放后原MusicManager停止；狐狸洞外与地下迷宫同属第三关，增加出洞额外检查点引用；旧L05/respawn4实际为第四关雨雪双板地图，固定NEW_L04_THEME并登记结局前检查点。两个WatcherActivationAudio只取消音乐覆盖，保留定位音效。用户最终选择 Star Night（BGM06）用于弹幕战，EndingScene和独立星野终局原本已挂此曲，因此保留这些场景与默认字段；工厂曲从地下迷宫移除并留作备用，原三种结果音乐和死亡静音不变。
+MusicLibrary逐曲校准，使素材乘单曲音量后统一为-23 LUFS；8个轻声PCM WAV原位线性增益、保留格式/帧数和GUID，其他音源不转码。SfxLibrary雪人吟唱增益0.85，方向与范围仍来自原SoundField/HearingSensor。编辑器空场景接线默认值和AudioCompletionChecks同步；新增MusicRoutingChecks仅为隔离验证工具，覆盖实际双音乐声部、CG停乐、检查点归属、天气/感官切换和结局战曲，不挂正式场景。详情见AudioCompletion.md。
+
+## 2026-10-17 制作名单原文修订
+
+CreditsPanel 复用原入口/返回按钮和事件，引用原 AppIcon/Piror.png 作为左下 100×100 图标；仅隐藏原四字入口字图，不改应用图标资源。运行时创建 ScrollRect + RectMask2D，将原 TMP 内容移入阅读区，保留原字体，按安全区调整面板；鼠标滚轮、触屏拖动、键盘上下键和手柄方向可阅读，重开回到顶部。模态底色不透明，原标题按钮不会透出；返回与 Esc 仍走原 Close 和焦点恢复。用户提供的长篇署名逐字保留，不按功能提示限字裁短；UI 更正为阿妍，程序尊下一式、美术芥岛/热风/阿妍、策划喝彩。没有增加新运行时组件类型，正式标题场景只改 CreditsPanel 的图标与原文配置。

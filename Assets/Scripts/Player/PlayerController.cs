@@ -19,6 +19,9 @@ namespace Perception.Player
         public bool CanToggleSenses => _allowSenseSwitching && isActiveAndEnabled && Time.timeScale > 0f &&
             _input != null && _input.isActiveAndEnabled && _senses != null && _senses.isActiveAndEnabled;
 
+        /// <summary>界面展示资格；临时暂停或重生不等于未解锁。</summary>
+        public bool AllowsSenseSwitching => _allowSenseSwitching;
+
         public bool TryToggleSense(SenseKind kind) => CanToggleSenses && _senses.TryToggle(kind);
 
         private void Reset()

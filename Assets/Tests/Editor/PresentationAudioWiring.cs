@@ -129,8 +129,8 @@ namespace Perception.EditorTests
             bool integrated = true;
             rooms.arraySize = 5;
             string[] names = { "respawn", "respawn1", "respawn2", "respawn3", "respawn4" };
-            string[] labels = { "第一关 · 视觉", "第二关 · 听觉", "第三关 · 雨关候选待确认", "第四关 · 海底", "第五关 · 星夜" };
-            string[] ids = { "L01_VISION_ON_cue_file", "L02_NORMAL_cue_file", "NEW_RAIN_CANDIDATE", "NEW_L04_THEME", "BGM06" };
+            string[] labels = { "第一关 · 仅拾光CG配乐", "第二关 · 雪原听觉", "第三关 · 狐狸与洞穴外部", "第三关 · 地下嗅觉迷宫", "第四关 · 雨雪天气与双箱压板" };
+            string[] ids = { string.Empty, "L02_NORMAL_cue_file", "BGM_L03_UNDERGROUND_SNOW", "BGM_L03_UNDERGROUND_SNOW", "NEW_L04_THEME" };
             for (int slot = 0; slot < rooms.arraySize; slot++)
             {
                 int i = slot;
@@ -145,16 +145,19 @@ namespace Perception.EditorTests
                     : null;
                 additional.arraySize = i == 1 && snowCheckpoint != null ? 1 : 0;
                 if (additional.arraySize > 0) additional.GetArrayElementAtIndex(0).objectReferenceValue = snowCheckpoint;
+                Transform extra = i == 2 ? GameFind<Transform>(scene).SingleOrDefault(t => t.name == "Player Respawn Point" && t.parent != null && t.parent.name == "respawn (2)") :
+                    i == 4 ? GameFind<Transform>(scene).SingleOrDefault(t => t.name == "Checkpoint 结局前检查点") : null;
+                if (extra != null) { additional.arraySize = 1; additional.GetArrayElementAtIndex(0).objectReferenceValue = extra; }
                 room.FindPropertyRelative("_normalCue").stringValue = ids[i];
-                room.FindPropertyRelative("_visionOffCue").stringValue = i == 0 ? "L01_VISION_OFF_cue_file" : string.Empty;
+                room.FindPropertyRelative("_visionOffCue").stringValue = string.Empty;
                 room.FindPropertyRelative("_smellCue").stringValue = i == 1 ? "L02_VISION_OFF_SMELL_ON_cue_file" : string.Empty;
-                room.FindPropertyRelative("_touchOffCue").stringValue = i == 3 ? "NEW_TOUCH_OFF_BGM" : string.Empty;
-                room.FindPropertyRelative("_ambientCue").stringValue = i == 3 ? "SEA_ROOM_AIR_LOOP" : i == 1 || i == 2 ? "SNOW_AIR_LOOP" : i == 4 ? "STAR_NIGHT_AIR_LOOP" : string.Empty;
-                room.FindPropertyRelative("_secondaryAmbientCue").stringValue = i == 3 ? "SEA_OUTSIDE_WATER_LOOP" : i == 2 ? "INNERWORLD_AMBIENCE_LOOP" : string.Empty;
+                room.FindPropertyRelative("_touchOffCue").stringValue = string.Empty;
+                room.FindPropertyRelative("_ambientCue").stringValue = i == 4 ? "RAIN_VEIL_LOOP" : i == 1 ? "SNOW_AIR_LOOP" : i == 2 || i == 3 ? "INNERWORLD_AMBIENCE_LOOP" : string.Empty;
+                room.FindPropertyRelative("_secondaryAmbientCue").stringValue = string.Empty;
                 room.FindPropertyRelative("_requireVisionUnlock").boolValue = true;
                 room.FindPropertyRelative("_requireHearingUnlock").boolValue = i == 1;
                 room.FindPropertyRelative("_gateWithHearing").boolValue = false;
-                room.FindPropertyRelative("_provisional").boolValue = i == 2;
+                room.FindPropertyRelative("_provisional").boolValue = false;
                 if (checkpoint == null && integrated) Debug.LogWarning("音频房间缺少重生点引用：" + labels[i], director);
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();

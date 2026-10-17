@@ -13,6 +13,8 @@ namespace Perception.World
         [SerializeField] private string _displayName = "歌者";
         [Tooltip("NPC 的默认立绘；本句可在 Lines 内单独覆盖。")]
         [SerializeField] private Sprite _portrait;
+        [Tooltip("只持续吟唱，不出现交谈提示，也不暂停世界进入普通对话。")]
+        [SerializeField] private bool _chantOnly;
         [Tooltip("支持主角与 NPC 轮流发言；留空时沿用原 Dialogue 文本，不丢失已有文案。")]
         [SerializeField] private DialogueLine[] _lines;
         [TextArea(2, 5)]
@@ -25,6 +27,7 @@ namespace Perception.World
         public bool IsTalking { get; private set; }
         public string DisplayName => _displayName;
         public Sprite Portrait => _portrait;
+        public bool CanConverse => isActiveAndEnabled && !_chantOnly;
         public int LineCount => HasStructuredLines ? _lines.Length : (_dialogue != null ? _dialogue.Length : 0);
         private bool HasStructuredLines => _lines != null && _lines.Length > 0;
 
@@ -34,6 +37,11 @@ namespace Perception.World
             IsTalking = false;
             if (_song != null) _song.StartLoop();
         }
+        // 世界根在开场交接时整体启用，确保声源组件完成启用后再补上循环。
+        private void LateUpdate()
+        {
+            if (!IsTalking && _song != null && _song.isActiveAndEnabled && !_song.IsLooping) _song.StartLoop();
+        }
         private void OnDisable()
         {
             IsTalking = false;
@@ -41,7 +49,7 @@ namespace Perception.World
         }
         public bool BeginConversation(SenseController senses = null)
         {
-            if (!isActiveAndEnabled || IsTalking || GetConversationLines(senses).Length == 0) return false;
+            if (!CanConverse || IsTalking || GetConversationLines(senses).Length == 0) return false;
             IsTalking = true;
             _song.Stop();
             return true;

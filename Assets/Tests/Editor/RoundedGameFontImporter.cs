@@ -23,7 +23,7 @@ namespace Perception.EditorTests
     {
         public const string FontFolder = "Assets/Art/fonts/LXGW975Yuan";
         public const string SourceFontPath = FontFolder + "/Resources/Fonts/LXGW975YuanSC-400W.ttf";
-        public const string MediumSourceFontPath = FontFolder + "/Resources/Fonts/LXGW975YuanSC-500W.ttf";
+        public const string MediumSourceFontPath = FontFolder + "/Source/LXGW975YuanSC-500W.ttf";
         public const string FontAssetPath = FontFolder + "/LXGW975YuanSC-Regular SDF.asset";
         public const string ThinMaterialPath = FontFolder + "/LXGW975YuanSC-OpeningThin.mat";
         public const string RequestPath = FontFolder + "/RoundedFontImport.request.json";

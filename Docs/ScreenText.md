@@ -85,3 +85,61 @@
 - 编辑器接线入口：Perception/演出/接入感官觉醒文字与收尾；验证入口：Perception/验证/感官觉醒演出。现有场景已经接好，不需要重复运行接线工具。
 
 本次验证：Unity 编译与 Play Mode 四感官顺序、空文案、逐句等待、暂停伤害保护、真实声源/气味、取消回滚、重复拾取、存档恢复和 HUD/缩放恢复检查通过；已查看中央文字与视觉柔边揭幕画面。未执行发布构建。
+
+
+## 开场诊断机械字音（2026-10-17）
+
+新增 `Assets/Scripts/Audio/OpeningDiagnosticAudio.cs`，挂在 Opening Prelude / Blackout / Diagnostics 的原字幕对象。依赖明确指定的 ScreenTextPresenter 和现有 SfxManager。OnEnable/OnDisable 成对订阅/退订 CharacterRevealed、MessageEnded；只负责声音，不改文案、打字速度或开场流程。
+
+```mermaid
+flowchart LR
+    Diagnostics[Diagnostics / ScreenTextPresenter] -->|CharacterRevealed| Tick[OpeningDiagnosticAudio]
+    Tick -->|PlayOneShot| SFX[SfxManager]
+    SFX --> Library[SfxLibrary / OPENING_DIAGNOSTIC_TICK]
+```
+
+每个真实显现的汉字、字母或数字触发一次52毫秒机械咕嘟声；空白/标点、手动换行停顿、打完后的停留不发声。沿用打字机掉帧合并策略（一帧至多一次），不补播积压字音。最短间隔为0，速度只由 Diagnostics 的 Characters Per Second 决定；高速时切掉上一声尾音，避免叠响。整句结束/清除、跳过开场、禁用或切场停止；居中独白和其他字幕未挂此组件。
+
+这是玩家可听见的系统诊断界面声，开场尚未获得听觉也允许播放；遵守全局音频暂停与 Effects 音量。初始无文字时不发声，不自动循环。默认库音量0.38，约52毫秒单声道PCM、48kHz/16位。替换素材改 SfxLibrary 中 OPENING_DIAGNOSTIC_TICK 的 Clip；保持 Loop 关闭、Minimum Interval 为0。
+
+当前主场景已接好。给其他工程使用的小包不包含整场景或整库，导入后在游戏主场景执行 `Perception → 音频 → 接入开场机械字音`，再保存场景。工具按原 Prelude 引用定位 Diagnostics，增量注册条目；重复执行保留自定义素材/音量且不重复加组件。
+
+
+### 开场科技字音与逐帧同步修订（2026-10-17）
+
+OPENING_DIAGNOSTIC_TICK 改为36毫秒电子双脉冲，减少低频圆润滑音，保留较轻音量与不循环。ScreenTextPresenter 新增 One Character Per Frame，仅在开场 Diagnostics 开启：低帧率时延长本字幕的打字时间，每帧最多显现一个字符，不堆叠补播，也不提前淡出；其余字幕默认保持原行为。OpeningDiagnosticAudio 仍只监听真实显字事件，StopOwner 后触发唯一短声部，标点/空白、换行停顿、整句停留不响，清除/禁用停止。音量仍由 SfxLibrary 条目和 Effects 控制。导入工具同步打开诊断字幕的此开关，不修改其他字幕参数。
+
+验证使用当前主场景的原诊断Canvas、文案、字体、打字参数和SfxManager抽取到隔离Unity场景，进入真正Play Mode核对显字/发声计数、换行停顿、低帧率、清除/禁用、暂停/恢复、音效静音、独白隔离，并检查实际音频输出。结果以随包Unity_PlayMode_结果.txt为准；不是完整游戏通关或整段开场镜头验收。
+
+
+## 2026-10-17 正式剧本文案与死因
+
+来源为用户《渐生——A pirori》.docx；软件名称按用户明确拼写为 `piror`。不改标题原画上的手绘字。
+
+`Health.DamageSource` 保留 Other=0 / Projectile=1，新增 Shadow / HearingOverload / StoneAngel / Fall。Health 仅记录最后一次实际扣血来源及 DeathSequence；无敌/暂停/重复碰撞不推进序号。Watcher 预制体的 ContactAttack 显式标记 Shadow，静态门机关仍为 Other；HearingNoiseLoad 和 DarknessWatcher 各自标记噪声/石天使，星野终局影兽与石天使也分别标记。伤害数值、五点血量、8秒无伤回血、正常死亡保留视觉/听觉状态及重生流程不变。
+
+新增普通 C# 类 `Assets/Scripts/UI/DeathNarrative.cs`，由 DeathTextRelay、EndingView 各持有一个实例；不需要挂新组件。它依赖 Health 的来源/序号，负责原文和本次场景会话的影兽死亡次数，并缓存同次死亡结果，避免选择菜单反复打开时跳台词。不写玩家存档；重新加载场景时递进次数重新开始。这样可让叙事独立于伤害、重生和菜单实现。
+
+原文对应：
+
+- 影兽第1次：文档1.1.3.2，“与怪物战斗的人，应当小心自己不要成为怪物。当你凝视深渊，深渊也在凝视你。”
+- 影兽第2次：同节，“深渊不是被动的...”
+- 影兽第3次及以后：同节以“‘凝视’这个词的关键在于”开头的完整段落，代码逐字保存原稿的中文引号与标点。
+- 噪声过载：4.3被守卫击败，“风雪吞没一切，灰色的雪覆盖了霁的整个身躯。”
+- 弹幕：4.5玩家死亡，“精神自诞生起，就是为了永世接受折磨。”
+- 石天使、坠落、静态致死机关：稿中没有专属死亡旁白，留空，不挪用其他死因。主动重试不显示、不推进影兽次数。
+
+GameScenes、独立星野场景清空非正式稿的 RespawnHint；保留 Other 来源的自定义扩展接口。普通字幕仍按原 Presenter 抢占、打字和跨重生显示；结局继续/放弃菜单保留，只在说明前显示对应死因原文。
+
+主场景开场独白、四名雪人、阿鲁姆首次与嗅觉后对话、雪原/陷阱/出洞/赴工厂转场按4.1～4.5原文替换；保留原有触发、交互和立绘。雪人1的两句目前仍按现有一次交互的线性对话播放，不添加新的交互次数机制。EndingScene与独立星野的入场三行诗及普通/无我结局海洋文案按4.6替换；三段60秒及五次保留感官继续规则不改。
+
+验证入口：`Perception.EditorTools.PirorScriptChecks.Run`（隔离批处理工程，须传 `-playtestOutput`）。检查交错死因、重复菜单、重试、无敌/暂停、Prefab来源与三个场景接线；ProjectileFeedbackChecks 同步使用正式原文并验证石天使不回退检查点。
+
+普通结局的 PlayEnding 改为直接播放正式原文的夜海旁白；只有真结局播放出生感官演出。此修改只纠正叙事分支，不更改任何结局触发条件。PlaytestProbe 等待 SaveSession.Launch 返回的异步载入完成，避免在大地图加载期间查找尚不存在的玩家与开场对象。
+
+### 2026-10-17 死亡文案恢复（覆盖上文全局死因文案映射）
+用户要求恢复正式剧本替换前、最近本地恢复版本的死亡提示。撤回把第一关影兽递进台词用于所有关卡的 DeathNarrative 接入：DeathTextRelay 每次死亡重新读取当前 PlayerRespawn.CurrentRespawnPoint 上的 RespawnHint，空白回退 Default Death Text；弹幕仍用原独立 Projectile Death Text，留空不回退。主动重置不显示，死亡优先级/重生和生命规则不变。EndingView 仅恢复原弹幕专用说明，其原继续/放弃询问保留。DeathNarrative 不再被这两个运行时显示组件调用；Health 的伤害来源元数据保留，不改变敌人或伤害规则。
+
+逐字段恢复源为 PirorRelease_20261017/InstalledBackup，与今日合并后、第四关接入及首关CG备份交叉核对一致。只恢复三场死亡配置，保留所有其他剧本文字、关卡出口、机关、素材和游戏名。原空检查点仍为空；用户可在实际重生目标的 RespawnHint 中继续编辑，不能再运行“清空全部检查点文案”的旧替换程序。
+
+验证：隔离真实Play中32次Died，跨四检查点交错影兽/噪声/石天使/坠落/其他/弹幕；28条非空死亡字幕与原配置一致，换点及原点改字不缓存，空白回退、弹幕留空、主动重试早退和订阅生命周期均通过，不访问存档。DeathTextRestoreEditorBridge 仅编辑器一次请求同步已保存的死亡字段到当前已加载场景，完整预检GUID/FileID与磁盘SHA，不保存/重载/切换场景，保留原未保存状态；原本干净的场景只清除本次自身产生的标记。

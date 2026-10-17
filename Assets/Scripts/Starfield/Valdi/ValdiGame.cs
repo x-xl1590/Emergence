@@ -1,9 +1,11 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using Perception.Player;
+using Perception.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Perception.Starfield.Valdi.Presentation;
@@ -91,6 +93,13 @@ namespace Perception.Starfield.Valdi
         private bool _previousNavigation;
         private GameObject _ownedEventSystem;
         public int CurrentLevelId => levelIndex + 1;
+        public bool WantsGamepadNavigation => design != null && (screen != "game" || modal.Length != 0);
+        public GameObject NavigationRoot => content != null ? content.gameObject : null;
+        private Vector2Int _padDirection;
+        private float _padRepeatAt;
+        private void OnEnable() => GamepadUiNavigator.RegisterValdi(this);
+        private void OnDisable() => GamepadUiNavigator.UnregisterValdi(this);
+        public void HandleGamepadBack() => HandleKey(KeyCode.Escape);
 
         /// <summary>宿主在 Begin 前传入同场景主角素材，不更改原 Animator 或感官显隐。</summary>
         public void ConfigurePlayerAppearance(Sprite sprite, RuntimeAnimatorController controller, float playbackSpeed = 1f)
@@ -160,9 +169,30 @@ namespace Perception.Starfield.Valdi
             if (!automated)
             {
                 HandleTouch();
+                HandleGamepad();
                 foreach (var key in new[] { KeyCode.W, KeyCode.A, KeyCode.S, KeyCode.D, KeyCode.UpArrow, KeyCode.LeftArrow, KeyCode.DownArrow, KeyCode.RightArrow, KeyCode.Z, KeyCode.R, KeyCode.H, KeyCode.F1, KeyCode.Escape, KeyCode.Return, KeyCode.Space, KeyCode.M, KeyCode.F11 })
                     if (Input.GetKeyDown(key)) HandleKey(key);
             }
+        }
+
+        private void HandleGamepad()
+        {
+            if (!Application.isFocused) return;
+            // 模态中的 A/B 只交给导航桥，棋盘方向一按一步，长按延迟重复。
+            if (!WantsGamepadNavigation && (GamepadInput.ConsumePause() || GamepadInput.ConsumeCancel()))
+            { HandleKey(KeyCode.Escape); return; }
+            if (WantsGamepadNavigation) { _padDirection = Vector2Int.zero; return; }
+            Vector2 value = GamepadInput.Navigation;
+            Vector2Int direction = value.sqrMagnitude < .2f ? Vector2Int.zero :
+                Mathf.Abs(value.x) > Mathf.Abs(value.y) ? new Vector2Int(value.x > 0 ? 1 : -1, 0) :
+                new Vector2Int(0, value.y > 0 ? 1 : -1);
+            if (direction == Vector2Int.zero) { _padDirection = direction; return; }
+            bool changed = direction != _padDirection;
+            if (!changed && Time.unscaledTime < _padRepeatAt) return;
+            _padDirection = direction;
+            _padRepeatAt = Time.unscaledTime + (changed ? .35f : .16f);
+            HandleKey(direction.x != 0 ? (direction.x > 0 ? KeyCode.RightArrow : KeyCode.LeftArrow) :
+                (direction.y > 0 ? KeyCode.UpArrow : KeyCode.DownArrow));
         }
 
         private void HandleTouch()

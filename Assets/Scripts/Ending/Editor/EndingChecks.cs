@@ -138,7 +138,7 @@ namespace Perception.Ending.Editor
         private static IEnumerator Checks()
         {
             yield return new WaitForSecondsRealtime(1.3f);
-            Check(Battle.CurrentPhase == EndingBattle.Phase.Fighting && Battle.Health.CurrentHealth == 3,"开局初始化失败");
+            Check(Battle.CurrentPhase == EndingBattle.Phase.Fighting && Battle.Health.CurrentHealth == Battle.Health.MaxHealth,"开局初始化失败");
             var pc = Object.FindObjectOfType<PlayerController>();
             Check(!pc.TryToggleSense(SenseKind.Vision) && Battle.Senses.Enabled == SenseKind.All,"普通按键绕过结局感官限制");
             var dummy = new GameObject("入口资格检查"); dummy.transform.position = Vector3.one * 1000f; var entrance = dummy.AddComponent<EndingEntrance>();
@@ -159,12 +159,12 @@ namespace Perception.Ending.Editor
                 Battle.Health.Revive(0); Battle.Senses.TrySetEnabled(SenseKind.Touch,kind==SenseKind.Touch);
                 var bullet = Object.Instantiate(prefab,Battle.PlayerBody.position,Quaternion.identity);
                 bullet.Launch(Battle,kind,Vector2.zero,.1f,1f,.15f,1f,Color.white,0);
-                yield return new WaitForSeconds(.05f); Check(Battle.Health.CurrentHealth==3,"预告期造成伤害");
-                yield return new WaitForSeconds(.2f); Check(Battle.Health.CurrentHealth==2,"感官弹幕命中失败："+kind);
+                yield return new WaitForSeconds(.05f); Check(Battle.Health.CurrentHealth==Battle.Health.MaxHealth,"预告期造成伤害");
+                yield return new WaitForSeconds(.2f); Check(Battle.Health.CurrentHealth==Battle.Health.MaxHealth-1,"感官弹幕命中失败："+kind);
                 Battle.Health.Revive(0); Battle.Senses.TrySetEnabled(kind,false);
                 bullet = Object.Instantiate(prefab,Battle.PlayerBody.position,Quaternion.identity);
                 bullet.Launch(Battle,kind,Vector2.zero,.1f,1f,0f,.2f,Color.white,0);
-                yield return new WaitForSeconds(.1f); Check(Battle.Health.CurrentHealth==3,"已关闭感官仍受对应弹幕伤害"); Object.Destroy(bullet.gameObject);
+                yield return new WaitForSeconds(.1f); Check(Battle.Health.CurrentHealth==Battle.Health.MaxHealth,"已关闭感官仍受对应弹幕伤害"); Object.Destroy(bullet.gameObject);
                 Battle.Senses.TrySetEnabled(kind,true);
             }
             // 关闭感官时应在原位置无害碎散，其他类型不能被清场。

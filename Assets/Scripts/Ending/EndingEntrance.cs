@@ -14,6 +14,8 @@ namespace Perception.Ending
     {
         [SerializeField] private string _scenePath = "Assets/Scenes/EndingScene.unity";
         [SerializeField] private Transform _checkpoint;
+        [SerializeField, Tooltip("复用本场景 Level Flow 上的 PlayerRespawn；旧入口未接线时，仅在 Awake 缓存同场景唯一实例。")]
+        private PlayerRespawn _respawn;
         [SerializeField] private ScreenTextPresenter _hints;
         [SerializeField] private GameSaveController _save;
         [SerializeField] private CanvasGroup _fade;
@@ -24,18 +26,54 @@ namespace Perception.Ending
         private PlayerController _player;
         private float _previousTime;
         private bool _previousAudio;
+        private BoxCollider2D _trigger;
+        private bool _hasMissingHint;
+        private SenseKind _lastHintUnlocked;
 
         public bool CanEnter(SenseController senses) => senses != null && (senses.Unlocked & SenseKind.All) == SenseKind.All;
 
+        private void Awake()
+        {
+            _trigger = GetComponent<BoxCollider2D>();
+            if (_respawn != null) return;
+            PlayerRespawn candidate = null;
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                foreach (var respawn in root.GetComponentsInChildren<PlayerRespawn>(true))
+                {
+                    // 多套重生控制器时不猜测归属，保留原玩家同物体组件的兼容路径。
+                    if (candidate != null) return;
+                    candidate = respawn;
+                }
+            }
+            _respawn = candidate;
+        }
+
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (_entering || Time.timeScale <= 0f || other.attachedRigidbody == null) return;
+            // Unity 仍可能向禁用的脚本派发物理消息；传送后的旧回调也不能当作当前接触。
+            if (!isActiveAndEnabled || _entering || Time.timeScale <= 0f || other == null ||
+                other.isTrigger || !other.enabled || other.attachedRigidbody == null ||
+                _trigger == null || !_trigger.enabled || !_trigger.isTrigger ||
+                !other.Distance(_trigger).isOverlapped) return;
             var player = other.attachedRigidbody.GetComponent<PlayerController>();
-            if (player == null || !player.isActiveAndEnabled || player.GetComponent<Health>().IsDead) return;
-            if (!CanEnter(player.GetComponent<SenseController>())) { _hints?.Show(_missingMessage); return; }
+            if (player == null || !player.isActiveAndEnabled || player.gameObject.scene != gameObject.scene ||
+                !player.TryGetComponent<Health>(out var health) || health.IsDead) return;
+            var senses = player.GetComponent<SenseController>();
+            if (!CanEnter(senses))
+            {
+                // 同一解锁状态只提示一次，避免边缘抖动/重复碰撞把字幕排队带到下一关。
+                var unlocked = senses != null ? senses.Unlocked : SenseKind.None;
+                if ((!_hasMissingHint || unlocked != _lastHintUnlocked) && _hints != null &&
+                    !_hints.HasPendingMessages && _hints.Show(_missingMessage))
+                { _hasMissingHint = true; _lastHintUnlocked = unlocked; }
+                return;
+            }
             if (!Application.CanStreamedLevelBeLoaded(_scenePath)) { _hints?.Show(_unavailableMessage); return; }
-            var respawn = player.GetComponent<PlayerRespawn>();
-            if (respawn == null || _checkpoint == null || !respawn.TrySetRespawnPoint(player, _checkpoint)) return;
+            var respawn = _respawn != null ? _respawn : player.GetComponent<PlayerRespawn>();
+            if (respawn == null || respawn.gameObject.scene != gameObject.scene ||
+                player.gameObject.scene != gameObject.scene || _checkpoint == null ||
+                !respawn.TrySetRespawnPoint(player, _checkpoint)) return;
             // 有槽位才自动保存；不替玩家选择或覆盖另一个槽位。
             if (SaveSession.Slot > 0 && (_save == null || !_save.SaveToSlot(SaveSession.Slot)))
             { _hints?.Show(_save != null ? _save.LastMessage : _unavailableMessage); return; }
@@ -63,6 +101,7 @@ namespace Perception.Ending
 
         private void OnDisable()
         {
+            _hasMissingHint = false;
             if (!_entering) return;
             StopAllCoroutines();
             _entering = false;

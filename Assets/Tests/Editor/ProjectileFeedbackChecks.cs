@@ -119,8 +119,8 @@ namespace Perception.EditorTests
             Check(f.Receiver.ReceiveProjectile(99) && applied == 3 && visionAtHit && order.Count == 2 &&
                 order[0] == "hit" && order[1] == "dead" && deathSource == Health.DamageSource.Projectile,
                 "致死来源/实际伤害/通知顺序错误");
-            Check(f.Senses.Enabled == SenseKind.None && f.Flash.enabled && !f.Damage.enabled && string.IsNullOrEmpty(f.Damage.text), "致死关闭感官吞掉了当次受击反馈");
-            Check(f.DeathLabel.text == "projectile", "弹幕死亡没有覆盖检查点文案");
+            Check((f.Senses.Enabled & (SenseKind.Touch | SenseKind.Smell)) == SenseKind.None && f.Flash.enabled && !f.Damage.enabled && string.IsNullOrEmpty(f.Damage.text), "致死关闭感官吞掉了当次受击反馈");
+            Check(f.DeathLabel.text == "若你选择触碰，便要接受疼痛", "弹幕死亡没有覆盖检查点文案");
             f.ResetLife();
             Check(f.Health.LastDamageSource == Health.DamageSource.Other, "重生后残留弹幕来源");
 
@@ -128,9 +128,7 @@ namespace Perception.EditorTests
             f.ResetLife(); Set(f.Hint, "_deathText", "");
             Check(f.Health.TryApplyDamage(99) && f.DeathLabel.text == "fallback", "普通死亡默认文案失效");
             f.ResetLife(); Set(f.Hint, "_deathText", "checkpoint");
-            Set(f.Relay, "_projectileDeathText", "");
-            f.Senses.TrySetEnabled(SenseKind.Touch, true);
-            Check(f.Receiver.ReceiveProjectile(99) && !f.Text.IsShowing, "专用弹幕文案留空时回退到了普通提示");
+            Check(f.Health.TryApplyDamage(99, source: Health.DamageSource.StoneAngel) && f.DeathLabel.text == "checkpoint", "石天使死亡没有使用当前检查点提示");
             f.ResetLife();
 
             f.Health.TryApplyDamage(1, 0f, Health.DamageSource.Projectile);
@@ -140,8 +138,11 @@ namespace Perception.EditorTests
             f.ResetLife();
             f.Health.TryApplyDamage(1, .5f, Health.DamageSource.Projectile);
             f.Text.Clear(); beforeEnd = reports;
-            Check(f.Respawn.TryRetry() && f.Respawn.IsRespawning && !f.Text.IsShowing &&
-                deathSource == Health.DamageSource.Other && reports == beforeEnd, "重试误播死亡字幕或继承弹幕来源");
+            // 当前重试通过存档控制器重新载入房间；隔离夹具没有控制器，应安全拒绝，不能伪造死亡。
+            int deathBeforeRetry = f.Health.DeathSequence;
+            Check(!f.Respawn.TryRetry() && !f.Respawn.IsRespawning && !f.Text.IsShowing &&
+                f.Health.DeathSequence == deathBeforeRetry && f.Health.LastDamageSource == Health.DamageSource.Projectile && reports == beforeEnd,
+                "无房间控制器的重试不应制造死亡、改写来源或播放死亡字幕");
             f.ResetLife();
         }
 
@@ -196,7 +197,7 @@ namespace Perception.EditorTests
                 Text = canvas.gameObject.AddComponent<ScreenTextPresenter>(); Set(Text, "_label", DeathLabel);
                 Relay = canvas.gameObject.AddComponent<DeathTextRelay>();
                 Set(Relay, "_health", Health); Set(Relay, "_respawn", Respawn); Set(Relay, "_presenter", Text);
-                Set(Relay, "_defaultDeathText", "fallback"); Set(Relay, "_projectileDeathText", "projectile");
+                Set(Relay, "_defaultDeathText", "fallback");
                 root.SetActive(true); follow.BeginFollowing(hero.transform);
             }
 
