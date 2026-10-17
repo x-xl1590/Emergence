@@ -1,5 +1,23 @@
 # 触觉、箱子与环境弹幕
 
+## 按关卡起点启停天气（2026-10-17）
+
+`00_Systems 系统配置/Level Flow` 上新增 `LevelProjectileActivation`，引用原 `PlayerRespawn`，仅控制各关 `70_Areas 区域与弹幕/Weather` 发射组，不关闭关卡、怪物、机关或碰撞。组件 `Awake` 缓存发射组原启用状态，`OnEnable/OnDisable` 成对订阅/退订 `CheckpointChanged`；没有逐帧查询。开场期间仍遵守 World 的原启停，开局登记的第一关起点让第一关天气在 World 启用后开始生成。
+
+| 目标点（Level Flow 下） | 启用组 |
+| --- | --- |
+| respawn/Player Respawn Point | L01 Weather 花瓣，6 条发射带 |
+| respawn1/Player Respawn Point (1) | L02 Weather 雪，6 条发射带 |
+| respawn2/Player Respawn Point (2) | L03 Weather 雪，3 条发射带 |
+| respawn3/Player Respawn Point (2) | L04 无天气弹幕，仅关闭其它关发射组 |
+| respawn4/Player Respawn Point (2) | L05 Weather 双板天气，12 条发射带按原雨/雪/星芒三组选一 |
+
+特殊返回：`00_Systems 系统配置/Checkpoints 额外重生点/respawn (2)/Player Respawn Point` 明确列为第三关入口别名，第四关出口回到该点时重新开启第三关雪。其余额外检查点正常游玩时不切换发射状态、不重置计时；第二关 `respawn (1)` 及其子点、第五关结局前检查点只在开局/继续存档时解析所属关卡，避免从额外点读档误开第一关天气。普通死亡、同关重试和重复登记同一点不重新启动发射。
+
+已生成弹丸是独立场景对象，关卡切换只停止新发射，旧弹丸仍按原速度、伤害、碰撞、寿命和飞行范围回收。第五关 `PressurePlateWeather` 随 Weather 根关闭，重新进入时按原两板数量恢复对应组；不改双板机关或蓄力进度。编辑器中已有 Weather 根配置保持启用，不需要手动关闭其它关；运行时由组件管理，用户原本关闭的根不会被强行打开。
+
+接线工具与验证入口：`Perception/接线/按关卡重生点启停弹幕`、`Perception/验证/关卡弹幕启停`。`LevelProjectileActivationChecks` 仅用于编辑器，接线前拒绝未保存场景并备份到忽略的 `Logs/LevelProjectiles`；测试只操作 Play 实例、禁用存档写入，不保存测试位置或机关状态。
+
 ## 自动避障挤出（当前规则）
 
 箱内开启触觉现调用 `PushableBox.TryPushAwayFromObstacles`：沿箱子实际碰撞形状扫描 16 个方向，综合周围实体距离及可移动空间选择远离障碍的方向。墙角优先向空旷处推出，空地回退玩家面向，完全堵住时不强行穿透。下文沿面向描述仅作为空地回退；逐步扫掠、速度/距离限制、玩家重叠保护和重试不复位箱子的规则保持不变。

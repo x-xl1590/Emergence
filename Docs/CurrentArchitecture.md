@@ -1,5 +1,22 @@
 # 当前代码架构与类图
 
+## 按检查点切换关卡弹幕（2026-10-17）
+
+新增 `Scripts/World/LevelProjectileActivation` 挂在常驻的 `00_Systems 系统配置/Level Flow`。它只监听原 `PlayerRespawn.CheckpointChanged`，根据显式 Transform 引用控制各关 Weather 根；独立组件避免把关卡内容配置放进通用复活流程或每条发射器。`Awake` 缓存原 Weather 启用配置，`OnEnable` 解析当前检查点并订阅事件，`OnDisable` 退订且停止发射。无逐帧搜索，不更改 PlayerRespawn、弹丸、碰撞或 SaveIdentity。
+
+```mermaid
+flowchart LR
+    PlayerRespawn -->|CheckpointChanged / CurrentRespawnPoint| LevelProjectileActivation
+    SaveSession -->|读档期间识别额外检查点归属| LevelProjectileActivation
+    LevelProjectileActivation -->|启停对应 Weather 根| AmbientProjectileEmitter
+    LevelProjectileActivation -->|第五关启停| PressurePlateWeather
+    PressurePlateWeather -->|保留原双板选天气| AmbientProjectileEmitter
+```
+
+五个主起点映射 L01 花瓣、L02 雪、L03 雪、L04 无弹幕、L05 双板天气。第四关出口返回的 `Checkpoints 额外重生点/respawn (2)/Player Respawn Point` 是第三关入口例外；其他额外检查点游玩中不触发切换，仅开局/读档恢复归属。已发射弹丸继续独立运动和回收；同关死亡/重试不改变发射组，重复登记不重置计时。配置表与路径见 [TouchSystem.md](TouchSystem.md)。`Tests/Editor/LevelProjectileActivationChecks` 提供带备份且拒绝未保存场景的接线入口，以及真实检查点/返回出口、第五关天气、生命周期和读档归属验证，不挂入场景。
+
+验证：Unity 2022.3.62f3 隔离工程编译及 Play Mode 检查通过，覆盖五关启停、第四关零发射、真实出口返回第三关、普通额外点不切换、旧弹丸保留、第五关两板 0/1/2 对应三天气、重复检查点不重置计时、组件禁用/恢复、带读档意图的 RestoreCheckpoint。原禁用旧发射器保持禁用。场景逐对象比对只新增控制器与引用，原死亡字幕字段仅重排且值不变。报告及完整接线前备份位于 Logs/LevelProjectiles；未做平台构建或帧率提升基准测试。
+
 更新：2026-10-14（对话与弹幕受击部分）。本文按当前源码及主场景配置整理，描述已实现的类型与职责。[Architecture.md](Architecture.md) 保留初始目标架构，其中规划接口不能当成当前 API。
 
 ## 立绘对话与区域镜头
