@@ -32,7 +32,7 @@ namespace Perception.EditorTests
             if (Application.isPlaying) throw new InvalidOperationException("请先退出运行模式。");
             // 保存已有修改再切换场景，不从磁盘覆盖尚未保存的布局。
             if (!EditorSceneManager.SaveOpenScenes()) throw new InvalidOperationException("保存当前场景失败。");
-            _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Art/fonts/LXGW975Yuan/LXGW975YuanSC-Regular SDF.asset");
+            _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Art/fonts/fonts/NotoSansSC-Medium.asset");
             if (_font == null) throw new InvalidOperationException("缺少现有中文 TMP 字库。");
             EditorSceneManager.OpenScene(GameScene);
             var flow = Object.FindObjectOfType<LevelFlow>(true);

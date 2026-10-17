@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Perception.UI
 {
-    /// <summary>感官状态到 UGUI Button 的薄适配；悬停、按下仍由 Button 的 Sprite Swap 负责。</summary>
+    /// <summary>感官状态到 UGUI Button 的薄适配；悬停、按下由 Button 的 Sprite Swap 负责。</summary>
     [DisallowMultipleComponent]
     public sealed class SenseToggleButton : MonoBehaviour
     {
@@ -16,16 +16,6 @@ namespace Perception.UI
         [SerializeField] private Button _button;
         [SerializeField] private Sprite _offSprite;
         [SerializeField] private Sprite _onSprite;
-
-        private UiPointerFeedback _pointerFeedback;
-        private bool _hasEnteredGameplay;
-
-        private void Awake()
-        {
-            if (_button == null) return;
-            _pointerFeedback = _button.GetComponent<UiPointerFeedback>();
-            if (_pointerFeedback == null) _pointerFeedback = _button.gameObject.AddComponent<UiPointerFeedback>();
-        }
 
         private void OnEnable()
         {
@@ -49,7 +39,7 @@ namespace Perception.UI
 
         public void Toggle()
         {
-            if (!isActiveAndEnabled || _button == null || !_button.isActiveAndEnabled || !_button.IsInteractable() ||
+            if (!isActiveAndEnabled || _button == null || !_button.isActiveAndEnabled || !_button.interactable ||
                 _player == null || _senses == null || !_senses.IsUnlocked(_kind)) return;
             _player.TryToggleSense(_kind);
             Refresh();
@@ -58,39 +48,21 @@ namespace Perception.UI
         private void Refresh()
         {
             if (_button == null || _button.gameObject == gameObject) return;
-            if (_player != null && _player.CanToggleSenses) _hasEnteredGameplay = true;
-
-            // 已获得的状态在短暂停顿/重生时仍可读；开场、未获得和结局永久禁用按原规则隐藏。
-            bool visible = _hasEnteredGameplay && _player != null && _player.AllowsSenseSwitching &&
-                _senses != null && _senses.isActiveAndEnabled && _senses.IsUnlocked(_kind);
-            if (!visible)
+            bool available = _player != null && _player.CanToggleSenses && _senses != null &&
+                _senses.isActiveAndEnabled && _senses.IsUnlocked(_kind);
+            if (available)
             {
-                if (_button.gameObject.activeSelf) _button.gameObject.SetActive(false);
-                return;
+                Sprite normal = _senses.IsEnabled(_kind) ? _onSprite : _offSprite;
+                if (_button.image != null && _button.image.sprite != normal) _button.image.sprite = normal;
+                // 鼠标离开后 Button 可能仍处于 Selected；选中不等于感官开启。
+                var states = _button.spriteState;
+                if (states.selectedSprite != normal)
+                {
+                    states.selectedSprite = normal;
+                    _button.spriteState = states;
+                }
             }
-
-            Sprite normal = _senses.IsEnabled(_kind) ? _onSprite : _offSprite;
-            bool spriteChanged = _button.image != null && _button.image.sprite != normal;
-            if (spriteChanged) _button.image.sprite = normal;
-
-            var states = _button.spriteState;
-            Sprite selected = GamepadInput.UsingGamepad && states.highlightedSprite != null
-                ? states.highlightedSprite : normal;
-            bool statesChanged = states.selectedSprite != selected || states.disabledSprite != normal;
-            if (statesChanged)
-            {
-                states.selectedSprite = selected;
-                // 暂停的按钮只禁止输入，不能用空图或灰锁覆盖真实感官状态。
-                states.disabledSprite = normal;
-                _button.spriteState = states;
-            }
-
-            bool interactable = _player.CanToggleSenses;
-            if (_button.interactable != interactable) _button.interactable = interactable;
-            if (!_button.gameObject.activeSelf) _button.gameObject.SetActive(true);
-            // Image.sprite 不会自动清除上一次 overrideSprite；只在基图变化且原生配置未刷新时重算。
-            if (spriteChanged && !statesChanged && _pointerFeedback != null)
-                _pointerFeedback.RefreshNativeState();
+            if (_button.gameObject.activeSelf != available) _button.gameObject.SetActive(available);
         }
     }
 }

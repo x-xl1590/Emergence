@@ -155,7 +155,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _damage: 1
   _instantKill: 1
-  _damageSource: 2
 --- !u!1 &7894766047833768159
 GameObject:
   m_ObjectHideFlags: 0

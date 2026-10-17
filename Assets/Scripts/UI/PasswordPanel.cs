@@ -21,10 +21,6 @@ namespace Perception.UI
         private bool _ownsPause;
         private string _message = "";
         public bool IsOpen => _ownsPause;
-        public GameObject NavigationRoot => IsOpen ? _panelRoot : null;
-        public int OpenedFrame { get; private set; } = -1;
-        public int SlotCount => _slots != null ? Mathf.Min(4, _slots.Length) : 0;
-        public PasswordDigitSlot GetSlot(int index) => index >= 0 && index < SlotCount ? _slots[index] : null;
         public event System.Action Opened;
         public event System.Action<bool> ConfirmationAttempted;
         public event System.Action Closed;
@@ -65,7 +61,6 @@ namespace Perception.UI
             _previousTimeScale = Time.timeScale;
             _previousAudioPause = AudioListener.pause;
             _ownsPause = true;
-            OpenedFrame = Time.frameCount;
             if (TryGetComponent<ActorMotor2D>(out var motor)) motor.Stop();
             Time.timeScale = 0f;
             AudioListener.pause = true;
@@ -103,7 +98,6 @@ namespace Perception.UI
 
         public void Close()
         {
-            for (int i = 0; i < SlotCount; i++) if (_slots[i] != null) _slots[i].SetGamepadFocused(false);
             SetVisible(false);
             if (!_ownsPause) return;
             _ownsPause = false;
@@ -133,8 +127,7 @@ namespace Perception.UI
                 (_health != null && _health.IsDead)) { Close(); return; }
             // 已接菜单时 Esc 由一个入口分配，避免同一帧先关密码再开暂停。
             if ((_pauseMenu == null || !_pauseMenu.isActiveAndEnabled) && Input.GetKeyDown(KeyCode.Escape)) Close();
-            else if (Time.frameCount > OpenedFrame &&
-                (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) Confirm();
+            else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) Confirm();
         }
     }
 }

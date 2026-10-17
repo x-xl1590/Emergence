@@ -27,45 +27,9 @@ namespace Perception.UI
         [SerializeField] private Button _continueButton;
         private Mode _mode;
         private int _pendingSlot;
-        private bool _busy, _returnAfterSave;
-        private GameObject _titleNavigationRoot;
+        private bool _busy;
 
-        /// <summary>只公开最上层可操作区域，导航不得落到其背后的标题或暂停按钮。</summary>
-        public GameObject NavigationRoot
-        {
-            get
-            {
-                if (!isActiveAndEnabled || !CanUse) return null;
-                if (_confirmationRoot != null && _confirmationRoot.activeInHierarchy) return _confirmationRoot;
-                if (_settings != null && _settings.IsOpen) return _settings.NavigationRoot;
-                if (_slotsRoot != null && _slotsRoot.activeInHierarchy) return _slotsRoot;
-                return _isTitle ? _titleNavigationRoot : null;
-            }
-        }
-        public bool IsTitle => _isTitle;
-        public Selectable PreferredNavigationTarget
-        {
-            get
-            {
-                // 覆盖存档是不可逆操作，初始焦点始终放在取消。
-                if (_confirmationRoot == null || !_confirmationRoot.activeInHierarchy) return null;
-                foreach (var button in _confirmationRoot.GetComponentsInChildren<Button>())
-                    for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
-                        if (button.onClick.GetPersistentMethodName(i) == nameof(CancelOverwrite)) return button;
-                return null;
-            }
-        }
-
-        private void Awake()
-        {
-            if (_isTitle && _continueButton != null)
-            {
-                var canvas = _continueButton.GetComponentInParent<Canvas>();
-                _titleNavigationRoot = canvas != null ? canvas.gameObject :
-                    (_continueButton.transform.parent != null ? _continueButton.transform.parent.gameObject : null);
-            }
-            ClosePanels();
-        }
+        private void Awake() => ClosePanels();
         private void OnEnable() { if (_saves != null) _saves.StatusChanged += ShowStatus; }
         private void OnDisable() { if (_saves != null) _saves.StatusChanged -= ShowStatus; }
         private void Start()
@@ -91,7 +55,7 @@ namespace Perception.UI
             StartCoroutine(LoadGame(0, null));
         }
         public void ContinueGame() { if (CanUse) OpenSlots(Mode.Continue); }
-        public void SaveGame() { if (CanUse) { _returnAfterSave = false; OpenSlots(Mode.Save); } }
+        public void SaveGame() { if (CanUse) OpenSlots(Mode.Save); }
         public void OpenSettings() { if (CanUse) { ClosePanels(); _settings.Open(); } }
         public void ChooseSlot1() => ChooseSlot(1);
         public void ChooseSlot2() => ChooseSlot(2);
@@ -142,7 +106,6 @@ namespace Perception.UI
             {
                 if (_saves == null || !_saves.SaveToSlot(_pendingSlot)) return;
                 ClosePanels();
-                if (_returnAfterSave) LoadTitle();
                 return;
             }
             SaveData data = null;
@@ -151,10 +114,11 @@ namespace Perception.UI
             _busy = true;
             StartCoroutine(LoadGame(_pendingSlot, data));
         }
+
         private IEnumerator LoadGame(int slot, SaveData data)
         {
             ClosePanels();
-            ShowStatus("载入中");
+            ShowStatus("正在载入游戏…");
             // 先让标题反馈绘制一帧，再发起资源加载；_busy 拦截重复点击。
             yield return null;
             AsyncOperation loading;
@@ -163,7 +127,7 @@ namespace Perception.UI
             {
                 _busy = false;
                 SaveSession.FinishLaunch();
-                ShowStatus("载入失败");
+                ShowStatus("载入失败，请重试。");
                 Debug.LogException(error);
                 yield break;
             }
@@ -171,18 +135,17 @@ namespace Perception.UI
             {
                 _busy = false;
                 SaveSession.FinishLaunch();
-                ShowStatus("场景未配置");
-                Debug.LogError("载入游戏时没有返回场景加载操作，请检查游戏场景配置。", this);
+                ShowStatus("载入失败，请检查游戏场景配置。");
                 yield break;
             }
             // 0.9 表示资源准备完成，最后一次场景激活仍由 Unity 主线程执行。
             loading.allowSceneActivation = false;
             while (loading.progress < 0.9f)
             {
-                ShowStatus("载入 " + Mathf.FloorToInt(loading.progress / 0.9f * 100f) + "%");
+                ShowStatus("正在载入游戏… " + Mathf.FloorToInt(loading.progress / 0.9f * 100f) + "%");
                 yield return null;
             }
-            ShowStatus("进入中");
+            ShowStatus("正在进入游戏…");
             yield return null;
             loading.allowSceneActivation = true;
         }
@@ -190,7 +153,7 @@ namespace Perception.UI
         {
             if (_confirmationRoot.activeSelf) { CancelOverwrite(); return true; }
             if (_settings.IsOpen) { _settings.Close(); return true; }
-            if (_slotsRoot.activeSelf) { ClosePanels(); _returnAfterSave = false; return true; }
+            if (_slotsRoot.activeSelf) { ClosePanels(); return true; }
             return false;
         }
         public void ClosePanels()
@@ -203,7 +166,8 @@ namespace Perception.UI
         public void ReturnToTitle()
         {
             if (!CanUse || _isTitle) return;
-            if (SaveSession.Slot == 0) { _returnAfterSave = true; OpenSlots(Mode.Save); return; }
+            // 未绑定槽位时直接返回；只有“保存游戏”负责打开选槽，不能替玩家覆盖已有存档。
+            if (SaveSession.Slot == 0) { LoadTitle(); return; }
             if (_saves != null && _saves.SaveToSlot(SaveSession.Slot)) LoadTitle();
         }
         private void LoadTitle()

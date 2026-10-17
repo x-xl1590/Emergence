@@ -783,7 +783,7 @@ MonoBehaviour:
     _priority: 128
   - _id: NPC_SNOWMAN_CHANT
     _clip: {fileID: 8300000, guid: 9b5300d6f71a5bd0a6181dd2f2ef27ca, type: 3}
-    _volume: 0.85
+    _volume: 0.38
     _loop: 1
     _startSeconds: 0
     _endSeconds: 0
@@ -1045,11 +1045,3 @@ MonoBehaviour:
     _endSeconds: 0
     _minimumInterval: 0.12
     _priority: 100
-  - _id: OPENING_DIAGNOSTIC_TICK
-    _clip: {fileID: 8300000, guid: 12731d8b109c52a7be8b157351073767, type: 3}
-    _volume: 0.38
-    _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
-    _priority: 64

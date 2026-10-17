@@ -21,32 +21,6 @@ namespace Perception.Ending
             [TextArea(2,5)] public string Text;
             public VideoClip Clip;
         }
-        [Serializable]
-        public sealed class ButtonMotionSettings
-        {
-            [Min(0f), Tooltip("待机左右位移幅度，Canvas单位；0关闭位移。")]
-            public float SwayDistance = 2f;
-            [Min(0f), Tooltip("待机左右倾斜角度；0关闭倾斜。")]
-            public float SwayAngle = .8f;
-            [Min(0f), Tooltip("摇晃速度，弧度/秒；0停止摇晃。")]
-            public float SwaySpeed = 1.7f;
-            [Min(0f), Tooltip("按下回弹时的额外位移幅度。")]
-            public float ClickDistance = 5f;
-            [Min(0f), Tooltip("按下回弹时的额外倾斜角度。")]
-            public float ClickAngle = 2.5f;
-        }
-        [Header("按钮动效调节：三个选项分别配置")]
-        [SerializeField] private ButtonMotionSettings _continueMotion = new ButtonMotionSettings { SwayAngle = .25f, ClickAngle = 1f };
-        [SerializeField] private ButtonMotionSettings _abandonMotion = new ButtonMotionSettings();
-        [SerializeField] private ButtonMotionSettings _confirmMotion = new ButtonMotionSettings();
-        [Header("上方文字循环缩放")]
-        [SerializeField, Range(0f, .15f), Tooltip("标题缩放幅度：0.04表示上下浮动4%。")]
-        private float _headingScaleAmplitude = .04f;
-        [SerializeField, Range(0f, .15f)] private float _descriptionScaleAmplitude = .02f;
-        [SerializeField, Min(0f), Tooltip("每秒缩放循环次数；0停止。")]
-        private float _textScaleSpeed = .35f;
-        private Vector3 _headingBaseScale, _descriptionBaseScale;
-        private float _textAnimationStart;
         [SerializeField] private EndingBattle _battle;
         [SerializeField] private ScreenTextPresenter _text;
         [SerializeField] private CanvasGroup _curtain;
@@ -106,114 +80,26 @@ namespace Perception.Ending
         private int _continueCount;
         private bool _videoFailed, _videoEnded;
         private RenderTexture _videoTexture;
-        private bool _choicePlaying;
-
-        public GameObject NavigationRoot => isActiveAndEnabled && _menu != null && _menu.activeInHierarchy ? _menu : null;
-        public int NavigationVersion { get; private set; }
-        public bool NavigationLocked => _choicePlaying;
-        public Selectable PreferredNavigationTarget
-        {
-            get
-            {
-                if (NavigationRoot == null || _choicePlaying) return null;
-                // 放弃确认先选返回；死亡菜单先选继续，防延续上一帧的确认。
-                if (_confirm != null && _confirm.gameObject.activeInHierarchy) return _back;
-                if (_continue != null && _continue.gameObject.activeInHierarchy) return _continue;
-                if (_title != null && _title.gameObject.activeInHierarchy) return _title;
-                if (_senseButtons != null)
-                    foreach (var button in _senseButtons)
-                        if (button != null && button.gameObject.activeInHierarchy && button.IsInteractable()) return button;
-                return _back;
-            }
-        }
-        public bool HandleGamepadBack()
-        {
-            if (NavigationRoot == null || _choicePlaying || _back == null ||
-                !_back.gameObject.activeInHierarchy || !_back.IsInteractable()) return false;
-            _back.onClick.Invoke();
-            return true;
-        }
 
         private void Awake()
         {
-            _continue.onClick.AddListener(_battle.ContinueAfterDeath); _abandon.onClick.AddListener(() => PlayChoice(_abandon, _battle.ChooseAbandon));
+            _continue.onClick.AddListener(_battle.ContinueAfterDeath); _abandon.onClick.AddListener(_battle.ChooseAbandon);
             // 保留旧序列化引用供场景迁移，但不再提供暂停、HUD 或主动重试入口。
             _pause.gameObject.SetActive(false); _hud.gameObject.SetActive(false);
             _curtain.alpha = 0f; _curtain.blocksRaycasts = false;
             _resume.gameObject.SetActive(false); _retry.gameObject.SetActive(false);
             _title.onClick.AddListener(_battle.ReturnToTitle);
             _back.onClick.AddListener(() => ShowDeath(_continueCount, _retained));
-            _confirm.onClick.AddListener(() => PlayChoice(_confirm, () => _battle.Abandon(_selected)));
+            _confirm.onClick.AddListener(() => _battle.Abandon(_selected));
             for (int i = 0; i < Mathf.Min(Kinds.Length, _senseButtons.Length); i++)
             { int index = i; _senseButtons[i].onClick.AddListener(() => ShowConfirm(index)); Label(_senseButtons[i], SenseName(i)); }
             Label(_continue, _continueLabel); Label(_abandon, _abandonLabel); Label(_back, _backLabel);
             Label(_confirm, _confirmLabel); Label(_resume, _resumeLabel); Label(_retry, _retryLabel);
             Label(_title, _titleLabel); Label(_pause, _pauseLabel);
-            if (!_continue.TryGetComponent<EndingContinueAnimation>(out var continueAnimation))
-                continueAnimation = _continue.gameObject.AddComponent<EndingContinueAnimation>();
-            continueAnimation.ConfigureMotion(_continueMotion);
-            continueAnimation.Initialize();
-            SetupChoiceAnimation(_abandon, false, _abandonMotion);
-            SetupChoiceAnimation(_confirm, true, _confirmMotion);
-            _headingBaseScale = _heading.rectTransform.localScale;
-            _descriptionBaseScale = _description.rectTransform.localScale;
             _video.errorReceived += OnVideoError; _video.loopPointReached += OnVideoEnded;
             _video.playOnAwake = false; _video.isLooping = false;
             _videoImage.gameObject.SetActive(false); HideMenu();
         }
-        private static void SetupChoiceAnimation(Button button, bool confirmation, ButtonMotionSettings motion)
-        {
-            if (!button.TryGetComponent<EndingAbandonAnimation>(out var animation))
-                animation = button.gameObject.AddComponent<EndingAbandonAnimation>();
-            animation.ConfigureMotion(motion);
-            animation.Initialize(confirmation);
-        }
-
-        private void PlayChoice(Button button, Action action)
-        {
-            if (_choicePlaying) return;
-            var animation = button.GetComponent<EndingAbandonAnimation>();
-            if (animation == null || !animation.Ready) { action(); return; }
-            _choicePlaying = true;
-            StartCoroutine(AnimateChoice(button, animation, action));
-        }
-
-        private IEnumerator AnimateChoice(Button button, EndingAbandonAnimation animation, Action action)
-        {
-            // 锁住整个菜单，避免播放时点击返回/继续，或重复提交不可逆选择。
-            var group = _menu.GetComponent<CanvasGroup>();
-            if (group == null) group = _menu.AddComponent<CanvasGroup>();
-            bool wasInteractable = group.interactable;
-            int version = animation.VisibilityVersion;
-            try
-            {
-                group.interactable = false;
-                yield return animation.PlayClick();
-            }
-            finally
-            {
-                if (group != null) group.interactable = wasInteractable;
-                _choicePlaying = false;
-            }
-            // 菜单被外部关闭或重新打开时，旧演出不得提交选择。
-            if (animation != null && version == animation.VisibilityVersion && button.gameObject.activeInHierarchy)
-                action();
-        }
-        private void LateUpdate()
-        {
-            if (_menu == null || !_menu.activeInHierarchy) return;
-            float wave = Mathf.Sin((Time.unscaledTime - _textAnimationStart) * Mathf.Max(0f, _textScaleSpeed) * Mathf.PI * 2f);
-            _heading.rectTransform.localScale = _headingBaseScale * (1f + wave * _headingScaleAmplitude);
-            _description.rectTransform.localScale = _descriptionBaseScale * (1f + wave * _descriptionScaleAmplitude);
-        }
-
-        private void RestoreTextScale()
-        {
-            if (_heading != null) _heading.rectTransform.localScale = _headingBaseScale;
-            if (_description != null) _description.rectTransform.localScale = _descriptionBaseScale;
-        }
-
-        private void OnDisable() => RestoreTextScale();
         private static void Label(Button button, string text)
         {
             var label = button.GetComponentInChildren<TMP_Text>(true);
@@ -221,15 +107,12 @@ namespace Perception.Ending
         }
         private string SenseName(int index) => index < _senseNames.Length ? _senseNames[index] : Kinds[index].ToString();
         public void ClearText() => _text.Clear();
-        public void HideMenu() { NavigationVersion++; RestoreTextScale(); _menu.SetActive(false); if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null); }
+        public void HideMenu() { _menu.SetActive(false); if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null); }
         public void ShowStage(int index) { if (index < _stageMessages.Length) _text.Show(_stageMessages[index]); }
         public void ShowEmptyWalk() => _text.Show(_emptyWalk);
 
         private void Menu(string heading, string description, params Button[] visible)
         {
-            NavigationVersion++;
-            _textAnimationStart = Time.unscaledTime;
-            RestoreTextScale();
             _text.Clear(); _menu.SetActive(true); _heading.text = heading; _description.text = description;
             foreach (var button in new[] { _continue, _abandon, _back, _confirm, _resume, _retry, _title }) button.gameObject.SetActive(false);
             foreach (var button in _senseButtons) button.gameObject.SetActive(false);
@@ -297,8 +180,6 @@ namespace Perception.Ending
                 if (_noSelfCg != null) yield return PlayClip(_noSelfCg, false);
                 else yield return Say(_noneDescription);
             }
-            // 正式剧本：放弃任意感官的结局停留于夜海，只有真结局进入出生演出。
-            else if (outcome == EndingBattle.Outcome.Partial) yield return Say(_partialDescription);
             else foreach (var moment in _birth)
                 if ((retained & moment.Sense) != 0)
                 {

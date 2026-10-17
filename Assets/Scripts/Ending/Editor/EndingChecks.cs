@@ -29,20 +29,6 @@ namespace Perception.Ending.Editor
         private static EndingView View => Object.FindObjectOfType<EndingView>();
         private static EndingBarrage Barrage => Object.FindObjectOfType<EndingBarrage>();
         private static void Click(string name) => ((Button)Get(View,name)).onClick.Invoke();
-        private static IEnumerator WaitForButtonReady(Button button, string description)
-        {
-            float deadline = Time.realtimeSinceStartup + 5f;
-            while ((button == null || !button.gameObject.activeInHierarchy || !button.IsInteractable() ||
-                (bool)Get(View, "_choicePlaying")) && Time.realtimeSinceStartup < deadline) yield return null;
-            Check(button != null && button.gameObject.activeInHierarchy && button.IsInteractable() &&
-                !(bool)Get(View, "_choicePlaying"), description + "未在超时前显示并允许交互");
-        }
-        private static IEnumerator WaitForChoiceCompletion(string description)
-        {
-            float deadline = Time.realtimeSinceStartup + 5f;
-            while ((bool)Get(View, "_choicePlaying") && Time.realtimeSinceStartup < deadline) yield return null;
-            Check(!(bool)Get(View, "_choicePlaying"), description + "点击演出未在超时前结束");
-        }
         private static readonly SenseKind[] Kinds = { SenseKind.Vision, SenseKind.Hearing, SenseKind.Touch, SenseKind.Smell };
         private static readonly List<string> Observations = new List<string>();
 
@@ -138,7 +124,7 @@ namespace Perception.Ending.Editor
         private static IEnumerator Checks()
         {
             yield return new WaitForSecondsRealtime(1.3f);
-            Check(Battle.CurrentPhase == EndingBattle.Phase.Fighting && Battle.Health.CurrentHealth == Battle.Health.MaxHealth,"开局初始化失败");
+            Check(Battle.CurrentPhase == EndingBattle.Phase.Fighting && Battle.Health.CurrentHealth == 3,"开局初始化失败");
             var pc = Object.FindObjectOfType<PlayerController>();
             Check(!pc.TryToggleSense(SenseKind.Vision) && Battle.Senses.Enabled == SenseKind.All,"普通按键绕过结局感官限制");
             var dummy = new GameObject("入口资格检查"); dummy.transform.position = Vector3.one * 1000f; var entrance = dummy.AddComponent<EndingEntrance>();
@@ -159,12 +145,12 @@ namespace Perception.Ending.Editor
                 Battle.Health.Revive(0); Battle.Senses.TrySetEnabled(SenseKind.Touch,kind==SenseKind.Touch);
                 var bullet = Object.Instantiate(prefab,Battle.PlayerBody.position,Quaternion.identity);
                 bullet.Launch(Battle,kind,Vector2.zero,.1f,1f,.15f,1f,Color.white,0);
-                yield return new WaitForSeconds(.05f); Check(Battle.Health.CurrentHealth==Battle.Health.MaxHealth,"预告期造成伤害");
-                yield return new WaitForSeconds(.2f); Check(Battle.Health.CurrentHealth==Battle.Health.MaxHealth-1,"感官弹幕命中失败："+kind);
+                yield return new WaitForSeconds(.05f); Check(Battle.Health.CurrentHealth==3,"预告期造成伤害");
+                yield return new WaitForSeconds(.2f); Check(Battle.Health.CurrentHealth==2,"感官弹幕命中失败："+kind);
                 Battle.Health.Revive(0); Battle.Senses.TrySetEnabled(kind,false);
                 bullet = Object.Instantiate(prefab,Battle.PlayerBody.position,Quaternion.identity);
                 bullet.Launch(Battle,kind,Vector2.zero,.1f,1f,0f,.2f,Color.white,0);
-                yield return new WaitForSeconds(.1f); Check(Battle.Health.CurrentHealth==Battle.Health.MaxHealth,"已关闭感官仍受对应弹幕伤害"); Object.Destroy(bullet.gameObject);
+                yield return new WaitForSeconds(.1f); Check(Battle.Health.CurrentHealth==3,"已关闭感官仍受对应弹幕伤害"); Object.Destroy(bullet.gameObject);
                 Battle.Senses.TrySetEnabled(kind,true);
             }
             // 关闭感官时应在原位置无害碎散，其他类型不能被清场。
@@ -234,16 +220,7 @@ namespace Perception.Ending.Editor
 
             yield return Reload(); Barrage.enabled=false; Die(); yield return new WaitForSecondsRealtime(.08f);
             int revealCount = 0; ((SenseUnlockPresentation)Get(Battle,"_symbols")).RevealWorld += () => revealCount++;
-            // 沿真实 UGUI 流程等待四帧点击演出提交，不能在同一帧绕过隐藏或锁定的按钮。
-            yield return WaitForButtonReady((Button)Get(View, "_abandon"), "死亡放弃按钮");
-            Click("_abandon");
-            yield return WaitForChoiceCompletion("放弃");
-            var senseButtons = (Button[])Get(View, "_senseButtons");
-            yield return WaitForButtonReady(senseButtons[0], "视觉选项");
-            senseButtons[0].onClick.Invoke();
-            yield return WaitForButtonReady((Button)Get(View, "_confirm"), "最终确认按钮");
-            Click("_confirm");
-            yield return WaitForChoiceCompletion("确认");
+            Click("_abandon"); var senseButtons=(Button[])Get(View,"_senseButtons"); senseButtons[0].onClick.Invoke(); Click("_confirm");
             Check(Battle.CurrentPhase==EndingBattle.Phase.Relinquishing,"UGUI确认未启动倒放");
             yield return new WaitForSecondsRealtime(.45f);
             Check(revealCount==0,"倒放错误触发了正向解锁提交");

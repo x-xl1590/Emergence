@@ -1,18 +1,20 @@
 # 《感知 / Perception》项目规范
 
+- hecai3 已按用户选择接入美术、标题/NPC 外观、首次视觉 CG 和音频；保留本地字体、菱形颜色、移动/机关/存档、第五关及结局玩法，不接星野原型、移动端或结局按钮动效。视觉 CG 由 Level01VisionCgSequence 经原 SenseUnlockPresentation/Flow 驱动，替代第一关旧拾取文字与重复 Gain vision 对话；其他感官沿用原流程。RegionalVisionMask **仅挂第四关 L04_浅色地面**，Local Area 按实际铺地矩形设置，不使用带空白的 Tilemap 包围盒，不挂第三关。死亡只播短碎裂，不播死亡 BGM；备用音频入口不自动触发。具体类职责、区域、接线与验证入口见 Docs/CurrentArchitecture.md 的“hecai3 选择性接入”。
+
 - 第一、二关机关采用“逻辑根＋Visual 子对象”：PressurePlate/Door 保留原逻辑根、碰撞与存档身份，图片和 CartoonCourtyardMechanismVisual 收回对应机关，不再集中到 Integrated Presentation。表现只换图/显隐，不逐帧改 Transform；偏移、旋转、缩放由子层级继承。Integrated Presentation 保留地形、灯光和纯装饰。模板见 Assets/Prefabs/World/Mechanisms；使用与接线见 Docs/MechanismEditing.md。不要恢复先前集中机关美术的方案。
 
 - 各关调色板位于 `Assets/Art/Tiles/LevelPalettes`：L01_庭院、L02_雪地、L03_洞穴、L04_浅色庭园、L05_星夜及 ALL_共用碰撞。复用场景实际使用的原 Tile/动画，按用途分组；第五关由原烘焙图集精确切片还原为外观 Tilemap，地面 16 块、墙体 15 块。调色板选择与 Active Tilemap 独立，索引见 Docs/LevelPalettes.md。LevelTilePaletteBuilder 仅为编辑器创建工具，不挂场景，不覆盖用户已有调色板排布。
 
 - 瓦片画布已统一为「L01～L05_用途」，含共用碰撞共 17 张；原 Walls 仅改名为 `ALL_碰撞墙_全关卡`，保留同一对象的合并碰撞、遮挡与接触金线。已清理 15 张无玩法引用的空画布/禁用旧美术，同步移除 WorldVisualGroup 中对应 Renderer；第一、二关仍可见的补充地面保留。第五关 L05_地面、L05_墙体外观位于原 Artwork Grid，分别保留 Tile Anchor (0.5,0.5,0) 与 (0,0,0)，不添加碰撞；旧地面/墙体网格仅禁用渲染并移出视觉列表，星尘保持原样，不重新启用旧地形。美术与碰撞仍分离，修改通路时分别编辑；索引与操作见 Docs/TilemapRoom.md。不得按旧路径重建 Floor 或替换碰撞墙对象。
 
-- GameScenes 层级已整理为系统、开场、玩家、相机、World、常驻区域、UI、旧对象八个入口，配置通过 `Perception/整理/场景配置导航` 定位。按 Docs/SceneHierarchy.md 查当前路径；不要恢复旧 GameObject/new set 名称。依附 Walls 静态刚体的交互保留在 Static Interactions，巡逻点与移动怪物保持兄弟关系，原常驻对象不得为分类方便移入开场会禁用的 World。重分组须保留世界变换、SaveIdentity、Prefab 与 attachedRigidbody。新增整理和导航工具仅用于编辑器。
+- GameScenes 层级已整理为系统、开场、玩家、相机、World、常驻区域、UI、旧对象八个入口，配置通过 `Perception/整理/场景配置导航` 定位。按 Docs/SceneHierarchy.md 查当前路径；不要恢复旧 GameObject/new set 名称。50_UI 界面为运行必需根，必须启用；编辑时使用 Scene 可见性隐藏，不关闭整个对象，避免前置文字与暂停控制器停用。依附 Walls 静态刚体的交互保留在 Static Interactions，巡逻点与移动怪物保持兄弟关系，原常驻对象不得为分类方便移入开场会禁用的 World。重分组须保留世界变换、SaveIdentity、Prefab 与 attachedRigidbody。新增整理和导航工具仅用于编辑器。
 
 - 新游戏前置文字：Opening Prelude 用两个原 ScreenTextPresenter 实例显示黑底金色诊断与居中独白，之后黑幕用 3 秒淡出衔接原开场；此前阻挡开场推进与旧字幕，不改全局时间。开场 Waiting 等字幕队列全部消失后再等 2 秒显示下方“按 W”，实际向上挣脱后隐藏；同一底部标签复用首次视觉关闭/开启教学，上下带淡金细线。继续存档/Skip Opening 跳过前置文字，已有视觉不补播教学，参数见 Docs/ScreenText.md。
 
 - 人物四方向行走已用 Animator 接入：PlayerWalkAnimator 在 FixedUpdate 采样刚体实际位移，较大分量决定方向，等分量沿用上次方向；顶墙/推不动箱子时停步，停止保留方向首帧，传送与重生不算行走。视觉关闭保留菱形，PlayerAppearance 只管显隐，动画只改 Sprite。使用 hecai-2 描边人物素材，保留本地切片 GUID、5 FPS 与 Playback Speed；保持原图片高度与碰撞箱。资源、职责与接线见 Docs/PlayerAnimation.md。
 
-- 三槽本地存档已实现，入口 Start Scene，用户将游戏场景改名为 GameScenes。标题与暂停均使用 UGUI；暂停存档也打开三槽选择，覆盖非空槽需确认，另存后自动存档跟随所选槽。保存当前检查点、已解锁感官/拾取物、永久门/蓄力完成及一次性检查点触发结果；继续满血、关闭所有感官、跳过开场，新游戏播放开场。退出后箱子复位，本局重试仍不复位。返回标题保存当前进度。UGUI Slider 调节独立保存的音乐/音效；NPC/怪物/机关/噪声归音效。稳定 SaveIdentity 不得随意重建；复制保存对象后运行接线工具检查重复 ID。职责与配置见 Docs/SaveSystem.md。
+- 三槽本地存档已实现，入口 Start Scene，用户将游戏场景改名为 GameScenes。标题与暂停均使用 UGUI；暂停存档也打开三槽选择，覆盖非空槽需确认，另存后自动存档跟随所选槽。保存当前检查点、已解锁感官/拾取物、永久门/蓄力完成及一次性检查点触发结果；继续满血、关闭所有感官、跳过开场，新游戏播放开场。退出后箱子复位，本局重试仍不复位。返回标题时已有槽位先保存；未选槽直接回 Start Scene，不弹选槽且不自动保存。UGUI Slider 调节独立保存的音乐/音效；NPC/怪物/机关/噪声归音效。稳定 SaveIdentity 不得随意重建；复制保存对象后运行接线工具检查重复 ID。职责与配置见 Docs/SaveSystem.md。
 
 - 箱内开启触觉时自动扫描周围实体并向远离障碍的空旷方向受控短推；空地沿当前面向，静止保留最后非零方向。Player/TouchInteractor 配置 Push Speed 和 Push Distance，PushableBox 逐步扫掠实体限距，遇阻停止，仍与玩家重叠时继续忽略这对碰撞直到分离。不得直接恢复重叠碰撞让解算器弹飞玩家。暂停菜单 Retry 经 PlayerRespawn.TryRetry 和 Health.TryEndLife 复用完整死亡重生事件，回当前检查点，保留解锁/永久开门，关闭感官，不复位箱子；主动重试绕过受伤保护，普通伤害不变。
 
@@ -20,7 +22,7 @@
 
 - 右下角感官 UI 使用 UGUI Button 原生 Sprite Swap，视觉/听觉/触觉/嗅觉对应数字键 1～4；未解锁或暂不可用隐藏按钮，不显示 locked/unavailable 图片。点击与键盘共用 PlayerController.TryToggleSense，最终调用 SenseController.TryToggle；不能绕过开场、暂停和重生限制。固定槽位避免解锁后位置跳动，暂不添加精神能力。接线见 Docs/SenseHud.md。
 
-- 屏幕字幕已接入：Canvas + TMP 打字机，淡黄色居中偏上；不要求感官、不锁移动、不暂停世界。每个重生目标上的 RespawnHint 独立配置死亡文本，死亡读取当前检查点，空文本回退默认提示；文案由用户填写。普通字幕按触发顺序排队，前句消失后等待可调句间间隔；死亡抢占并清空队列，重生不等待字幕结束；开场按实际阶段或参考飞行秒数触发，区域可设本局一次。按用户要求，游戏文字主字体使用霞鹜975圆体 SC（LXGW975YuanSC-400W，动态 TMP 多图集）；现有对话、NPC 名字、菜单、字幕及 IMGUI 提示统一引用此字体。保留旧 Noto 主字库与薄字材质用于回退，NotoSansCJK 动态字库继续补缺；保留两套字体的源文件与 OFL 许可证。只换字体，不改文本、字号、布局、颜色与交互，见 Docs/Typography.md。
+- 屏幕字幕已接入：Canvas + TMP 打字机，淡黄色居中偏上；不要求感官、不锁移动、不暂停世界。每个重生目标上的 RespawnHint 独立配置死亡文本，死亡读取当前检查点，空文本回退默认提示；文案由用户填写。普通字幕按触发顺序排队，前句消失后等待可调句间间隔；死亡抢占并清空队列，重生不等待字幕结束；开场按实际阶段或参考飞行秒数触发，区域可设本局一次。保留 NotoSansSC-Medium 静态主字库，新增官方 NotoSansCJKsc-Regular 完整源字体及 Dynamic 多图集作为两个旧字库和 TMP Settings 的后备；缺字自动补齐，保留源 OTF 与 OFL 许可证，见 Docs/ScreenText.md。
 
 - 感官首次拾取沿用 SenseUnlockFlow / SenseUnlockPresentation：黑底→拾取物 SensePickup.UnlockMessages 金色居中打字机（默认留空，逐句完整结束）→原符号→2.8秒感官觉醒。视觉柔边中心扩大/轻收/全屏揭幕；听觉真实声源淡入；触觉仅图片与菱形压缩回弹；嗅觉真实旧迹由近到远。演出暂停世界并临时隐藏 HUD，符号后提交目标感官，不强制开启其他感官；取消/结束恢复临时表现与 Canvas，重复拾取/继续存档不重播。不得为演出伪造声源方向、气味路径或改动碰撞箱。配置见 Docs/ScreenText.md。
 
@@ -79,6 +81,8 @@
 - 触觉首版已确认：拾取后自动开启，按 3 切换；未获得或关闭时玩家穿过箱子，开启才可推动。墙、关闭的门与关卡边界始终阻挡。箱子本身保持实体，能被怪物推动、压板、挡弹丸并触发门洞防夹。只忽略玩家与箱子的碰撞对，禁止全局关闭箱子碰撞。箱内开启触觉时等离开重叠后恢复该碰撞对，避免弹飞。
 - 已接入关卡天气：L01 花瓣，L02 大雪地与 L03 上方小迷宫下雪，L05 主区读取原 DualPlateCharge 两板数量，0/1/2 对应雨/雪/金色星芒，松开实时回退且保留已发射弹丸。第五关使用独立 Weatherstar 及 GoldenStarBarrage_Atlas 前三款切片（第四款仅作轨迹参考），StarProjectileVisual 去掉花瓣横摆/自转并控制闪烁，StarParticleField 共用一个上限 4096 的世界空间无碰撞粒子系统绘制细暗尾迹/闪点/消散；主体更亮，原装饰星尘不变，第三组名 Stars 金色星芒，兼容保留 `_petals` 序列化字段；第一关原 Weatherpetal 和花瓣不变。星芒仅替换外观，不改速度、密度、伤害与碰撞。World 根上的 ProjectileEnvironmentCollision 统一控制所有弹幕的墙、门、机关等非 Trigger 环境碰撞，当前默认开启；关闭后穿环境，箱子始终挡弹，玩家受触觉控制。已有/新弹丸实时响应；不修改环境碰撞箱或碰撞矩阵。配置位于各关 70_Areas 区域与弹幕 / Weather，采用分段发射带、批量密度及飞行范围回收，无重生安全缓冲。天气切换由 PressurePlateWeather 负责，参数与接线见 Docs/TouchSystem.md。
 - 环境弹幕外观、移动不随触觉改变；以整段路径的多命中扫掠检测，跳过虚化玩家后继续检查后方障碍。玩家开启触觉时每颗扣 1 点，主场景 3 点生命，受伤保护默认 0.5 秒可调；怪物接触仍直接致死，尊重伤害保护。死亡不复位箱子、不清除弹幕、不暂停发射。
+
+- 关卡弹幕由常驻 Level Flow 上的 LevelProjectileActivation 按五个主重生点启停对应 Weather 发射组；第四关无天气弹幕，进入时停止其它关生成。额外重生点不切换，唯一例外是第四关返回 Checkpoints/respawn (2)/Player Respawn Point 时重新开启第三关雪。第二关额外点及第五关结局前点仅在读档/初始化时恢复所属关卡。保留已发射弹丸自然回收、第五关原双板天气及原手动禁用发射器，不关闭关卡逻辑/怪物/碰撞；配置见 Docs/TouchSystem.md。
 - 本轮新增箱子、弹丸和碎散效果随视觉关闭隐藏，仅隐藏渲染而保留模拟。**原有撞墙金线和听觉方向短弧继续保留，不受此次隐藏要求影响。** 说明及参数见 `Docs/TouchSystem.md`。
 - 嗅觉轨迹首版：玩家实际移动始终留下有时限的世界记录，未获得或关闭嗅觉也生成；拾取后自动开启，按 4 切换，开启才显示未过期轨迹。默认每 0.18 单位采样、15 秒寿命、最多 512 个样本；静止不堆积。淡烟沿原行进方向轻微流动，新浓旧淡；无视觉仍显示。死亡保留旧迹自然消散，传送和重生断开采样不补长线。本轮没有嗅觉敌人或其他角色轨迹，见 Docs/SmellSystem.md。
 - 固定气味线索由编辑器放置，ScentMarker 支持永久点/路径、颜色浓度和文字；不占玩家轨迹容量。开启嗅觉时只显示摄像机画面内线索，无视觉可见、隔墙可闻。靠近显示最近一条下方淡文字，不影响移动、不进入对话。路径可在 Scene 拖点；粒子改为柔和薄雾、默认 0.3 秒渐隐，显示层抑制轨迹重叠。保留用户主场景轨迹 1000 秒寿命和 2048 容量，见 Docs/ScentMarkers.md。
@@ -153,8 +157,3 @@
 - 双压力板触觉蓄力装置已实现：两个原压力板同时按下才激活/显示进度；激活且玩家在区域内开启触觉才增长，关闭触觉或离区渐退，与视觉无关。任一板失活立即停用、清零并隐藏进度；未完成死亡清零，满后本局永久开门。两板自身 Door 应留空，由装置控制目标门。第五关原对象上 ChargeAreaVisual 读取 BoxCollider2D 的 Size/Offset 绘制淡金线，激活出现、随进度变亮/回退变暗、失活隐藏；与进度条一样无视觉仍可见，不登记到普通世界视觉隐藏列表，不改变碰撞或蓄力规则。见 Docs/DualPlateCharge.md。
 
 - 结局使用独立 EndingScene，GameScenes 仅留第五关入口/检查点，要求四感官已解锁。有槽位时进入前保存，结局状态不覆盖关卡存档。固定矩形场地生存180秒、三个60秒阶段；死亡重试当前阶段、满血回中心、当前计时清零，完成阶段不清屏。EndingBattle 管计时/三结局，EndingBarrage/EndingProjectile 管四感官编排/共享材质粒子，EndingView 使用常驻 UGUI 和可配置文案/空 CG。放弃仅死亡选择可做、本局不可逆，原符号 PlayReverse 倒放后关闭；完整四感官五次坚持或完成180秒都是真结局，部分保留完成为普通结局，全放弃短暂过渡后行至无我。不得恢复按Y通关或四类共用固定安全走廊。普通关卡重生与触觉弹幕规则保持原样，实际类图与配置见 Docs/CurrentArchitecture.md 的独立结局章节。
-
-- 朋友2026-10-16快照已按增量合并：第四关RegionalVisionMask只改画面，不改感官/碰撞/进度；主场景清除无碰撞雪格，保留共享碰撞对象。SaveSession异步加载保留新游戏/继续与存档语义。合并后继续保留最新第五关独立场景、移动端、圆体字体、蓝色主角和按钮动画接口；不要再整包覆盖或把ZIP缺失文件当删除。来源分关场景已保留在本次合并备份，沿用忽略规则，不提交或加入构建。详情见Docs/CurrentArchitecture.md的朋友快照合并记录。
-
-
-- 2026-10-17 用户最新规则覆盖前文：普通死亡保留视觉、听觉原开关状态，触觉/嗅觉仍关闭；暂停菜单重置重新初始化关卡，当前关永久机关回初始、其他关永久进度和已获得感官保留，回当前关入口。五关共场景的临时箱子/弹幕随重新载入复原。出口聚集彩蛋只加金色涟漪，不改通关、AI、攻击或物理规则，见 Docs/CurrentArchitecture.md 的重置与出口聚集彩蛋章节。

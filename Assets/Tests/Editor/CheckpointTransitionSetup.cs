@@ -20,7 +20,7 @@ namespace Perception.EditorTests
     public static class CheckpointTransitionSetup
     {
         public const string GameScenePath = "Assets/Scenes/GameScenes.unity";
-        public const string FontPath = "Assets/Art/fonts/LXGW975Yuan/LXGW975YuanSC-Regular SDF.asset";
+        public const string FontPath = "Assets/Art/fonts/fonts/NotoSansSC-Medium.asset";
         private const string RootName = "Checkpoint Transition 检查点过渡";
         private const string CoverName = "Cover 黑幕与图片文字";
         private const string ArtworkName = "Artwork 可选背景图片";

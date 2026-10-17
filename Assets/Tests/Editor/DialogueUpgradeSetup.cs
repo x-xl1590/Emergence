@@ -27,7 +27,7 @@ namespace Perception.EditorTests
         public const string AnimationPath = "Assets/Data/Dialogue/L01SixWatchers.anim";
         private const string PortraitPath = "Assets/Art/人物行走/exec-8bf8398c-60fc-48d4-b5c5-41ac8d386bba.png";
         private const string SnowmanPath = "Assets/Art/人物行走/singing-snowman.png";
-        private const string FontPath = "Assets/Art/fonts/LXGW975Yuan/LXGW975YuanSC-Regular SDF.asset";
+        private const string FontPath = "Assets/Art/fonts/fonts/NotoSansSC-Medium.asset";
         private const string RootName = "Dialogue Presentation 对话演出";
         private const string TriggerName = "L01_SixWatchersDialogue 六个身影独白";
         private static readonly Color Gold = new Color(.9f, .83f, .61f, 1f);
@@ -230,12 +230,9 @@ namespace Perception.EditorTests
             if (newPanel) { background.color = new Color(.045f, .065f, .07f, .94f); background.raycastTarget = false; }
             Rule(panel, "Upper Gold Line 上边线", 1f);
             Rule(panel, "Lower Gold Line 下边线", 0f);
-            // 保留用户已接入 PNG 的标准布局容器，避免重复生成原有 TMP。
-            var textParent = panel.Find("Frame Surface PNG约束") as RectTransform;
-            if (textParent == null) textParent = panel;
-            var speaker = Label(textParent, "Speaker Name 说话人", font, 32f, new Vector2(.025f, .71f), new Vector2(.94f, .93f), Gold);
-            var text = Label(textParent, "Dialogue Text 台词", font, 30f, new Vector2(.025f, .23f), new Vector2(.965f, .70f), new Color(.96f, .91f, .78f, 1f));
-            var hint = Label(textParent, "Continue Hint 继续提示", font, 21f, new Vector2(.55f, .055f), new Vector2(.965f, .22f), new Color(.78f, .72f, .55f, 1f));
+            var speaker = Label(panel, "Speaker Name 说话人", font, 32f, new Vector2(.025f, .71f), new Vector2(.94f, .93f), Gold);
+            var text = Label(panel, "Dialogue Text 台词", font, 30f, new Vector2(.025f, .23f), new Vector2(.965f, .70f), new Color(.96f, .91f, .78f, 1f));
+            var hint = Label(panel, "Continue Hint 继续提示", font, 21f, new Vector2(.55f, .055f), new Vector2(.965f, .22f), new Color(.78f, .72f, .55f, 1f));
             if (isNew) hint.alignment = TextAlignmentOptions.Right;
             SetReference(view, "_dialogueRoot", content.gameObject);
             SetReference(view, "_speakerName", speaker);

@@ -78,7 +78,7 @@ namespace Perception.EditorTests
             data.FindProperty("_hintDelay").floatValue = 2f;
             data.ApplyModifiedProperties();
             // 独立材质只收细这两处笔画，不修改共享字库及其他 UI。
-            const string materialPath = "Assets/Art/fonts/LXGW975Yuan/LXGW975YuanSC-OpeningThin.mat";
+            const string materialPath = "Assets/Art/fonts/OpeningThin.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
             if (material == null)
             {

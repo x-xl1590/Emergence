@@ -51,7 +51,7 @@ namespace Perception.UI
         {
             if (_alpha <= 0f || string.IsNullOrEmpty(_text)) return;
             if (_style == null)
-                _style = new GUIStyle(GUI.skin.label) { font = Resources.Load<Font>("Fonts/LXGW975YuanSC-400W"), alignment = TextAnchor.MiddleCenter, fontSize = 17, wordWrap = true, richText = false };
+                _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 17, wordWrap = true, richText = false };
             Color previous = GUI.color;
             GUI.color = new Color(0.86f, 0.86f, 0.8f, _alpha * _opacity);
             float width = Mathf.Min(650f, Screen.width - 32f);

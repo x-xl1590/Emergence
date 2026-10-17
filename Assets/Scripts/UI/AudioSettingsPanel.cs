@@ -10,7 +10,6 @@ namespace Perception.UI
         [SerializeField] private Slider _music;
         [SerializeField] private Slider _effects;
         public bool IsOpen => _root != null && _root.activeSelf;
-        public GameObject NavigationRoot => IsOpen ? _root : null;
         private void Awake() => Close();
         private void OnEnable()
         {

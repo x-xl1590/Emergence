@@ -1,8 +1,0 @@
-PASS PlayMode: active inside after real Awake/LateUpdate
-PASS PlayMode: smell remains enabled in darkness
-PASS PlayMode: vision off clears mask
-PASS PlayMode: outside teleport clears mask
-PASS PlayMode: returning inside restores mask
-PASS PlayMode: OnDisable clears mask immediately
-PASS PlayMode: re-enable reuses mask without duplicate renderers
-PASS PlayMode: single mask instance

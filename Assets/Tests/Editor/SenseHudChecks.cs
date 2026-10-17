@@ -24,7 +24,7 @@ namespace Perception.EditorTests
         public static void RunBatch()
         {
             if (!Application.isBatchMode) throw new InvalidOperationException("仅供隔离工程。");
-            EditorSceneManager.OpenScene("Assets/Scenes/GameScenes.unity");
+            EditorSceneManager.OpenScene("Assets/Scenes/PerceptionWatcher.unity");
             var data = new SerializedObject(Object.FindObjectOfType<LevelFlow>());
             data.FindProperty("_skipOpening").boolValue = true;
             data.ApplyModifiedPropertiesWithoutUndo();
@@ -75,7 +75,7 @@ namespace Perception.EditorTests
                     Check(!senses.IsEnabled(kind) && button.image.sprite == off, "共用入口切换后 UI 即时同步");
                     Time.timeScale = 0;
                     view.SendMessage("LateUpdate");
-                    Check(button.gameObject.activeSelf && !button.interactable, "暂停时保持可见并禁止操作");
+                    Check(!button.gameObject.activeSelf, "暂停时隐藏");
                     button.onClick.Invoke();
                     Check(!senses.IsEnabled(kind), "暂停期间点击无效");
                     Time.timeScale = 1;
@@ -83,7 +83,7 @@ namespace Perception.EditorTests
                     Check(button.gameObject.activeSelf, "恢复后重新显示");
                     player.enabled = false;
                     view.SendMessage("LateUpdate");
-                    Check(button.gameObject.activeSelf && !button.interactable, "临时禁用玩家时保持可见并禁止操作");
+                    Check(!button.gameObject.activeSelf, "未交还控制或重生时隐藏");
                     player.enabled = true;
                     view.SendMessage("LateUpdate");
                     Check(button.gameObject.activeSelf, "玩家重新可控后显示");

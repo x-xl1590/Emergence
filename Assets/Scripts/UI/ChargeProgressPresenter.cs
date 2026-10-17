@@ -27,7 +27,7 @@ namespace Perception.UI
             Vector3 screen = _viewCamera.WorldToScreenPoint(transform.position + (Vector3)_worldOffset);
             if (screen.z <= 0 || screen.x < 0 || screen.x > Screen.width || screen.y < 0 || screen.y > Screen.height) return;
             var rect = new Rect(screen.x - _barSize.x * 0.5f, Screen.height - screen.y, _barSize.x, _barSize.y);
-            if (_label == null) _label = new GUIStyle(GUI.skin.label) { font = Resources.Load<Font>("Fonts/LXGW975YuanSC-400W"), alignment = TextAnchor.MiddleCenter, fontSize = 14 };
+            if (_label == null) _label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
             Color previous = GUI.color;
             GUI.color = new Color(0.05f, 0.07f, 0.08f, 0.8f);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);

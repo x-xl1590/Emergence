@@ -42,8 +42,3 @@
 ## 本次验证
 
 Unity 2022.3.62f3 隔离工程编译和四感官 Button 专项运行检查通过（`SENSE_HUD_CHECKS_PASS`），已检查 1280×720 渲染预览中的右下角布局。正式场景只追加 HUD、EventSystem 和根列表，保留原有对象、文案和布局。未执行发布构建。
-
-
-## 2026-10-17 显隐与焦点修正
-
-前文“暂停／临时禁用即隐藏”的策略已更新：进入游玩后已解锁感官保留状态图，暂时不可操作只禁用 Button；开场、未解锁和结局禁止切换仍隐藏。对白可继续由其流程隐藏 Canvas 并恢复。鼠标悬停／按下仍由原生 SpriteSwap 负责，状态变化时重算过渡；离开恢复真实开关图。`UiPointerFeedback` 提供独立的 Xbox 焦点角标。当前主场景名称为 GameScenes，旧 PerceptionWatcher 名称不再使用。完整操作与回归入口见 `Docs/UiInput.md`。

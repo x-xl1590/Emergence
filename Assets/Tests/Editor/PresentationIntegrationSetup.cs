@@ -52,6 +52,7 @@ namespace Perception.EditorTests
                 if (command == "walk") PlayerWalkChecks.Run();
                 if (command == "ui") InteractionUiChecks.Run();
                 if (command == "save") SaveSystemChecks.Run();
+                if (command == "return-title") SaveSystemChecks.RunReturnToTitle();
                 if (command == "verify") Verify();
                 if (command == "death-feedback") VerifyDeathFeedback();
                 if (command == "runtime") PresentationRuntimeChecks.Run();

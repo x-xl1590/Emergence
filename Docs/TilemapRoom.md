@@ -4,6 +4,10 @@
 
 2026-10-12：瓦片画布由 30 张整理为 15 张，名称按「关卡编号_用途」区分。`World / Room Grid / ALL_碰撞墙_全关卡` 是原 Walls 对象，只改名，继续承载所有关卡的合并碰撞、视觉遮挡和撞墙金线；开场引用保持原对象。旧灰盒 Floor 已移除，当前外观来自 `World / Integrated Presentation` 下的五区美术。
 
+2026-10-16 加载优化：经确认清理该碰撞画布中 399,540 块 `Level03_Ground_CompactedSnow`。这些格子的 Collider Type 为 None，画布 Renderer 原本关闭，不参与画面或碰撞；18,504 块其余瓦片保留。保留同一 Tilemap、静态刚体、合并碰撞器与金线引用；清理前后的合并轮廓均为 89 条路径、974 个顶点，全部边界指纹一致。GameScenes 从 172,723,839 字节降至 66,551,739 字节。不要再向碰撞专用画布填充无碰撞地面；外观使用各关美术画布。
+
+清理备份位于 `Logs/StartupLoading/GameScenes.before-tile-cleanup.unity`，报告为同目录 `collision-cleanup.txt`，两者不提交 Git。`Assets/Tests/Editor/CollisionTileCleanup.cs` 仅为本次编辑器清理工具，使用 Unity Tilemap API，执行前检查目标与数量、备份，执行后检查轮廓与剩余格子；不挂场景、不在游戏运行时扫描地图。
+
 ## 当前画布索引
 
 | 区域 | Active Tilemap 名称 | 所在美术分组 |

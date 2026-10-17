@@ -68,13 +68,6 @@ namespace Perception.Ending
             UpdateAppearance();
         }
 
-        /// <summary>供可选追踪控制器更新方向；警告、碰撞及消散仍由本组件负责。</summary>
-        public void Steer(Vector2 velocity)
-        {
-            if(_ascent>=0f||_impact>=0f)return;
-            _velocity=velocity;
-            if(velocity.sqrMagnitude>.0001f){_heading=Mathf.Atan2(velocity.y,velocity.x)*Mathf.Rad2Deg-90f;transform.rotation=Quaternion.Euler(0,0,_heading);}
-        }
         public void Ascend()
         {
             if (_ascent >= 0f) return;

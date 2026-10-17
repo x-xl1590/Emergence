@@ -1,4 +1,4 @@
-# 常驻 UGUI 对话、密码与暂停
+﻿# 常驻 UGUI 对话、密码与暂停
 
 > 2026-10-14：对话已升级为左侧完整主角、右侧 NPC，暂停世界，逐句说话人、E/点击继续且无跳过。区域独白与六怪 Timeline 共用流程，见 [DialogueUpgrade.md](DialogueUpgrade.md)。下文 NPC 不暂停世界及 Esc 结束描述属于旧实现；密码/暂停规则保持不变。
 

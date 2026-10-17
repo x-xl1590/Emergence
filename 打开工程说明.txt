@@ -1,9 +1,0 @@
-这是当前磁盘上已保存的 Unity 工程快照，不包含 Git 历史、缓存、验证副本及本机存档。
-
-1. 完整解压压缩包，保留目录结构。
-2. 在 Unity Hub 安装 Unity 2022.3.62f3。
-3. 在 Unity Hub 添加解压后的 Emergence 文件夹（其内应有 Assets、Packages、ProjectSettings）。
-4. 首次打开会重新导入资源，并可能需要联网下载依赖包。
-5. 从 Assets/Scenes/Start Scene.unity 进入完整游戏流程；主玩法场景为 GameScenes.unity，结局场景为 EndingScene.unity。
-
-Assets 及其 .meta 已完整保留。不要单独复制场景文件，也不要丢弃 .meta。

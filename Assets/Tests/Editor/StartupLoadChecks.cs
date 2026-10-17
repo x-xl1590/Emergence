@@ -48,6 +48,7 @@ namespace Perception.EditorTests
             {
                 for (int i = 0; i < SceneManager.sceneCount; i++)
                     if (SceneManager.GetSceneAt(i).isDirty) throw new Exception("场景尚未保存，停止测试或修复。");
+                if (mode == "cleanup-tiles") { CollisionTileCleanup.Run(); return; }
                 if (mode == "repair-ui")
                 {
                     var prelude = Object.FindObjectOfType<OpeningPrelude>(true);
@@ -116,7 +117,7 @@ namespace Perception.EditorTests
                     if (menu != null)
                     {
                         var status = (TMP_Text)Field(menu, "_status");
-                        _loadingFeedback |= status != null && status.gameObject.activeInHierarchy && (status.text.Contains("载入") || status.text.Contains("进入"));
+                        _loadingFeedback |= status != null && status.gameObject.activeInHierarchy && status.text.Contains("正在");
                     }
                     return;
                 }

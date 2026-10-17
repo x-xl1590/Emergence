@@ -10,8 +10,8 @@
 
 第三页结束保留庭院末帧，Level01VisionCgSequence 进入新增 ComicToPortrait 阶段（枚举追加，不改变旧值）。原 Level01_LightBurst 立绘在下层先以完整透明度就绪，漫画 CanvasGroup 用 1.1 秒连续淡出。渐变完成才开始原剧情字幕；手图、世界揭幕及视觉解锁沿用原时序。取消会立即隐藏两套画面并恢复原暂停与 HUD 状态。
 
-Level01ComicSequence 只管临时画面与漫画时序，父 Level01VisionCgSequence 提供唯一非缩放时钟。SenseUnlockFlow 继续管理暂停、HUD、提交与取消回滚；已获得视觉或读取已收集存档不补播。此轮没有新增运行时 MonoBehaviour。
+Level01ComicSequence 只管临时画面与漫画时序，父 Level01VisionCgSequence 提供唯一非缩放时钟。SenseUnlockFlow 继续管理暂停、HUD、提交与取消回滚；已获得视觉或读取已收集存档不补播。相对同学 main 基线只新增一个漫画组件，挂在原 CG 对象，关卡与世界表现不变。
 
 配乐仍请求原 GameplayAudioDirector 的 L01_VISION_ON_loop_file，优先级 100；仅该演出音乐忽略听觉门控和世界音效暂停，仍遵守用户音乐设置。完成、取消或销毁释放请求，首关没有常驻房间曲，因此原 MusicManager 淡出后停止。新渐变不改变其归属和生命周期。
 
-聚焦验证：Perception.EditorTests.PresentationRevisionChecks.RunComicBatch（隔离工程）。覆盖左右双页、人物/背景反色、庭院顶中底取景、连续渐变、无操作控件、配乐、实际解锁暂停/HUD/提交一次与取消恢复，并保存 1920×1080 截图。MusicRoutingChecks 的自动演出时序已同步。
+聚焦验证：Perception.EditorTests.ScopedMainCgMusicChecks.RunBatch（隔离工程）。覆盖左右双页、人物/背景反色、庭院顶中底取景、连续渐变、无操作控件、配乐、实际解锁暂停/HUD/提交一次与取消恢复，并保存 1920×1080 截图。测试不保存正式场景或玩家存档。

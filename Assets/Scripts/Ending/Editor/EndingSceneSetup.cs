@@ -44,7 +44,7 @@ namespace Perception.Ending.Editor
             if (!game.IsValid() || !game.isLoaded) throw new InvalidOperationException("请先打开 GameScenes。");
             var sourcePlayer = All<PlayerController>(game).Single();
             var originalSymbols = All<SenseUnlockPresentation>(game).Single();
-            _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Art/fonts/LXGW975Yuan/LXGW975YuanSC-Regular SDF.asset");
+            _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Art/fonts/fonts/NotoSansSC-Medium.asset");
             _lineMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Opening/OpeningLine.mat");
             var background = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Opening/OpeningBackground.mat");
             _background = background.GetColor("_Color");
@@ -76,10 +76,9 @@ namespace Perception.Ending.Editor
             var senses = player.AddComponent<SenseController>();
             var controller = player.AddComponent<PlayerController>(); Bool(controller, "_allowSenseSwitching", false);
             Set(controller, "_input", input); Set(controller, "_motor", motor); Set(controller, "_senses", senses);
-            var health = player.AddComponent<Health>(); var hd = new SerializedObject(health); hd.FindProperty("_maxHealth").intValue = 5; hd.FindProperty("_regenerationEnabled").boolValue = true; hd.ApplyModifiedPropertiesWithoutUndo();
-            player.AddComponent<PlayerHealthPresenter>();
+            var health = player.AddComponent<Health>(); var hd = new SerializedObject(health); hd.FindProperty("_maxHealth").intValue = 3; hd.ApplyModifiedPropertiesWithoutUndo();
             var diamond = player.AddComponent<DiamondVisual>(); EditorUtility.CopySerialized(sourcePlayer.GetComponent<DiamondVisual>(), diamond);
-            var dd = new SerializedObject(diamond); dd.FindProperty("_color").colorValue = new Color(.24f,.68f,1f,1f); dd.ApplyModifiedPropertiesWithoutUndo();
+            var dd = new SerializedObject(diamond); dd.FindProperty("_color").colorValue = Gold; dd.ApplyModifiedPropertiesWithoutUndo();
             float diameter = collider.radius * 2f * Mathf.Max(player.transform.lossyScale.x, player.transform.lossyScale.y);
             var cameraObject = Node("20_Camera 镜头"); var camera = cameraObject.AddComponent<Camera>(); cameraObject.tag = "MainCamera";
             camera.orthographic = true; camera.orthographicSize = diameter * 8f; camera.clearFlags = CameraClearFlags.SolidColor;
@@ -151,7 +150,7 @@ namespace Perception.Ending.Editor
             if (diamond != null)
             {
                 var appearance = new SerializedObject(diamond);
-                appearance.FindProperty("_color").colorValue = new Color(.24f,.68f,1f,1f);
+                appearance.FindProperty("_color").colorValue = new Color(.98f,.95f,.78f,1f);
                 appearance.FindProperty("_width").floatValue = .035f;
                 appearance.ApplyModifiedPropertiesWithoutUndo();
             }

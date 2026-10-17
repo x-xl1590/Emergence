@@ -23,18 +23,13 @@ namespace Perception.Player
         private PasswordPanel _passwordPanel;
         private int _lineIndex;
         private DialogueLine[] _conversationLines;
-        /// <summary>当前获选 NPC，只读给提示表现；不重新执行距离、遮挡或听觉判断。</summary>
+        // 提示只读取现有交互焦点，不改变候选筛选或交互许可。
         public SingingNpc InteractionNpc => !IsTalking && _terminal == null && CanInteract && Time.timeScale > 0f ? _candidate : null;
         public bool IsTalking => (_dialogueFlow != null && _dialogueFlow.IsPlaying) || _speaker != null;
         public SingingNpc CurrentSpeaker => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.ConversationNpc : _speaker;
         public string CurrentLine => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.CurrentLineText :
             _speaker != null ? (CanHear ? _conversationLines[_lineIndex].Text : SingingNpc.UnheardDialogue) : "";
-        public string Prompt => GamepadInput.UsingGamepad ? (IsTalking ? "A · 继续" :
-            _terminal != null ? (_terminal.IsUnlocked ? "已解锁" : "A · 输入密码") :
-            _candidate != null ? "A · 交谈" : "") : MobileControls.Enabled ? (IsTalking ? "点击继续" :
-            _terminal != null ? (_terminal.IsUnlocked ? "已解锁" : "点击交互输入密码") :
-            _candidate != null ? "点击交互" : "") :
-            IsTalking ? (_dialogueFlow != null ? "E · 继续" : "E · 继续    Esc · 结束") :
+        public string Prompt => IsTalking ? (_dialogueFlow != null ? "E · 继续" : "E · 继续    Esc · 结束") :
             _terminal != null ? (_terminal.IsUnlocked ? "已解锁" : "按 E 输入密码") :
             _candidate != null ? "E · 与" + _candidate.DisplayName + "交流" : "";
 
@@ -56,7 +51,7 @@ namespace Perception.Player
 
         private bool CanReach(SingingNpc npc)
         {
-            if (!CanInteract || npc == null || !npc.CanConverse ||
+            if (!CanInteract || npc == null || !npc.isActiveAndEnabled ||
                 ((Vector2)(npc.transform.position - transform.position)).sqrMagnitude > _talkRange * _talkRange) return false;
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(_interactionBlockers);

@@ -19,7 +19,7 @@ namespace Perception.EditorTests
     /// <summary>只增量接入独立受击 Canvas；不复用黑幕或修改原 HUD，重跑仅补缺失引用。</summary>
     public static class ProjectileFeedbackSetup
     {
-        private const string FontPath = "Assets/Art/fonts/LXGW975Yuan/LXGW975YuanSC-Regular SDF.asset";
+        private const string FontPath = "Assets/Art/fonts/fonts/NotoSansSC-Medium.asset";
         private const string GameRootName = "Projectile Hit Feedback 受击反馈";
         private const string EndingRootName = "51_HitFeedback 受击反馈";
 

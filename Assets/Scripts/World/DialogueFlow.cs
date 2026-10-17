@@ -150,7 +150,7 @@ namespace Perception.World
             }
             else if (_phase == Phase.Finishing && !_view.IsVisible) Finish(true);
             // 此输入专门在暂停时工作，避免 PlayerController 的暂停保护挡住下一句。
-            if (Application.isFocused && (Input.GetKeyDown(KeyCode.E) || GamepadInput.ConsumeConfirm())) Advance();
+            if (Application.isFocused && Input.GetKeyDown(KeyCode.E)) Advance();
         }
 
         private void BeginReading()

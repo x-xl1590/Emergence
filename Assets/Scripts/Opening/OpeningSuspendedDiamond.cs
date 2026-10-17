@@ -35,8 +35,6 @@ namespace Perception.World
         private readonly Vector2[] _diamondFillUvs = new Vector2[4];
         [SerializeField, Min(0.001f)] private float _threadWidth = 0.025f;
         [SerializeField] private Color _diamondColor = new Color(0.79f, 0.76f, 0.62f, 0.90f);
-        [Tooltip("主角专用的蓝色菱形；不改变环境圆环、悬线或其他金色提示。")]
-        [SerializeField] private Color _playerDiamondColor = new Color(.24f, .68f, 1f, .90f);
         [Tooltip("联系的冷色基调。靠近菱形略暖，远端渐隐；五条线仅作抽象联系，不对应已解锁感官。")]
         [SerializeField] private Color _threadColor = new Color(0.38f, 0.53f, 0.54f, 0.25f);
 
@@ -108,7 +106,7 @@ namespace Perception.World
         {
             float unit = _designHeight / 10f;
             target.Configure(_lineMaterial, _diamondRadius * unit, _diamondWidth * unit,
-                _playerDiamondColor, _breathPeriod, _breathAmount, _elapsed);
+                _diamondColor, _breathPeriod, _breathAmount, _elapsed);
             // 保留背景与远处圆环，仅移交主角图形，避免镜头或背景突然复位。
             if (_diamond != null) _diamond.enabled = false;
             if (_halo != null) _halo.enabled = false;
@@ -315,8 +313,8 @@ namespace Perception.World
                 _diamondFillMesh.uv = _diamondFillUvs;
                 _diamondFillMesh.RecalculateBounds();
             }
-            SetAppearance(_diamond, diamondWidth, _playerDiamondColor, fade * (0.88f + breath * 0.12f));
-            SetAppearance(_halo, diamondWidth * 3.5f, _playerDiamondColor, fade * (0.055f + (breath + 1f) * 0.015f));
+            SetAppearance(_diamond, diamondWidth, _diamondColor, fade * (0.88f + breath * 0.12f));
+            SetAppearance(_halo, diamondWidth * 3.5f, _diamondColor, fade * (0.055f + (breath + 1f) * 0.015f));
             DrawEnvironment(origin, unit, fade);
 
             float elapsed = Mathf.Max(0f, time - _previousRenderTime);

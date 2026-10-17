@@ -36,8 +36,6 @@ namespace Perception.Ending
         [SerializeField, Min(1f)] private float _ascentSeconds = 5.5f;
         [SerializeField, Min(1f)] private float _emptyWalkSeconds = 3f;
         [SerializeField] private string _titleScene = "Assets/Scenes/Start Scene.unity";
-        [SerializeField, Min(0f)] private float _preparationSeconds;
-        [SerializeField, Min(0f)] private float _retryPreparationSeconds;
         private ActorMotor2D _motor;
         private CircleCollider2D _collider;
         private bool _ownsPause, _previousAudio;
@@ -183,14 +181,10 @@ namespace Perception.Ending
             Health.Revive(_retryProtection); RestoreSenses();
             // 死亡继续只重算生存时间；弹丸、残留与发射节奏沿冻结前的状态恢复。
             if (!preserveBarrage) _barrage.ResetSegment(_spawnGrace);
-            float preparation = preserveBarrage ? _retryPreparationSeconds : _preparationSeconds;
-            if (preparation > 0f) { CurrentPhase = Phase.Intro; Freeze(); StartCoroutine(Prepare(preparation)); }
-            else { CurrentPhase = Phase.Fighting; Unfreeze(); }
+            CurrentPhase = Phase.Fighting; Unfreeze();
 
         }
 
-        private IEnumerator Prepare(float seconds)
-        { yield return new WaitForSecondsRealtime(seconds); CurrentPhase = Phase.Fighting; Unfreeze(); }
         private void RestoreSenses()
         {
             foreach (SenseKind kind in new[] { SenseKind.Vision, SenseKind.Hearing, SenseKind.Touch, SenseKind.Smell })

@@ -5,10 +5,11 @@
 - 标题沿用 `Assets/Scenes/Start Scene.unity` 的 UI/Panel 下 StartButton、ContinueButton、SettingButton、ExitButton；设置复用 SettingPanel 的 music、sound UGUI Slider。
 - 游戏沿用用户改名后的 `Assets/Scenes/GameScenes.unity`。构建入口为 Start Scene，然后 GameScenes；不恢复已删除的 PerceptionWatcher。
 - 开始游戏直接进入全新游戏并播放开场，不弹出选槽，也不沿用上局档位。继续游戏、暂停菜单存档打开三槽选择；手动保存覆盖非空槽前确认，取消不改原档。首次保存成功后绑定所选槽，之后自动存档跟随该槽。
+- 标题开始/继续使用异步加载：`SaveMenuController` 先显示“正在载入游戏”，下一帧调用 `SaveSession.Launch`，保留标题显示加载进度，资源准备好后再激活 GameScenes。加载期间同一菜单拒绝重复操作；新游戏与继续的槽位/开场规则不变。资源进度完成并不代表场景激活零开销，最终激活仍由 Unity 主线程执行。
 - 标题继续按钮始终显示；没有存档时点击仍显示三个“空存档”槽位。空槽/无法读取的槽不能载入；有效槽显示检查点对象名、保存时间。
 - 新游戏强制播放开场；继续强制跳过，复用 PlayerRespawn 定位、满血、保护与镜头同步，感官全部关闭，不触发死亡提示。
 - 暂停期间设置、存档、确认面板不会解除暂停。Esc 依次关闭确认、设置/槽选择、暂停；原密码和 NPC 优先级保留。
-- 返回标题前保存当前进度到当前槽；保存失败留在游戏并提示。直接从 GameScenes 测试且未选档时，返回标题先选择保存槽。重试仍只走死亡复活，不复位箱子。
+- 返回标题：已绑定槽位时先保存到当前槽，保存失败留在游戏并提示；未绑定槽位时直接返回 Start Scene，不弹出存档选择，也不写入任何槽位。未手动保存的新游戏进度不会保留，需要保存时先使用“保存游戏”。重试仍只走死亡复活，不复位箱子。
 - 退出游戏在构建中退出应用，在 Unity 编辑器中结束 Play。
 
 ## 保存范围
@@ -82,17 +83,3 @@ HearingNoisePresenter --> AudioPreferences : 音效增益
 2026-10-11：Unity 编译及 `SAVE_CHECKS_PASS` 跨场景 Play Mode 回归通过，标题设置与三槽界面已检查实际显示。尚未执行最终平台构建。
 
 `Perception → UI → 验证三存档与标题设置` 使用独立临时目录执行跨场景 Play Mode 检查，不写玩家正式存档；测试后恢复音量。覆盖三槽独立、备份恢复、UGUI 按钮/滑条、覆盖确认、新游戏开场、继续检查点复活、机关及拾取保留、箱子复位。最终构建验证另行执行。
-
-## 2026-10-15 封面按钮 PNG
-
-`Start Scene / UI / Panel` 的 StartButton、ContinueButton、SettingButton、ExitButton 使用用户提供的两张透明 PNG：`Assets/Art/UI/TitleButtons/TitleButton_Normal.png`（蓝色常态）与 `TitleButton_Pressed.png`（灰色按下态）。原 PNG 字节不改；Sprite 导入只裁掉外围透明空白，两态使用同一裁剪矩形，关闭压缩及 Mipmap。
-
-四个原 UGUI Button 继续使用 Sprite Swap：Image 默认、悬停、选中及禁用的图片引用为蓝图，Pressed Sprite 为灰图。保留按钮当前宽度、中心、顺序与点击事件，将高度统一约束为 86.3，Image 等比显示，避免边角压扁。四个标题标签保留圆体、字号28及原文案，只将文字改为适配浅底的深灰。设置、存档和覆盖确认子面板保持原样。
-
-当前干净封面 `Assets/Art/1014/592fbde9ffd92c9ef8ff7699405ecfec.png` 与用户效果参考一致，继续沿用；不把绘画软件截图作为游戏背景。开始、继续、设置、退出与音效仍使用原 SaveMenuController 和 UiAudioFeedback，没有新增运行时逻辑。
-
-一次性编辑期工具位于 `Assets/Tests/Editor/TitleButtonPngInstaller.cs`，只保存标题场景的目标视图字段，保留前后场景副本并验证其余组件未变。原按钮资源留在原位。常态、按下态与两种尺寸的真实 UGUI 渲染预览及检查报告放在桌面工作区 `工作材料/20261015_封面按钮PNG替换`。
-
-## 2026-10-16 异步载入
-
-新游戏/继续仍保留原槽位、确认与启动意图，SaveSession.Launch现在返回LoadSceneAsync的AsyncOperation。标题先显示“载入中”，按资源进度更新简短百分比，准备完毕才进入；_busy避免重复点击。未绑定槽位的返回标题仍先询问保存，没有采纳快照里绕过询问的旧版本。
