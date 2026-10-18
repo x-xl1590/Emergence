@@ -181,9 +181,25 @@ MonoBehaviour:
     _endSeconds: 0
     _minimumInterval: 0
     _priority: 192
+  - _id: BGM_L03_FOX_DEPARTURE_LOOP
+    _clip: {fileID: 8300000, guid: 268cfa7aa0495719a9d657a846babbab, type: 3}
+    _volume: 0.38
+    _loop: 1
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 192
   - _id: MUSIC_SNOW_OWL_PENDING
     _clip: {fileID: 8300000, guid: 00dbd5357aca5893b6033d7dd0fbf082, type: 3}
     _volume: 0.38
+    _loop: 0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 192
+  - _id: BAD_END_CG
+    _clip: {fileID: 8300000, guid: 342833d307ac562ba40b7ab05e134b4b, type: 3}
+    _volume: 0.45
     _loop: 0
     _startSeconds: 0
     _endSeconds: 0

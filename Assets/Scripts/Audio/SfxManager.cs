@@ -85,7 +85,7 @@ namespace Perception.Audio
             voice.HasOwner = owner != null;
             voice.Loop = loop;
             voice.Started = now;
-            voice.Source.volume = _volume * Perception.UI.AudioPreferences.Effects * cue.Volume;
+            voice.Source.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * cue.Volume);
             voice.Source.mute = _muted;
             AudioCuePlayback.Begin(voice.Source, cue, loop, ignoreListenerPause);
             _lastPlayed[key] = now;
@@ -114,6 +114,20 @@ namespace Perception.Audio
             if (victim == null || incomingPriority > victim.Cue.Priority) return null;
             Release(victim);
             return victim;
+        }
+
+        /// <summary>只读指定 owner 的原声采样位置；只供字幕/标题卡点，不重启或改变音量。</summary>
+        public bool TryGetPlaybackTime(string id, Object owner, out float elapsed)
+        {
+            elapsed = 0f;
+            if (owner == null) return false;
+            foreach (var voice in _voices)
+                if (voice.Cue != null && voice.Cue.Id == id && voice.OwnerId == owner.GetInstanceID() && voice.Source != null && voice.Source.clip != null)
+                {
+                    elapsed = Mathf.Max(0f, (float)voice.Source.timeSamples / voice.Source.clip.frequency - voice.Cue.StartSeconds);
+                    return voice.Source.isPlaying || (AudioListener.pause && !voice.Source.ignoreListenerPause);
+                }
+            return false;
         }
 
         public bool IsLoopPlaying(string id, Object owner) => owner != null && FindLoop(id, owner.GetInstanceID()) != null;
@@ -198,7 +212,7 @@ namespace Perception.Audio
             for (var i = 0; i < _voices.Count; i++)
             {
                 var voice = _voices[i];
-                voice.Source.volume = _volume * Perception.UI.AudioPreferences.Effects * (voice.Cue?.Volume ?? 0f);
+                voice.Source.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * (voice.Cue?.Volume ?? 0f));
                 voice.Source.mute = _muted;
             }
         }

@@ -111,7 +111,7 @@ namespace Perception.Player
             float noiseGain = _noiseLoad != null && _noiseLoad.IsExposed ?
                 Mathf.Lerp(1f, _minimumNoiseGain, _noiseLoad.Load) : 1f;
             float reveal = _unlockProgress < 0f ? 1f : Mathf.SmoothStep(0f, 1f, _unlockProgress);
-            voice.Audio.volume = heard.Strength * sound.PlaybackGain * envelope * _volume * noiseGain * Perception.UI.AudioPreferences.Effects * reveal;
+            voice.Audio.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * sound.PlaybackGain) * heard.Strength * envelope * noiseGain * reveal;
             if (voice.SourceId != sound.SourceId || voice.Sequence != sound.Sequence)
             {
                 voice.Audio.Stop();

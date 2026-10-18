@@ -14,6 +14,8 @@
 | 9～10 | `L01_水面` | 13 |
 | 12～12 | `L01_补充地面` | 1 |
 
+`L01_草地`、`L01_树冠` 使用各自独立材质中的 URP `Sprite-Lit-Default`，直接显示所画 Tile 的 Sprite 与原生四帧动画。材质文件沿用 `Level01_GrassWorldLit`、`Level01_CanopyWorldLit` 名称以保留引用；不再用世界坐标大纹理覆盖瓦片 RGB，调色板选中的图案应与场景一致。水面继续使用原世界纹理材质。此调整不改占格、Tile Anchor、碰撞或灯光。
+
 ## L02_雪地
 
 位置：`Assets/Art/Tiles/LevelPalettes/L02_雪地.prefab`

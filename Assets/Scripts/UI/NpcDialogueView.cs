@@ -30,6 +30,12 @@ namespace Perception.UI
         [Tooltip("每秒显示字符数量，暂停世界时仍按真实时间打字。")]
         [SerializeField, Min(1f)] private float _charactersPerSecond = 32f;
 
+        private bool _halfBodyLayout;
+        private Vector2 _portraitAnchorMin, _portraitAnchorMax, _portraitPivot, _portraitPosition, _portraitSize;
+        private Vector3 _portraitScale;
+        private bool _monologueLayout;
+        private Vector4 _originalLineMargin;
+
         private float _visibleCharacters;
         private int _characterCount;
         private float _targetAlpha;
@@ -56,6 +62,7 @@ namespace Perception.UI
 
         private void LateUpdate()
         {
+            UpdateMonologueMargin();
             if (_flow != null)
             {
                 // 流程显式显示每句；暂停和镜头移动期间不能被旧 UI 的隐藏逻辑覆盖。
@@ -88,6 +95,33 @@ namespace Perception.UI
             SetPrompt(_interaction.Prompt);
         }
 
+        /// <summary>仅本次半身图使用左下完整取景；隐藏对话时归还原布局。</summary>
+        public void UseHalfBodyPortrait()
+        {
+            if (_playerPortrait == null || _playerPortrait.sprite == null || _halfBodyLayout) return;
+            var rect = _playerPortrait.rectTransform;
+            _portraitAnchorMin = rect.anchorMin; _portraitAnchorMax = rect.anchorMax;
+            _portraitPivot = rect.pivot; _portraitPosition = rect.anchoredPosition;
+            _portraitSize = rect.sizeDelta; _portraitScale = rect.localScale;
+            _halfBodyLayout = true;
+            float width = rect.parent is RectTransform parent ? parent.rect.width * 0.25f : 480f;
+            width = Mathf.Max(1f, width);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(12f, 0f);
+            rect.sizeDelta = new Vector2(width, width * _playerPortrait.sprite.rect.height / _playerPortrait.sprite.rect.width);
+            rect.localScale = Vector3.one;
+        }
+
+        private void RestorePortraitLayout()
+        {
+            if (!_halfBodyLayout || _playerPortrait == null) return;
+            var rect = _playerPortrait.rectTransform;
+            rect.anchorMin = _portraitAnchorMin; rect.anchorMax = _portraitAnchorMax;
+            rect.pivot = _portraitPivot; rect.anchoredPosition = _portraitPosition;
+            rect.sizeDelta = _portraitSize; rect.localScale = _portraitScale;
+            _halfBodyLayout = false;
+        }
+
         public void ShowLine(DialogueLine line, string playerName, Sprite playerPortrait,
             string npcName, Sprite npcPortrait, bool monologue)
         {
@@ -109,6 +143,7 @@ namespace Perception.UI
                 true, playerSpeaking);
             SetPortrait(_npcPortrait, !playerSpeaking && line.Portrait != null ? line.Portrait : npcPortrait,
                 !monologue, !playerSpeaking);
+            SetMonologueLayout(monologue);
 
             _visibleCharacters = 0f;
             _characterCount = 0;
@@ -135,6 +170,8 @@ namespace Perception.UI
 
         public void HideDialogue()
         {
+            RestoreLineMargin();
+            RestorePortraitLayout();
             IsTyping = false;
             _targetAlpha = 0f;
             _hideAfterFade = false;
@@ -174,6 +211,86 @@ namespace Perception.UI
         }
 
         private bool CanShowPrompt => _interaction != null && _interaction.isActiveAndEnabled && Time.timeScale > 0f;
+
+        private void SetMonologueLayout(bool monologue)
+        {
+            if (!monologue) { RestoreLineMargin(); return; }
+            if (_line == null) return;
+            if (!_monologueLayout)
+            {
+                _originalLineMargin = _line.margin;
+                _monologueLayout = true;
+            }
+            UpdateMonologueMargin();
+        }
+
+        private void UpdateMonologueMargin()
+        {
+            if (!_monologueLayout || _line == null || !IsVisible) return;
+            Vector4 margin = _originalLineMargin;
+            if (_playerPortrait != null && _playerPortrait.isActiveAndEnabled && _playerPortrait.color.a > 0f)
+            {
+                Sprite sprite = _playerPortrait.overrideSprite != null ? _playerPortrait.overrideSprite : _playerPortrait.sprite;
+                if (sprite != null && sprite.rect.width > 0f && sprite.rect.height > 0f)
+                {
+                    Rect portrait = GetPortraitDrawingRect(_playerPortrait, sprite);
+                    Rect text = _line.rectTransform.rect;
+                    Matrix4x4 toText = _line.rectTransform.worldToLocalMatrix * _playerPortrait.rectTransform.localToWorldMatrix;
+                    Vector2 min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+                    Vector2 max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Vector3 point = toText.MultiplyPoint3x4(new Vector3(
+                            (i & 1) == 0 ? portrait.xMin : portrait.xMax,
+                            (i & 2) == 0 ? portrait.yMin : portrait.yMax, 0f));
+                        min = Vector2.Min(min, point);
+                        max = Vector2.Max(max, point);
+                    }
+                    // 只在原正文区域确实与立绘相交时留空；宽屏原边距够用就不动。
+                    if (max.x > text.xMin + margin.x && min.x < text.xMax - margin.z &&
+                        max.y > text.yMin + margin.w && min.y < text.yMax - margin.y)
+                        margin.x = Mathf.Max(margin.x, max.x - text.xMin + 12f);
+                }
+            }
+            // 随安全区/画布比例改变重新测量，但稳定帧不触发 TMP 重建，也不产生临时数组。
+            if ((_line.margin - margin).sqrMagnitude > .01f) _line.margin = margin;
+        }
+
+        private static Rect GetPortraitDrawingRect(Image image, Sprite sprite)
+        {
+            // 与原 UGUI Image 的简单图片绘制一致：先按比例适配，再扣 Sprite 的透明裁边。
+            Rect rect = image.GetPixelAdjustedRect();
+            if (image.preserveAspect && rect.width > 0f && rect.height > 0f)
+            {
+                float aspect = sprite.rect.width / sprite.rect.height;
+                if (aspect > rect.width / rect.height)
+                {
+                    float height = rect.width / aspect;
+                    rect.y += (rect.height - height) * image.rectTransform.pivot.y;
+                    rect.height = height;
+                }
+                else
+                {
+                    float width = rect.height * aspect;
+                    rect.x += (rect.width - width) * image.rectTransform.pivot.x;
+                    rect.width = width;
+                }
+            }
+            Vector4 padding = UnityEngine.Sprites.DataUtility.GetPadding(sprite);
+            float spriteWidth = Mathf.Max(1, Mathf.RoundToInt(sprite.rect.width));
+            float spriteHeight = Mathf.Max(1, Mathf.RoundToInt(sprite.rect.height));
+            return Rect.MinMaxRect(rect.x + rect.width * padding.x / spriteWidth,
+                rect.y + rect.height * padding.y / spriteHeight,
+                rect.xMax - rect.width * padding.z / spriteWidth,
+                rect.yMax - rect.height * padding.w / spriteHeight);
+        }
+
+        private void RestoreLineMargin()
+        {
+            if (!_monologueLayout) return;
+            if (_line != null) _line.margin = _originalLineMargin;
+            _monologueLayout = false;
+        }
 
         private void UpdateContinueHint()
         {

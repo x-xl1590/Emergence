@@ -7,7 +7,7 @@ namespace Perception.World
     [DisallowMultipleComponent]
     public sealed class Health : MonoBehaviour
     {
-        public enum DamageSource { Other, Projectile }
+        public enum DamageSource { Other, Projectile, StoneAngel, SnowGuard, SnowLost }
         [SerializeField, Min(1)] private int _maxHealth = 1;
         private int _currentHealth;
         private bool _initialized;
@@ -42,6 +42,14 @@ namespace Perception.World
             Damaged?.Invoke(applied, source);
             // 先进入死亡状态再通知，重复碰撞不会重复触发死亡流程。
             if (_currentHealth == 0) Died?.Invoke();
+            return true;
+        }
+
+        /// <summary>恢复生命但绝不复活；不会伪造受伤/复活事件或改变伤害保护。</summary>
+        public bool TryHeal(int amount)
+        {
+            if (Time.timeScale <= 0f || !isActiveAndEnabled || amount <= 0 || IsDead || CurrentHealth >= MaxHealth) return false;
+            _currentHealth += Mathf.Min(amount, MaxHealth - _currentHealth);
             return true;
         }
 

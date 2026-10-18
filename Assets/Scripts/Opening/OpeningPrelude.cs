@@ -29,6 +29,11 @@ namespace Perception.World
         [SerializeField] private string _hintText = "按 W";
         [SerializeField] private string _visionOffHint = "按 1 关闭视觉";
         [SerializeField] private string _visionOnHint = "按 1 开启视觉";
+        [Tooltip("仅开场诊断逐字播放的短数据音；可直接换片段，不给旁白或动画发声。")]
+        [SerializeField] private AudioClip _diagnosticKeyClip;
+        [SerializeField, Range(0f,1f)] private float _diagnosticKeyVolume = .22f;
+        private AudioSource _diagnosticKeySource;
+        private bool _diagnosticTyping;
         private bool _play;
         private bool _revealed;
         private bool _hasMoved;
@@ -38,6 +43,12 @@ namespace Perception.World
         private void OnEnable()
         {
             if (_senses != null) _senses.Changed += OnSenseChanged;
+            if (_diagnosticsPresenter != null)
+            {
+                _diagnosticsPresenter.SetCharacterAudioSync(true);
+                _diagnosticsPresenter.CharacterRevealed += OnDiagnosticCharacter;
+                _diagnosticsPresenter.MessageEnded += OnDiagnosticMessageEnded;
+            }
         }
 
         private void OnSenseChanged(SenseChange change)
@@ -77,10 +88,13 @@ namespace Perception.World
             if (_senses != null && _senses.IsUnlocked(SenseKind.Vision) && _visionStep == 0) _visionStep = 3;
             if (!_play) yield break;
             // 所有 Awake 已结束，再调用已有打字机，避免被它的初始化 Clear 清掉。
+            _diagnosticTyping = true;
             if (_diagnosticsPresenter.Show(_diagnostics))
                 while (_diagnosticsPresenter.IsShowing) yield return null;
+            _diagnosticTyping = false;
+            if (_diagnosticKeySource != null) _diagnosticKeySource.Stop();
             yield return new WaitForSecondsRealtime(_blackPause);
-            if (_narrationPresenter.Show(_narration))
+            if (_narrationPresenter.Show(NarrativeQuotation.Wrap(_narration)))
                 while (_narrationPresenter.IsShowing) yield return null;
             float elapsed = 0f;
             while (elapsed < _revealSeconds)
@@ -97,6 +111,12 @@ namespace Perception.World
 
         private void LateUpdate()
         {
+            if (_diagnosticKeySource != null)
+            {
+                _diagnosticKeySource.volume = AudioPreferences.EffectsVolume(_diagnosticKeyVolume);
+                // 暂停时取消短尾音，恢复时只响之后新出现的字。
+                if (AudioListener.pause) _diagnosticKeySource.Stop();
+            }
             string hint = null;
             if (_play && !_hasMoved)
             {
@@ -105,7 +125,8 @@ namespace Perception.World
                 // 只认开场实际接受的 W 输入，黑场期间提前按键不会跳过教学。
                 if (phase != OpeningSequenceState.Phase.FadeIn && phase != OpeningSequenceState.Phase.Waiting)
                     _hasMoved = true;
-                else if (phase == OpeningSequenceState.Phase.Waiting) hint = _hintText;
+                else if (phase == OpeningSequenceState.Phase.Waiting)
+                    hint = Application.isMobilePlatform ? "按住屏幕" : _hintText;
             }
             if (hint == null && _player != null && _player.CanToggleSenses && _senses != null &&
                 (_unlockFlow == null || !_unlockFlow.IsPresenting))
@@ -125,6 +146,33 @@ namespace Perception.World
             _movementHint.gameObject.SetActive(true);
         }
 
+        private void OnDiagnosticCharacter(char character, int priority)
+        {
+            if (!_play || !_diagnosticTyping || !isActiveAndEnabled || _diagnosticKeyClip == null ||
+                AudioListener.pause || !char.IsLetterOrDigit(character)) return;
+            if (_diagnosticKeySource == null)
+            {
+                var node = new GameObject("Diagnostic Character Audio");
+                node.transform.SetParent(transform, false);
+                _diagnosticKeySource = node.AddComponent<AudioSource>();
+                _diagnosticKeySource.playOnAwake = false;
+                _diagnosticKeySource.spatialBlend = 0f;
+                _diagnosticKeySource.ignoreListenerPause = false;
+                _diagnosticKeySource.loop = false;
+            }
+            // 同一声部重启，不用会叠加的 PlayOneShot，也不以节流丢弃已经显示的字。
+            _diagnosticKeySource.Stop();
+            _diagnosticKeySource.clip = _diagnosticKeyClip;
+            _diagnosticKeySource.pitch = 1f;
+            _diagnosticKeySource.volume = AudioPreferences.EffectsVolume(_diagnosticKeyVolume);
+            _diagnosticKeySource.Play();
+        }
+
+        private void OnDiagnosticMessageEnded(int messageId, bool completed)
+        {
+            if (_diagnosticKeySource != null) _diagnosticKeySource.Stop();
+        }
+
         private void HideHint()
         {
             _idleTime = 0f;
@@ -134,6 +182,14 @@ namespace Perception.World
         private void OnDisable()
         {
             if (_senses != null) _senses.Changed -= OnSenseChanged;
+            if (_diagnosticsPresenter != null)
+            {
+                _diagnosticsPresenter.CharacterRevealed -= OnDiagnosticCharacter;
+                _diagnosticsPresenter.MessageEnded -= OnDiagnosticMessageEnded;
+                _diagnosticsPresenter.SetCharacterAudioSync(false);
+            }
+            _diagnosticTyping = false;
+            if (_diagnosticKeySource != null) _diagnosticKeySource.Stop();
             StopAllCoroutines();
             if (_opening != null)
             {

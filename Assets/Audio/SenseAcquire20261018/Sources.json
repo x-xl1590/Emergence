@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-18",
+  "sources": [
+    {
+      "role": "充能",
+      "title": "Overloading Sound",
+      "author": "jwiese",
+      "license": "CC0 1.0（从来源提供的两种许可中选择 CC0）",
+      "page": "https://opengameart.org/content/overloading-sound",
+      "original": "https://opengameart.org/sites/default/files/overloading.wav",
+      "originalSha256": "c62485c7df70a2fae9ccf3e5e7e510698ac8fe39d253d644eeeb2fabb1ef5362",
+      "processing": "保留已处理CC0充能素材的少量带限纹理；叠加程序化暖金属共振/轻微上行聚拢与光点拍频、短扩散反射；2.8秒，末尾55ms淡出，峰值-7dBFS。"
+    },
+    {
+      "role": "完成叮声",
+      "title": "Pleasing Bell Sound Effect",
+      "author": "Julie Damsgaard / Spring Spring / Spring Enterprises",
+      "license": "CC0 1.0",
+      "page": "https://opengameart.org/content/pleasing-bell-sound-effect",
+      "original": "https://opengameart.org/sites/default/files/pleasing-bell.wav",
+      "originalSha256": "3c851939ccf9146e49c1be0272386fdca1b1442bb034a5e6dcdfb3e0e144a411",
+      "processing": "少量原CC0铃音起音，叠加程序化铜铃不整倍泛音、微弱拍频与短扩散余韵；1.78秒，尾部300ms淡出，峰值-6dBFS。"
+    }
+  ],
+  "importedClips": [
+    {
+      "file": "Assets/Audio/SenseAcquire20261018/SenseAcquire_Charge.wav",
+      "seconds": 2.8,
+      "sampleRate": 44100,
+      "channels": 1,
+      "peakDb": -7.0005506829029605,
+      "rmsDb": -20.4046094133057,
+      "sha256": "64db4296263de209e7c9b310c9b296289d73b78f37297c9cc5f6eb72d5faa720"
+    },
+    {
+      "file": "Assets/Audio/SenseAcquire20261018/SenseAcquire_Complete.wav",
+      "seconds": 1.78,
+      "sampleRate": 44100,
+      "channels": 1,
+      "peakDb": -6.000477743319013,
+      "rmsDb": -21.659333175628703,
+      "sha256": "547e8a8ada865ec1f4803bdd5814c1c105f39d7da22380955c9433f19ca70144"
+    }
+  ],
+  "playback": "原SfxManager，音效滑条和静音继续生效；Cue音量充能0.55，完成0.65。 保持原GUID、Cue、动画时机、owner清理；完成音1.78秒，短于原画满后的2秒停留/淡出窗口。",
+  "revision": "2026-10-18 金色光环金属共振版",
+  "proceduralLayers": {
+    "description": "本项目程序化生成：暖金属共振、铜铃模态和短扩散反射；无新增第三方声音。",
+    "sampleRate": 44100,
+    "channels": 1,
+    "encoding": "PCM16",
+    "generator": "design_gold_halo.py（位于本次工作材料，不在游戏运行时合成）"
+  }
+}

@@ -68,6 +68,8 @@ namespace Perception.Ending
         [SerializeField, TextArea] private string _partialDescription = "你来到了世界。仍有一些联系，留在了来时的路上。";
         [SerializeField, TextArea] private string _noneDescription = "所有危险都已远去。所有联系，也随之消散。";
         [SerializeField] private VideoClip _noSelfCg;
+        [Tooltip("仅好结局使用的分层 CG；留空时保留原视频或文字流程。")]
+        [SerializeField] private GoodEndingCgSequence _goodEndingCgPrefab;
         [SerializeField] private BirthMoment[] _birth =
         {
             new BirthMoment { Sense = SenseKind.Vision, Text = "你睁开眼。模糊的光，慢慢有了形状。" },
@@ -75,20 +77,95 @@ namespace Perception.Ending
             new BirthMoment { Sense = SenseKind.Smell, Text = "空气里，有消毒水的气味。" },
             new BirthMoment { Sense = SenseKind.Touch, Text = "你伸出手，抓住了妈妈的手指。" }
         };
+        [SerializeField, TextArea(2, 5)] private string[] _introductionContinuation = new string[0];
+        [SerializeField, TextArea(2, 5)] private string[] _deathNarrations = new string[0];
+        [SerializeField] private Perception.Audio.SfxManager _storySfx;
+        [SerializeField] private string _storyDrumCue = "STAR_DRUM_HIT";
+        [Header("星野原声卡点：完整原曲、以音源采样时钟驱动")]
+        [SerializeField] private string _firstIntroDrumCue = "L05_INTRO_DRUM_FIRST";
+        [SerializeField] private string _secondIntroDrumCue = "L05_INTRO_DRUM_SECOND";
+        [SerializeField, Min(0f)] private float _starBeatSeconds = 4.525f;
+        [SerializeField, Min(0f)] private float _fieldBeatSeconds = 5.405f;
+        private int _introPlaybackVersion;
+        private Image.Type _titleOriginalType;
+        private Image.FillMethod _titleOriginalFill;
+        private int _titleOriginalOrigin;
+        private float _titleOriginalAmount;
+        private bool _titleOriginalClockwise, _titleBeatLayout;
+        [Header("星野章节标题")]
+        [SerializeField] private Graphic _chapterTitle;
+        [SerializeField, Min(.1f)] private float _chapterTitleFadeSeconds = 1.2f;
+        [SerializeField, Min(0f)] private float _chapterTitleHoldSeconds = 2f;
+        [SerializeField, Min(.1f)] private float _chapterTitleFadeOutSeconds = .6f;
+        [SerializeField, TextArea(2, 4)] private string _arrivalInstruction = string.Empty;
         private static readonly SenseKind[] Kinds = { SenseKind.Vision, SenseKind.Hearing, SenseKind.Touch, SenseKind.Smell };
         private SenseKind _retained, _selected;
         private int _continueCount;
         private bool _videoFailed, _videoEnded;
         private RenderTexture _videoTexture;
+        private Action<string, int> _storyMessageBegan;
+        private Action<int, bool> _endingMessageEnded;
+        private GoodEndingCgSequence _goodEndingCgInstance;
+        [SerializeField] private BadEndingCgSequence _badEndingCgPrefab;
+        [Tooltip("坏结局 CG 配乐由现有音乐管理器播放；原文结束后开始，歌曲结束后收束画面。")]
+        [SerializeField] private Perception.Audio.EndingAudioDirector _endingAudio;
+        private BadEndingCgSequence _badEndingCgInstance;
+        private bool _badCgReturnVisible;
+        private int _endingPlaybackVersion;
+        private bool _endingNarrativeCompleted;
+        private EndingBattle.Outcome _narratedOutcome;
+        private CaptionState _cgCaption;
+        private TMP_Text _chapterQuoteLeft, _chapterQuoteRight;
+        private Material _chapterQuoteMaterial;
+        private GoodResultLayout _goodResultLayout;
+
+        // 好结局结果页临时使用原菜单对象；离开该表现后恢复，避免影响死亡与其它结局。
+        private sealed class ResultRect
+        {
+            private readonly RectTransform _rect;
+            private readonly Vector2 _min, _max, _size, _position;
+            public ResultRect(RectTransform rect)
+            { _rect = rect; _min = rect.anchorMin; _max = rect.anchorMax; _size = rect.sizeDelta; _position = rect.anchoredPosition; }
+            public void Restore()
+            {
+                if (_rect == null) return;
+                _rect.anchorMin = _min; _rect.anchorMax = _max; _rect.sizeDelta = _size; _rect.anchoredPosition = _position;
+            }
+        }
+        private sealed class GoodResultLayout
+        {
+            public ResultRect Header, Heading, Footer;
+            public Graphic Backdrop, ButtonBackground;
+            public TMP_Text HeadingLabel, ButtonLabel;
+            public Color BackdropColor, ButtonBackgroundColor, HeadingColor, ButtonColor;
+            public float FontSize, MinFont, MaxFont;
+            public bool AutoSize;
+        }
+
+        // 只在好结局 CG 期间调整原字幕，结束/取消均原样恢复，不改共用字幕预制体。
+        private sealed class CaptionState
+        {
+            public TMP_Text Label;
+            public Transform Parent;
+            public int SiblingIndex;
+            public Vector2 AnchorMin, AnchorMax, Pivot, SizeDelta;
+            public Vector3 AnchoredPosition, Scale;
+            public Quaternion Rotation;
+            public Color Color;
+            public float FontSize, FontSizeMin, FontSizeMax;
+            public bool AutoSize, WordWrapping, Reparented;
+            public TextAlignmentOptions Alignment;
+        }
 
         private void Awake()
         {
             _continue.onClick.AddListener(_battle.ContinueAfterDeath); _abandon.onClick.AddListener(_battle.ChooseAbandon);
             // 保留旧序列化引用供场景迁移，但不再提供暂停、HUD 或主动重试入口。
             _pause.gameObject.SetActive(false); _hud.gameObject.SetActive(false);
-            _curtain.alpha = 0f; _curtain.blocksRaycasts = false;
+            _curtain.alpha = 1f; _curtain.blocksRaycasts = false;
+            SetChapterTitleAlpha(0f);
             _resume.gameObject.SetActive(false); _retry.gameObject.SetActive(false);
-            _title.onClick.AddListener(_battle.ReturnToTitle);
+            _title.onClick.AddListener(ReturnToTitle);
             _back.onClick.AddListener(() => ShowDeath(_continueCount, _retained));
             _confirm.onClick.AddListener(() => _battle.Abandon(_selected));
             for (int i = 0; i < Mathf.Min(Kinds.Length, _senseButtons.Length); i++)
@@ -107,13 +184,32 @@ namespace Perception.Ending
         }
         private string SenseName(int index) => index < _senseNames.Length ? _senseNames[index] : Kinds[index].ToString();
         public void ClearText() => _text.Clear();
+        private void ReturnToTitle()
+        {
+            // Unity 停止上层协程不保证嵌套演出完成；切场景前明确释放本次音乐和图层。
+            CancelEndingPresentation();
+            _battle.ReturnToTitle();
+        }
+        public void CancelEndingPresentation()
+        {
+            _introPlaybackVersion++;
+            _storySfx?.StopOwner(this);
+            RestoreBeatTitle(); SetChapterTitleAlpha(0f);
+            _endingPlaybackVersion++;
+            _endingNarrativeCompleted = false;
+            _text?.Clear();
+            ClearEndingTextSubscription();
+            CancelGoodEndingCg();
+        }
         public void HideMenu() { _menu.SetActive(false); if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null); }
         public void ShowStage(int index) { if (index < _stageMessages.Length) _text.Show(_stageMessages[index]); }
-        public void ShowEmptyWalk() => _text.Show(_emptyWalk);
+        public void ShowEmptyWalk() => _text.Show(NarrativeQuotation.Wrap(_emptyWalk));
 
         private void Menu(string heading, string description, params Button[] visible)
         {
+            RestoreGoodResultLayout();
             _text.Clear(); _menu.SetActive(true); _heading.text = heading; _description.text = description;
+            _heading.gameObject.SetActive(false); _description.gameObject.SetActive(false);
             foreach (var button in new[] { _continue, _abandon, _back, _confirm, _resume, _retry, _title }) button.gameObject.SetActive(false);
             foreach (var button in _senseButtons) button.gameObject.SetActive(false);
             if (_actionPanels != null)
@@ -130,11 +226,12 @@ namespace Perception.Ending
         public void ShowDeath(int count, SenseKind retained)
         {
             _continueCount = count; _retained = retained;
+            Label(_abandon, retained == SenseKind.None ? "放弃精神力" : _abandonLabel);
             string question = _deathQuestions.Length > 0 ? _deathQuestions[Mathf.Min(count, _deathQuestions.Length - 1)] : "";
             string description = _deathDescription;
             if (_battle.Health.LastDamageSource == Health.DamageSource.Projectile && !string.IsNullOrWhiteSpace(_projectileDeathText))
-                description = _projectileDeathText + "\n\n" + description;
-            Menu(question, description, _continue, _abandon);
+                description = NarrativeQuotation.Wrap(_projectileDeathText) + "\n\n" + description;
+            Menu(NarrativeQuotation.Wrap(question), description, _continue, _abandon);
         }
         public void ShowSenses(SenseKind retained)
         {
@@ -145,25 +242,319 @@ namespace Perception.Ending
         private void ShowConfirm(int index)
         {
             _selected = Kinds[index];
+            Label(_confirm, _confirmLabel);
             Menu(_confirmHeading.Replace("{感官}", SenseName(index)), _confirmDescription, _confirm, _back);
+        }
+
+        public void ShowSpiritConfirm()
+        {
+            _selected = SenseKind.None;
+            Label(_confirm, "放弃精神力");
+            Menu(_confirmHeading.Replace("{感官}", "精神力"), _confirmDescription, _confirm, _back);
         }
 
         public void ShowResult(EndingBattle.Outcome result)
         {
+            if (result != EndingBattle.Outcome.True && _goodEndingCgInstance != null) CancelGoodEndingCg();
+            bool hasGoodCg = result == EndingBattle.Outcome.True && _goodEndingCgInstance != null && _goodEndingCgInstance.IsPresenting;
             string title = result == EndingBattle.Outcome.True ? _trueTitle : result == EndingBattle.Outcome.None ? _noneTitle : _partialTitle;
-            string body = result == EndingBattle.Outcome.True ? _trueDescription : result == EndingBattle.Outcome.None ? _noneDescription : _partialDescription;
-            Menu(title, body, _title);
+            // 原文已在 CG 前完整播放时，结果页只保留标题与返回，避免再次重复结局旁白。
+            string body = hasGoodCg || (_endingNarrativeCompleted && _narratedOutcome == result) ? string.Empty : QuoteParagraphs(EndingDescription(result));
+            Menu(NarrativeQuotation.Wrap(title), body, _title);
+            // 直接进入结果页时仍显示原文；正常演出结束后，旁白已播过，不再重复。
+            foreach (TMP_Text label in new[] { _heading, _description })
+                for (Transform current = label.transform; current != null && current != _menu.transform; current = current.parent)
+                    current.gameObject.SetActive(true);
+            _description.rectTransform.anchoredPosition = new Vector2(_description.rectTransform.anchoredPosition.x, -140f);
+            _description.rectTransform.sizeDelta = new Vector2(_description.rectTransform.sizeDelta.x, 300f);
+            _description.enableAutoSizing = true; _description.fontSizeMin = 22f; _description.fontSizeMax = 28f;
+            _description.enableWordWrapping = true;
+            _description.gameObject.SetActive(!string.IsNullOrWhiteSpace(body));
+            if (hasGoodCg) ApplyGoodResultLayout();
+        }
+
+        private void ApplyGoodResultLayout()
+        {
+            var header = _heading.transform.parent as RectTransform;
+            var footer = _title.transform.parent as RectTransform;
+            if (header == null || footer == null) return;
+            var backdrop = _menu.GetComponent<Graphic>();
+            var buttonBackground = _title.GetComponent<Image>();
+            var buttonLabel = _title.GetComponentInChildren<TMP_Text>(true);
+            _goodResultLayout = new GoodResultLayout
+            {
+                Header = new ResultRect(header), Heading = new ResultRect(_heading.rectTransform), Footer = new ResultRect(footer),
+                Backdrop = backdrop, BackdropColor = backdrop != null ? backdrop.color : Color.clear,
+                ButtonBackground = buttonBackground, ButtonBackgroundColor = buttonBackground != null ? buttonBackground.color : Color.clear,
+                HeadingLabel = _heading, HeadingColor = _heading.color, ButtonLabel = buttonLabel,
+                ButtonColor = buttonLabel != null ? buttonLabel.color : Color.white,
+                FontSize = _heading.fontSize, MinFont = _heading.fontSizeMin, MaxFont = _heading.fontSizeMax, AutoSize = _heading.enableAutoSizing
+            };
+            // 只透出原 CG，菜单仍接收射线；原返回按钮及其事件不重建。
+            if (backdrop != null) backdrop.color = Color.clear;
+            header.anchorMin = new Vector2(.1f, .89f); header.anchorMax = new Vector2(.9f, .98f);
+            header.anchoredPosition = header.sizeDelta = Vector2.zero;
+            var heading = _heading.rectTransform;
+            heading.anchorMin = Vector2.zero; heading.anchorMax = Vector2.one; heading.anchoredPosition = heading.sizeDelta = Vector2.zero;
+            _heading.color = new Color32(40, 84, 90, 255);
+            _heading.enableAutoSizing = true; _heading.fontSize = _heading.fontSizeMax = 42f; _heading.fontSizeMin = 28f;
+            footer.anchorMin = footer.anchorMax = new Vector2(.5f, .07f); footer.anchoredPosition = Vector2.zero;
+            if (buttonBackground != null) buttonBackground.color = new Color(.94f, .97f, .92f, .92f);
+            if (buttonLabel != null) buttonLabel.color = new Color32(40, 84, 90, 255);
+        }
+        private void RestoreGoodResultLayout()
+        {
+            var saved = _goodResultLayout; _goodResultLayout = null;
+            if (saved == null) return;
+            saved.Header.Restore(); saved.Heading.Restore(); saved.Footer.Restore();
+            if (saved.Backdrop != null) saved.Backdrop.color = saved.BackdropColor;
+            if (saved.ButtonBackground != null) saved.ButtonBackground.color = saved.ButtonBackgroundColor;
+            if (saved.ButtonLabel != null) saved.ButtonLabel.color = saved.ButtonColor;
+            if (saved.HeadingLabel != null)
+            {
+                saved.HeadingLabel.color = saved.HeadingColor; saved.HeadingLabel.fontSize = saved.FontSize;
+                saved.HeadingLabel.fontSizeMin = saved.MinFont; saved.HeadingLabel.fontSizeMax = saved.MaxFont; saved.HeadingLabel.enableAutoSizing = saved.AutoSize;
+            }
         }
         public IEnumerator Introduction()
         {
+            if (!isActiveAndEnabled) yield break;
+            int generation = ++_introPlaybackVersion;
             _curtain.alpha = 1f; _curtain.blocksRaycasts = false;
-            yield return Say(_introduction);
+            ClearText();
+            // 保持黑场一帧，让原 EndingAudioDirector 先启动星夜，再开始第一段与鼓声。
+            yield return null;
+            if (!isActiveAndEnabled || generation != _introPlaybackVersion) yield break;
+            yield return PlayTimedIntroduction(NarrativeQuotation.Wrap(_introduction), _firstIntroDrumCue, false);
+            if (!isActiveAndEnabled || generation != _introPlaybackVersion) yield break;
+            for (int i = 0; i < _introductionContinuation.Length; i++)
+            {
+                if (i == 0) yield return PlayTimedIntroduction(NarrativeQuotation.Wrap(_introductionContinuation[i]), _secondIntroDrumCue, true);
+                else yield return Say(NarrativeQuotation.Wrap(_introductionContinuation[i]));
+                if (!isActiveAndEnabled || generation != _introPlaybackVersion) yield break;
+            }
+            if (_introductionContinuation.Length == 0) yield return ShowChapterTitle();
+            if (!isActiveAndEnabled || generation != _introPlaybackVersion) yield break;
             yield return Fade(0f, 1f);
+            if (!isActiveAndEnabled || generation != _introPlaybackVersion) yield break;
+            if (!string.IsNullOrWhiteSpace(_arrivalInstruction)) yield return Say(_arrivalInstruction);
         }
-        private IEnumerator Say(string text)
+        private IEnumerator PlayTimedIntroduction(string text, string cueId, bool withTitle)
         {
-            _text.Show(text);
-            while (_text.HasPendingMessages) yield return null;
+            if (!isActiveAndEnabled || _text == null || !_text.isActiveAndEnabled) yield break;
+            int version = _introPlaybackVersion;
+            var cue = _storySfx != null && _storySfx.Library != null ? _storySfx.Library.Resolve(cueId) : null;
+            if (cue == null || cue.Clip == null || !_storySfx.PlayOneShot(cueId, this, true, true))
+            {
+                yield return Say(text);
+                if (!isActiveAndEnabled || version != _introPlaybackVersion) yield break;
+                if (withTitle) yield return ShowChapterTitle();
+                yield break;
+            }
+            float elapsed = 0f, duration = cue.EndSeconds - cue.StartSeconds;
+            float firstBeat = Mathf.Clamp(_starBeatSeconds, .1f, duration);
+            float secondBeat = Mathf.Clamp(_fieldBeatSeconds, firstBeat, duration);
+            float textEnd = withTitle ? Mathf.Max(.1f, firstBeat - .06f) : duration;
+            Func<float> audioClock = () => _storySfx != null && _storySfx.TryGetPlaybackTime(cueId, this, out float value) ? value : duration;
+            if (!_text.ShowAudioTimed(text, audioClock, withTitle ? textEnd * .72f : duration * .68f, textEnd))
+            { _storySfx.StopOwner(this); yield break; }
+            bool first = false, second = false;
+            try
+            {
+                while (isActiveAndEnabled && version == _introPlaybackVersion)
+                {
+                    bool playing = _storySfx.TryGetPlaybackTime(cueId, this, out float sample);
+                    elapsed = playing ? Mathf.Max(elapsed, sample) : duration;
+                    if (withTitle && elapsed >= firstBeat && !first)
+                    { first = true; ClearText(); SetBeatTitle(1); }
+                    if (withTitle && elapsed >= secondBeat && !second)
+                    { second = true; SetBeatTitle(2); }
+                    if (withTitle && second && elapsed >= duration - .6f)
+                        SetChapterTitleAlpha(Mathf.Clamp01((duration - elapsed) / .6f));
+                    if (!playing && elapsed >= duration) break;
+                    yield return null;
+                }
+                // 让专用字幕在同一音频末帧完成，保留自然结束通知。
+                if (!withTitle && _text.HasPendingMessages) yield return null;
+            }
+            finally
+            {
+                if (version == _introPlaybackVersion) { ClearText(); RestoreBeatTitle(); SetChapterTitleAlpha(0f); }
+            }
+        }
+        private void SetBeatTitle(int characters)
+        {
+            if (_chapterTitle == null) return;
+            _chapterTitle.gameObject.SetActive(true);
+            if (_chapterTitle is TMP_Text text)
+            {
+                text.text = NarrativeQuotation.Wrap("星野");
+                text.maxVisibleCharacters = characters == 1 ? 2 : int.MaxValue;
+            }
+            else if (_chapterTitle is Image image)
+            {
+                EnsureChapterTitleQuotes();
+                if (!_titleBeatLayout)
+                {
+                    _titleBeatLayout = true; _titleOriginalType = image.type; _titleOriginalFill = image.fillMethod;
+                    _titleOriginalOrigin = image.fillOrigin; _titleOriginalAmount = image.fillAmount; _titleOriginalClockwise = image.fillClockwise;
+                }
+                // 原手写星野图在两字间的透明区切分显示，不修改或重新生成美术。
+                image.type = Image.Type.Filled; image.fillMethod = Image.FillMethod.Horizontal; image.fillOrigin = 0;
+                image.fillAmount = characters == 1 ? .47f : 1f;
+            }
+            SetChapterTitleAlpha(1f);
+            if (characters == 1 && _chapterQuoteRight != null) _chapterQuoteRight.alpha = 0f;
+        }
+        private void RestoreBeatTitle()
+        {
+            if (_titleBeatLayout && _chapterTitle is Image image)
+            {
+                image.type = _titleOriginalType; image.fillMethod = _titleOriginalFill; image.fillOrigin = _titleOriginalOrigin;
+                image.fillAmount = _titleOriginalAmount; image.fillClockwise = _titleOriginalClockwise;
+            }
+            _titleBeatLayout = false;
+        }
+        /// <summary>按实际丢失的感官选择诗句；None 仅由额外的精神力确认调用。</summary>
+        public IEnumerator SenseLossNarration(SenseKind kind)
+        {
+            int passage = kind == SenseKind.Vision ? 1 : kind == SenseKind.Hearing ? 2 :
+                kind == SenseKind.Smell ? 3 : kind == SenseKind.Touch ? 4 : kind == SenseKind.None ? 5 : 0;
+            if (passage > 0) yield return DeathNarration(passage);
+        }
+
+        /// <summary>复用既有五段黑场诗句表现，序号由感官映射决定，不再由死亡次数调用。</summary>
+        public IEnumerator DeathNarration(int deathCount)
+        {
+            if (_deathNarrations == null || _deathNarrations.Length == 0) yield break;
+            HideMenu(); ClearText();
+            yield return Fade(1f, .35f);
+            yield return Say(NarrativeQuotation.Wrap(_deathNarrations[Mathf.Clamp(deathCount - 1, 0, _deathNarrations.Length - 1)]));
+            yield return Fade(0f, .35f);
+        }
+        private IEnumerator Say(string text, bool playDrum = false)
+        {
+            if (_text == null || string.IsNullOrWhiteSpace(text)) yield break;
+            if (playDrum)
+            {
+                ClearStoryDrumSubscription();
+                string expected = text.Replace("\r\n", "\n").Replace('\r', '\n');
+                _storyMessageBegan = (message, priority) =>
+                {
+                    if (message?.Replace("\r\n", "\n").Replace('\r', '\n') != expected) return;
+                    ClearStoryDrumSubscription();
+                    _storySfx?.PlayOneShot(_storyDrumCue, this, true, true);
+                };
+                _text.MessageBegan += _storyMessageBegan;
+            }
+            try
+            {
+                if (!_text.Show(text)) yield break;
+                while (_text.HasPendingMessages) yield return null;
+            }
+            finally { if (playDrum) ClearStoryDrumSubscription(); }
+        }
+        private void ClearStoryDrumSubscription()
+        {
+            if (_text != null && _storyMessageBegan != null) _text.MessageBegan -= _storyMessageBegan;
+            _storyMessageBegan = null;
+        }
+        private IEnumerator ShowChapterTitle()
+        {
+            ClearText();
+            if (_chapterTitle == null) { yield return Say(NarrativeQuotation.Wrap("星野")); yield break; }
+            if (_chapterTitle is TMP_Text label)
+            {
+                label.text = NarrativeQuotation.Wrap("星野");
+                label.maxVisibleCharacters = int.MaxValue;
+            }
+            else EnsureChapterTitleQuotes();
+            _chapterTitle.gameObject.SetActive(true);
+            SetChapterTitleAlpha(0f);
+            try
+            {
+                yield return FadeChapterTitle(1f, _chapterTitleFadeSeconds);
+                float held = 0f;
+                while (held < _chapterTitleHoldSeconds) { held += Time.unscaledDeltaTime; yield return null; }
+                yield return FadeChapterTitle(0f, _chapterTitleFadeOutSeconds);
+            }
+            finally { SetChapterTitleAlpha(0f); }
+        }
+        private void SetChapterTitleAlpha(float alpha)
+        {
+            // 图片与两侧符号共用原淡入淡出，不另起计时器；禁用时也统一清零。
+            if (_chapterQuoteLeft != null) _chapterQuoteLeft.alpha = alpha;
+            if (_chapterQuoteRight != null) _chapterQuoteRight.alpha = alpha;
+            if (_chapterTitle == null) return;
+            // TMP 的 color 比较使用近似相等；直接写 alpha 确保旧标题最后归零。
+            if (_chapterTitle is TMP_Text label) { label.alpha = alpha; return; }
+            Color color = _chapterTitle.color; color.a = alpha; _chapterTitle.color = color;
+        }
+        private void EnsureChapterTitleQuotes()
+        {
+            if (_chapterTitle == null || _chapterTitle is TMP_Text ||
+                (_chapterQuoteLeft != null && _chapterQuoteRight != null)) return;
+            TMP_FontAsset font = _heading != null && _heading.font != null ? _heading.font : TMP_Settings.defaultFontAsset;
+            if (font == null) return;
+            // 只为引号复制材质，不改原字库、标题 PNG 或其它字幕的描边。
+            if (_chapterQuoteMaterial == null)
+            {
+                _chapterQuoteMaterial = new Material(font.material)
+                { name = "Starfield Quote Gold", hideFlags = HideFlags.DontSave };
+                _chapterQuoteMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, 0f);
+                _chapterQuoteMaterial.DisableKeyword("UNDERLAY_ON");
+                _chapterQuoteMaterial.DisableKeyword("UNDERLAY_INNER");
+            }
+            if (_chapterQuoteLeft == null) _chapterQuoteLeft = CreateChapterTitleQuote("“", true, font);
+            if (_chapterQuoteRight == null) _chapterQuoteRight = CreateChapterTitleQuote("”", false, font);
+        }
+
+        private TMP_Text CreateChapterTitleQuote(string symbol, bool left, TMP_FontAsset font)
+        {
+            var go = new GameObject(left ? "Chapter Quote Left" : "Chapter Quote Right", typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.layer = _chapterTitle.gameObject.layer; go.hideFlags = HideFlags.DontSave;
+            go.transform.SetParent(_chapterTitle.transform, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(left ? 0f : 1f, .5f);
+            rect.pivot = new Vector2(.5f, .5f);
+            rect.anchoredPosition = new Vector2(left ? -44f : 44f, 0f);
+            rect.sizeDelta = new Vector2(144f, 180f);
+            var quote = go.GetComponent<TextMeshProUGUI>();
+            quote.font = font; quote.fontSharedMaterial = _chapterQuoteMaterial;
+            quote.text = symbol; quote.fontSize = 120f; quote.enableAutoSizing = false;
+            quote.enableWordWrapping = false; quote.alignment = TextAlignmentOptions.Center;
+            // 使用原艺术字主色；只补外围符号，保持原 700×354 图片和星轨构图。
+            quote.color = new Color32(224, 213, 170, 0);
+            quote.maxVisibleCharacters = int.MaxValue; quote.raycastTarget = false;
+            return quote;
+        }
+
+        private void DestroyChapterTitleQuotes()
+        {
+            foreach (TMP_Text quote in new[] { _chapterQuoteLeft, _chapterQuoteRight })
+                if (quote != null)
+                {
+                    if (Application.isPlaying) Destroy(quote.gameObject); else DestroyImmediate(quote.gameObject);
+                }
+            _chapterQuoteLeft = _chapterQuoteRight = null;
+            if (_chapterQuoteMaterial != null)
+            {
+                if (Application.isPlaying) Destroy(_chapterQuoteMaterial); else DestroyImmediate(_chapterQuoteMaterial);
+                _chapterQuoteMaterial = null;
+            }
+        }
+
+        private IEnumerator FadeChapterTitle(float target, float seconds)
+        {
+            float start = _chapterTitle.color.a, elapsed = 0f;
+            seconds = Mathf.Max(.01f, seconds);
+            while (elapsed < seconds)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                SetChapterTitleAlpha(Mathf.Lerp(start, target, Mathf.SmoothStep(0f, 1f, elapsed / seconds)));
+                yield return null;
+            }
+            SetChapterTitleAlpha(target);
         }
         private IEnumerator Fade(float target, float seconds)
         {
@@ -174,18 +565,236 @@ namespace Perception.Ending
         }
         public IEnumerator PlayEnding(EndingBattle.Outcome outcome, SenseKind retained)
         {
-            ClearText(); yield return Fade(1f, 1.2f);
-            if (outcome == EndingBattle.Outcome.None)
+            CancelGoodEndingCg();
+            _endingNarrativeCompleted = false;
+            int playback = ++_endingPlaybackVersion;
+            bool keepGoodResult = false;
+            try
             {
-                if (_noSelfCg != null) yield return PlayClip(_noSelfCg, false);
-                else yield return Say(_noneDescription);
-            }
-            else foreach (var moment in _birth)
-                if ((retained & moment.Sense) != 0)
+                HideMenu(); ClearText(); yield return Fade(1f, 1.2f);
+                if (!CanContinueEnding(playback)) yield break;
+                // 字幕队列自然结束（含打字、停留、淡出）后，才创建或启动任何 CG。
+                // 字幕不可用时留给结果页显示原文，不静默跳过文字直接播放媒体。
+                if (_text == null || !_text.isActiveAndEnabled) yield break;
+                yield return PlayEndingNarrative(outcome, retained, playback);
+                if (!CanContinueEnding(playback) || !_endingNarrativeCompleted) yield break;
+                if (outcome == EndingBattle.Outcome.True && CreateGoodEndingCg())
                 {
-                    if (moment.Clip != null) yield return PlayClip(moment.Clip, (retained & SenseKind.Hearing) != 0);
-                    else yield return Say(moment.Text);
+                    yield return _goodEndingCgInstance.BeginSequence();
+                    if (!CanContinueCg(playback)) yield break;
+                    foreach (var moment in _birth)
+                        if ((retained & moment.Sense) != 0)
+                        {
+                            yield return _goodEndingCgInstance.RevealSense(moment.Sense);
+                            if (!CanContinueCg(playback)) yield break;
+                        }
+                    yield return _goodEndingCgInstance.EndSequence(true);
+                    keepGoodResult = CanContinueCg(playback);
                 }
+                else if (outcome == EndingBattle.Outcome.Partial && CreateBadEndingCg())
+                {
+                    // 完整黑场原文结束后才播放昼夜/山体/雨丝；不在CG中重复字幕。
+                    Menu(string.Empty, string.Empty, _title);
+                    ApplyGoodResultLayout();
+                    _badCgReturnVisible = true;
+                    bool hasMusic = _endingAudio != null && _endingAudio.BeginBadEndingCgMusic(this);
+                    if (hasMusic)
+                        yield return _badEndingCgInstance.PlayLoop(
+                            () => CanContinueEnding(playback) && _endingAudio != null && _endingAudio.IsBadEndingCgMusicPlaying(this),
+                            () => _endingAudio != null ? _endingAudio.BadEndingCgElapsed(this) : 0f);
+                    else yield return _badEndingCgInstance.PlaySequence();
+                }
+                else if (outcome == EndingBattle.Outcome.None)
+                {
+                    if (_noSelfCg != null) yield return PlayClip(_noSelfCg, false);
+                }
+                else foreach (var moment in _birth)
+                    if ((retained & moment.Sense) != 0)
+                    {
+                        if (moment.Clip != null) yield return PlayClip(moment.Clip, (retained & SenseKind.Hearing) != 0);
+                        if (!CanContinueEnding(playback)) yield break;
+                    }
+            }
+            finally
+            {
+                if (playback == _endingPlaybackVersion && !keepGoodResult) CancelGoodEndingCg();
+            }
+        }
+        private string EndingDescription(EndingBattle.Outcome outcome) =>
+            outcome == EndingBattle.Outcome.True ? _trueDescription :
+            outcome == EndingBattle.Outcome.None ? _noneDescription : _partialDescription;
+
+        private static string QuoteParagraphs(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return text;
+            // 结果页回退与逐段演出一致，每一段完整包引号，同时保留原空行。
+            string[] paragraphs = text.Replace("\r\n", "\n").Replace('\r', '\n').Split(new[] { "\n\n" }, StringSplitOptions.None);
+            for (int i = 0; i < paragraphs.Length; i++) paragraphs[i] = NarrativeQuotation.Wrap(paragraphs[i]);
+            return string.Join("\n\n", paragraphs);
+        }
+
+        private IEnumerator PlayEndingNarrative(EndingBattle.Outcome outcome, SenseKind retained, int playback)
+        {
+            bool interrupted = false;
+            Action<int, bool> ended = (id, natural) => { if (!natural) interrupted = true; };
+            ClearEndingTextSubscription();
+            _endingMessageEnded = ended;
+            _text.MessageEnded += ended;
+            try
+            {
+                if (outcome != EndingBattle.Outcome.None)
+                    foreach (var moment in _birth)
+                        if ((retained & moment.Sense) != 0)
+                        {
+                            yield return Say(NarrativeQuotation.Wrap(moment.Text));
+                            if (interrupted || !CanContinueEndingNarrative(playback)) yield break;
+                        }
+                string description = EndingDescription(outcome);
+                if (!string.IsNullOrWhiteSpace(description))
+                    foreach (string paragraph in description.Replace("\r\n", "\n").Replace('\r', '\n')
+                        .Split(new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        yield return Say(NarrativeQuotation.Wrap(paragraph));
+                        if (interrupted || !CanContinueEndingNarrative(playback)) yield break;
+                    }
+                _narratedOutcome = outcome;
+                _endingNarrativeCompleted = true;
+            }
+            finally { if (_endingMessageEnded == ended) ClearEndingTextSubscription(); }
+        }
+        private bool CanContinueEndingNarrative(int playback) =>
+            CanContinueEnding(playback) && _text != null && _text.isActiveAndEnabled;
+        private void ClearEndingTextSubscription()
+        {
+            if (_text != null && _endingMessageEnded != null) _text.MessageEnded -= _endingMessageEnded;
+            _endingMessageEnded = null;
+        }
+        private bool CanContinueEnding(int playback) => isActiveAndEnabled && playback == _endingPlaybackVersion;
+        private bool CanContinueCg(int playback) => CanContinueEnding(playback) && _goodEndingCgInstance != null && _goodEndingCgInstance.IsPresenting;
+
+        private bool CreateBadEndingCg()
+        {
+            if (_badEndingCgPrefab == null || !_badEndingCgPrefab.IsReady) return false;
+            Transform parent = _curtain != null ? _curtain.transform.parent : null;
+            if (!(parent is RectTransform))
+            {
+                var canvas = GetComponentInParent<Canvas>();
+                parent = canvas != null ? canvas.transform : null;
+            }
+            if (parent == null) return false;
+            _badEndingCgInstance = Instantiate(_badEndingCgPrefab, parent, false);
+            _badEndingCgInstance.name = "BadEndingCG 夜海昼夜画面";
+            var rect = (RectTransform)_badEndingCgInstance.transform;
+            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero; rect.localScale = Vector3.one;
+            _badEndingCgInstance.gameObject.SetActive(true); _badEndingCgInstance.EnsureInitialized();
+            int insertion = parent.childCount - 1;
+            Transform narration = DirectChild(parent, _text != null ? _text.transform : null);
+            Transform menu = DirectChild(parent, _menu != null ? _menu.transform : null);
+            if (narration != null) insertion = Mathf.Min(insertion, narration.GetSiblingIndex());
+            if (menu != null) insertion = Mathf.Min(insertion, menu.GetSiblingIndex());
+            _badEndingCgInstance.transform.SetSiblingIndex(insertion);
+            return true;
+        }
+
+        private bool CreateGoodEndingCg()
+        {
+            if (_goodEndingCgPrefab == null) return false;
+            Transform parent = _curtain != null ? _curtain.transform.parent : null;
+            if (!(parent is RectTransform))
+            {
+                var canvas = GetComponentInParent<Canvas>();
+                parent = canvas != null ? canvas.transform : null;
+            }
+            if (parent == null) return false;
+            _goodEndingCgInstance = Instantiate(_goodEndingCgPrefab, parent, false);
+            _goodEndingCgInstance.name = "GoodEndingCG 好结局分层画面";
+            // 预制体资产以有效固定尺寸保存；加入实际 Canvas 后再展开为全屏，供子层等比适配。
+            var cgRect = (RectTransform)_goodEndingCgInstance.transform;
+            cgRect.anchorMin = Vector2.zero; cgRect.anchorMax = Vector2.one;
+            cgRect.offsetMin = Vector2.zero; cgRect.offsetMax = Vector2.zero;
+            cgRect.localScale = Vector3.one;
+            _goodEndingCgInstance.gameObject.SetActive(true);
+            _goodEndingCgInstance.EnsureInitialized();
+            // 放在黑幕/旧视频之后、原旁白和菜单之前，保证黑底承接及功能按钮可见。
+            int insertion = parent.childCount - 1;
+            Transform narration = DirectChild(parent, _text != null ? _text.transform : null);
+            Transform menu = DirectChild(parent, _menu != null ? _menu.transform : null);
+            if (narration != null) insertion = Mathf.Min(insertion, narration.GetSiblingIndex());
+            if (menu != null) insertion = Mathf.Min(insertion, menu.GetSiblingIndex());
+            _goodEndingCgInstance.transform.SetSiblingIndex(insertion);
+            return true;
+        }
+        private static Transform DirectChild(Transform parent, Transform child)
+        {
+            if (child == null || child == parent) return null;
+            while (child.parent != null && child.parent != parent) child = child.parent;
+            return child.parent == parent ? child : null;
+        }
+        private void ApplyCgCaption(Transform canvasParent)
+        {
+            if (_text == null) return;
+            TMP_Text label = _text.GetComponent<TMP_Text>();
+            if (label == null) label = _text.GetComponentInChildren<TMP_Text>(true);
+            if (label == null) return;
+            RectTransform rect = label.rectTransform;
+            _cgCaption = new CaptionState
+            {
+                Label = label, Parent = rect.parent, SiblingIndex = rect.GetSiblingIndex(),
+                AnchorMin = rect.anchorMin, AnchorMax = rect.anchorMax, Pivot = rect.pivot,
+                SizeDelta = rect.sizeDelta, AnchoredPosition = rect.anchoredPosition3D,
+                Scale = rect.localScale, Rotation = rect.localRotation, Color = label.color,
+                FontSize = label.fontSize, FontSizeMin = label.fontSizeMin, FontSizeMax = label.fontSizeMax,
+                AutoSize = label.enableAutoSizing, WordWrapping = label.enableWordWrapping, Alignment = label.alignment,
+                Reparented = rect.parent != canvasParent
+            };
+            if (_cgCaption.Reparented)
+            {
+                rect.SetParent(canvasParent, false);
+                rect.SetSiblingIndex(_goodEndingCgInstance.transform.GetSiblingIndex() + 1);
+            }
+            rect.anchorMin = new Vector2(.08f, .03f); rect.anchorMax = new Vector2(.92f, .14f);
+            rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition3D = Vector3.zero; rect.sizeDelta = Vector2.zero;
+            rect.localScale = Vector3.one; rect.localRotation = Quaternion.identity;
+            label.color = new Color32(40, 84, 90, 255);
+            label.fontSize = 30f; label.fontSizeMin = 24f; label.fontSizeMax = 30f;
+            label.enableAutoSizing = true; label.enableWordWrapping = true; label.alignment = TextAlignmentOptions.Center;
+        }
+        private void RestoreCgCaption()
+        {
+            var saved = _cgCaption; _cgCaption = null;
+            if (saved == null || saved.Label == null) return;
+            TMP_Text label = saved.Label; RectTransform rect = label.rectTransform;
+            if (saved.Reparented && saved.Parent != null)
+            {
+                rect.SetParent(saved.Parent, false);
+                rect.SetSiblingIndex(saved.SiblingIndex);
+            }
+            rect.anchorMin = saved.AnchorMin; rect.anchorMax = saved.AnchorMax; rect.pivot = saved.Pivot;
+            rect.sizeDelta = saved.SizeDelta; rect.anchoredPosition3D = saved.AnchoredPosition;
+            rect.localScale = saved.Scale; rect.localRotation = saved.Rotation;
+            label.color = saved.Color; label.fontSize = saved.FontSize;
+            label.fontSizeMin = saved.FontSizeMin; label.fontSizeMax = saved.FontSizeMax;
+            label.enableAutoSizing = saved.AutoSize; label.enableWordWrapping = saved.WordWrapping; label.alignment = saved.Alignment;
+        }
+        private void CancelGoodEndingCg()
+        {
+            if (_endingAudio != null) _endingAudio.StopBadEndingCgMusic(this);
+            if (_badCgReturnVisible) { _badCgReturnVisible = false; HideMenu(); }
+            RestoreGoodResultLayout();
+            // 取消期间清掉尚未播完的 CG 旁白，避免恢复金色样式后闪回旧位置。
+            if (_cgCaption != null && _text != null) _text.Clear();
+            RestoreCgCaption();
+            if (_badEndingCgInstance != null)
+            {
+                _badEndingCgInstance.Cancel();
+                Destroy(_badEndingCgInstance.gameObject);
+                _badEndingCgInstance = null;
+            }
+            if (_goodEndingCgInstance == null) return;
+            _goodEndingCgInstance.Cancel();
+            Destroy(_goodEndingCgInstance.gameObject);
+            _goodEndingCgInstance = null;
         }
         private IEnumerator PlayClip(VideoClip clip, bool audible)
         {
@@ -196,7 +805,7 @@ namespace Perception.Ending
             _video.audioOutputMode = VideoAudioOutputMode.AudioSource;
             _video.controlledAudioTrackCount = 1; _video.SetTargetAudioSource(0, _videoAudio);
             _videoAudio.ignoreListenerPause = true; _videoAudio.mute = !audible;
-            _videoAudio.volume = AudioPreferences.Effects;
+            _videoAudio.volume = AudioPreferences.EffectsVolume(1f);
             _video.Prepare();
             float start = Time.realtimeSinceStartup;
             while (!_video.isPrepared && !_videoFailed && Time.realtimeSinceStartup - start < 10f) yield return null;
@@ -210,8 +819,23 @@ namespace Perception.Ending
         }
         private void OnVideoError(VideoPlayer source, string message) { _videoFailed = true; Debug.LogWarning("结局 CG 播放失败，继续结局：" + message, this); }
         private void OnVideoEnded(VideoPlayer source) => _videoEnded = true;
+        private void OnDisable()
+        {
+            _introPlaybackVersion++; RestoreBeatTitle();
+            CancelEndingPresentation();
+            ClearStoryDrumSubscription();
+            _storySfx?.StopOwner(this);
+            SetChapterTitleAlpha(0f);
+        }
         private void OnDestroy()
         {
+            _introPlaybackVersion++; RestoreBeatTitle();
+            DestroyChapterTitleQuotes();
+            _endingPlaybackVersion++;
+            ClearEndingTextSubscription();
+            CancelGoodEndingCg();
+            ClearStoryDrumSubscription();
+            _storySfx?.StopOwner(this);
             if (_video != null) { _video.errorReceived -= OnVideoError; _video.loopPointReached -= OnVideoEnded; _video.Stop(); }
             if (_videoTexture != null) { _videoTexture.Release(); Destroy(_videoTexture); }
         }

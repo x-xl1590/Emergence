@@ -67,7 +67,8 @@ namespace Perception.Player
                 float x = Mathf.Abs(intent.x), y = Mathf.Abs(intent.y);
                 if (!Mathf.Approximately(x, y)) _direction = x > y ? (intent.x > 0 ? 3 : 2) : (intent.y > 0 ? 1 : 0);
             }
-            _animator.speed = Mathf.Max(0.01f, _playbackSpeed);
+            // 沿用现有四方向素材，疾跑时加快步频；站立/顶墙仍由真实位移判定。
+            _animator.speed = Mathf.Max(0.01f, _playbackSpeed) * (walking ? _motor.SpeedMultiplier : 1f);
             _animator.SetInteger(DirectionId, _direction);
             _animator.SetBool(WalkingId, walking);
         }

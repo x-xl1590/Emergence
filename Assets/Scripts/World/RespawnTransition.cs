@@ -1,4 +1,5 @@
 using UnityEngine;
+using Perception.Level03;
 
 namespace Perception.World
 {
@@ -19,6 +20,10 @@ namespace Perception.World
         [SerializeField, Min(1f)] private float _charactersPerSecond = 16f;
         [Tooltip("上一句消失到下一句开始的间隔，同时用于手动换行停顿。")]
         [SerializeField, Min(0f)] private float _messageGapSeconds = .8f;
+
+        [Tooltip("可选：第二关进入第三关的狐狸吟唱演出；第一关到第二关的雪行 CG 使用目标点上的 Level02SnowEntranceSequence。")]
+        [SerializeField] private Chapter03EntranceSequence _chapter03Entrance;
+        public Chapter03EntranceSequence Chapter03Entrance => _chapter03Entrance;
 
         public bool PlayTransition => _playTransition;
         public Sprite Background => _background;

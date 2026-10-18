@@ -45,6 +45,7 @@ namespace Perception.Ending
         public Outcome Result { get; private set; }
         public int Segment { get; private set; }
         public int ContinueCount { get; private set; }
+        public int DeathCount { get; private set; }
         public Health Health { get; private set; }
         public SenseController Senses { get; private set; }
         public Rigidbody2D PlayerBody { get; private set; }
@@ -90,7 +91,7 @@ namespace Perception.Ending
             {
                 _emptyElapsed += Time.deltaTime;
                 if (_emptyElapsed >= _emptyWalkSeconds)
-                { CurrentPhase = Phase.Cinematic; StartCoroutine(Finish(Outcome.None)); }
+                { CurrentPhase = Phase.Choosing; Freeze(); _view.ShowDeath(ContinueCount, _retained); }
                 return;
             }
             if (!CanTakeHits) return;
@@ -122,6 +123,7 @@ namespace Perception.Ending
         private void OnDied()
         {
             if (CurrentPhase != Phase.Fighting) return;
+            DeathCount++;
             CurrentPhase = Phase.Death; Freeze();
             StartCoroutine(DeathChoice());
         }
@@ -136,6 +138,13 @@ namespace Perception.Ending
         public void ContinueAfterDeath()
         {
             if (CurrentPhase != Phase.Choosing) return;
+            // 四感官全失后仍需一次明确选择；继续只归还原无害行走，不自动放弃精神力。
+            if (_retained == SenseKind.None)
+            {
+                _view.HideMenu(); _view.ClearText();
+                _emptyElapsed = 0f; CurrentPhase = Phase.EmptyWalk; Unfreeze();
+                return;
+            }
             if (_retained == SenseKind.All) ContinueCount++;
             if (_retained == SenseKind.All && ContinueCount >= _requiredContinues) BeginTrueEnding();
             else RestartSegment(true);
@@ -143,11 +152,19 @@ namespace Perception.Ending
 
         public void ChooseAbandon()
         {
-            if (CurrentPhase == Phase.Choosing) _view.ShowSenses(_retained);
+            if (CurrentPhase != Phase.Choosing) return;
+            if (_retained == SenseKind.None) _view.ShowSpiritConfirm();
+            else _view.ShowSenses(_retained);
         }
 
         public void Abandon(SenseKind kind)
         {
+            if (CurrentPhase == Phase.Choosing && _retained == SenseKind.None && kind == SenseKind.None)
+            {
+                CurrentPhase = Phase.Relinquishing;
+                StartCoroutine(RelinquishSpirit());
+                return;
+            }
             if (CurrentPhase != Phase.Choosing || (_retained & kind) == 0 || (kind != SenseKind.Vision && kind != SenseKind.Hearing && kind != SenseKind.Touch && kind != SenseKind.Smell)) return;
             CurrentPhase = Phase.Relinquishing;
             StartCoroutine(Relinquish(kind));
@@ -162,6 +179,8 @@ namespace Perception.Ending
             _retained &= ~kind; ContinueCount = 0;
             Senses.TrySetEnabled(kind, false);
             _barrage.ShatterSense(kind);
+            // 仅实际确认并提交的感官丢失播对应诗句，顺序由本次选择决定。
+            yield return _view.SenseLossNarration(kind);
             // 保留现存弹丸，让目标感官碎散，其余感官继续；不能重置系统吞掉特效。
             if (_retained != SenseKind.None) RestartSegment(true);
             else
@@ -170,6 +189,13 @@ namespace Perception.Ending
                 _emptyElapsed = 0f;
                 CurrentPhase = Phase.EmptyWalk; Unfreeze();
             }
+        }
+
+        private IEnumerator RelinquishSpirit()
+        {
+            _view.HideMenu(); _view.ClearText();
+            yield return _view.SenseLossNarration(SenseKind.None);
+            yield return Finish(Outcome.Partial);
         }
 
         private void RestartSegment(bool preserveBarrage = false)
@@ -223,6 +249,8 @@ namespace Perception.Ending
         }
         private IEnumerator Finish(Outcome outcome)
         {
+            // 保留旧枚举与接口兼容，但实际全放弃结果统一归入迷失夜海。
+            if (outcome == Outcome.None) outcome = Outcome.Partial;
             CurrentPhase = Phase.Cinematic; Result = outcome; Freeze(); _barrage.Clear(); _view.HideMenu();
             yield return _view.PlayEnding(outcome, _retained);
             CurrentPhase = Phase.Result;

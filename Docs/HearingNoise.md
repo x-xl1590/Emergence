@@ -45,3 +45,19 @@
 2026-10-06：Unity 2022.3.62f3 隔离工程脚本编译通过；噪声集成检查输出 HEARING_NOISE_PASS，既有听觉及触觉回归分别输出 HEARING_PASS、TOUCH_PASS。测试音频使用临时生成的静音 Clip 检查播放状态和增益上限，不代表实际听感通过。尚未验证目标平台构建和最终声纹观感。
 
 手动体验：调整区域覆盖岔路和有用的 NPC → 开启听觉观察红弧积累 → 临界前按 2，观察余量缓慢消退 → 重新开启验证继承余量 → 持续聆听至死亡，确认回到当前重生点且负荷清零。填入 Clip 后，用耳机确认歌声仍可辨认，调节 Max Volume 与 Minimum Noise Gain。自动测试不能替代实际听感、视觉观感及目标平台构建验收。
+
+
+## 第二关雪鸮叫声（2026-10-18）
+
+用户确认叫声频率随听觉负荷加快。当前 GameScenes 只有一个噪声区，中心 (68.36,21.75)、范围 3.34×9.21，覆盖第二关三只雪鸮与出口通道；保持20秒过载、6秒恢复、75%预警、原伤害及红色声纹。
+
+- `Assets/Audio/Level02Owl/Level02_OwlCall_Source.mp3` 保存用户《雪鸮叫声.mp3》原始字节。
+- `Level02_OwlCall.wav` 从原文件4.45～5.38秒提取完整单叫，0.93秒，44.1kHz立体声；前10ms、后25ms轻淡入出避免切点杂音，没有变速、变调或归一化。
+- 原 `HearingNoiseArea` 的 `_repeatCalls` 勾选，`_clip` 引用该单叫；`_calmCallGap=2.4`、`_criticalCallGap=0.12` 是完整叫声之后的空隙。两次起声间隔约3.33秒逐渐减到1.05秒（实际按每帧当前负荷计算）。
+- `HearingNoiseArea.RepeatCalls/GetCallGap` 仅提供播放配置；`HearingNoisePresenter` 复用唯一 Hearing Noise Audio 声部。完整播完才等待下一声，pitch=1，不新增音频管理器或修改负荷。其他区域默认关闭此模式，继续循环噪声。
+- 听觉关闭事件和OnDisable立即停音；离区、死亡、区域禁用或素材清空时在LateUpdate停音。Time.timeScale=0或Listener暂停时不补播、不误判结束；重生沿用原负荷归零恢复慢节奏。音效滑条、手机音量上限保持原链路。
+- 三个雪鸮 `WorldAudioRelay._enemyNoticeEmitter` 留空，停止混入旧影兽咆哮。只解除这三处声音驱动，保留原Emitter对象、脚步、巡逻、追逐、碰撞和攻击。
+
+本轮真实隔离Play结果与未验证范围见任务交付报告；未操作主编辑器、未写正式存档或PlayerPrefs。
+
+本轮验证：49 PASS / 0 FAIL / 0 Error。仅本次音频/听觉相关专项，未代表全流程通关或最终平台构建。

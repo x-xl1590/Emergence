@@ -1,4 +1,5 @@
 using Perception.Senses;
+using Perception.World;
 using UnityEngine;
 
 namespace Perception.Player
@@ -17,6 +18,9 @@ namespace Perception.Player
         private const int Points = 9;
         private LineRenderer[] _arcs;
         private AudioSource _audio;
+        private HearingNoiseArea _audioArea;
+        private bool _callPlaying;
+        private float _callEndedAt = -1f;
         private SenseController _senses;
         private float _phase;
         private GUIStyle _warningStyle;
@@ -51,30 +55,18 @@ namespace Perception.Player
         private void OnDisable()
         {
             if (_senses != null) _senses.Changed -= OnSenseChanged;
-            if (_audio != null) _audio.Stop();
+            StopAudio();
             if (_arcs != null) foreach (var arc in _arcs) arc.enabled = false;
         }
         private void OnSenseChanged(SenseChange change)
         {
-            if (change.Kind == SenseKind.Hearing && !change.IsEnabled) _audio.Stop();
+            if (change.Kind == SenseKind.Hearing && !change.IsEnabled) StopAudio();
         }
         private void LateUpdate()
         {
             float amount = _load != null && _load.isActiveAndEnabled ? _load.Load : 0f;
             bool exposed = _load != null && _load.IsExposed;
-            var clip = exposed ? _load.CurrentArea.Clip : null;
-            if (clip == null) _audio.Stop();
-            else
-            {
-                if (_audio.clip != clip || !_audio.isPlaying)
-                {
-                    _audio.clip = clip;
-                    // 噪声区域一直存在，重新聆听接入当前进度，不由听觉开关重启世界。
-                    if (clip.length > 0f) _audio.time = Mathf.Repeat(Time.time, clip.length);
-                    _audio.Play();
-                }
-                _audio.volume = Mathf.Clamp01(_maxVolume) * Mathf.Lerp(0.15f, 1f, amount) * Perception.UI.AudioPreferences.Effects;
-            }
+            UpdateAudio(exposed ? _load.CurrentArea : null, amount);
             if (exposed) _phase += Time.deltaTime * Mathf.Lerp(2f, 12f, amount);
             int count = amount > 0f ? Mathf.CeilToInt(amount * ArcCount) : 0;
             for (int i = 0; i < ArcCount; i++)
@@ -98,6 +90,53 @@ namespace Perception.Player
                 line.widthMultiplier = Mathf.Lerp(0.008f, 0.032f, amount);
             }
         }
+        private void UpdateAudio(HearingNoiseArea area, float amount)
+        {
+            var clip = area != null && area.isActiveAndEnabled ? area.Clip : null;
+            if (clip == null) { StopAudio(); return; }
+            bool repeat = area.RepeatCalls;
+            if (_audioArea != area || _audio.clip != clip || _audio.loop == repeat)
+            {
+                StopAudio();
+                _audioArea = area;
+                _audio.clip = clip;
+                _audio.loop = !repeat;
+                _audio.pitch = 1f;
+            }
+            _audio.volume = Perception.UI.AudioPreferences.EffectsVolume(_maxVolume, _maxVolume) * Mathf.Lerp(0.15f, 1f, amount);
+            // Listener 暂停时 isPlaying 可能为 false，不能误当一声结束或补播新叫声。
+            if (Time.timeScale <= 0f || AudioListener.pause) return;
+            if (!repeat)
+            {
+                if (!_audio.isPlaying)
+                {
+                    // 持续噪声仍接入世界当前进度，不因重新聆听从头重播。
+                    if (clip.length > 0f) _audio.time = Mathf.Repeat(Time.time, clip.length);
+                    _audio.Play();
+                }
+                return;
+            }
+            if (_callPlaying)
+            {
+                if (_audio.isPlaying) return;
+                _callPlaying = false;
+                _callEndedAt = Time.time;
+            }
+            // 只缩短完整叫声之后的空隙；使用原声部，不叠音，也不改变音高。
+            if (_callEndedAt >= 0f && Time.time - _callEndedAt < area.GetCallGap(amount)) return;
+            _audio.time = 0f;
+            _audio.Play();
+            _callPlaying = true;
+        }
+
+        private void StopAudio()
+        {
+            if (_audio != null) { _audio.Stop(); _audio.clip = null; }
+            _audioArea = null;
+            _callPlaying = false;
+            _callEndedAt = -1f;
+        }
+
         private void OnGUI()
         {
             if (_load == null || !_load.isActiveAndEnabled || !_load.IsCritical) return;

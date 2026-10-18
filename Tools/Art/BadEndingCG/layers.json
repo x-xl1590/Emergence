@@ -1,0 +1,41 @@
+{
+  "source_PSD": "C:\\Users\\hecai65647\\Desktop\\雨结束.psd",
+  "source_sha256": "6498b6feeb099ef6fc459b19dbcdac98c5c36d481a2d8977eb6ca3536635e1ae",
+  "canvas": [
+    2101,
+    2040
+  ],
+  "character_bounds": [
+    1072,
+    1067,
+    1267,
+    1301
+  ],
+  "native_layers": {
+    "far": [
+      1
+    ],
+    "near": [
+      2
+    ],
+    "static_character": [
+      10
+    ],
+    "black_rain": [
+      3
+    ]
+  },
+  "excluded": [
+    "typography",
+    "panel borders",
+    "merged baked rain layers",
+    "other panels"
+  ],
+  "files": {
+    "BadEnding_FarFactory.png": "aa8104ab97794665cd25303550a608254a382b8c657bb3b403ce7200a972ea6d",
+    "BadEnding_NearMountain.png": "68db7529505722a535719ea3e6528c313c0ba8abe839f9d7cb36e1c009f6f8b7",
+    "BadEnding_StaticCharacter.png": "24a1bdd866fdcd55fcf015541f911f530b65a0945d0311e83c5714c57b9e10f3",
+    "BadEnding_BlackRain.png": "67fdd2c74c2fcf8c5aa5e98f500b937bd5b64a5821507d4b738d31a92108d541"
+  },
+  "animation": "Day to dusk to night; far/near terrain moves upper-left; stationary original character; original black rain layer scrolls down-right within the composition."
+}

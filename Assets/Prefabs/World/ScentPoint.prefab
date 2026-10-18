@@ -49,7 +49,7 @@ MonoBehaviour:
   - {x: 0, y: 0}
   - {x: 1.5, y: 0}
   - {x: 3, y: 0.5}
-  _color: {r: 0.65, g: 0.3, b: 0.28, a: 0.3}
+  _color: {r: 0.9490196, g: 0.6392157, b: 0.6392157, a: 0.3}
   _radius: 0.55
   _width: 0.35
   _density: 1

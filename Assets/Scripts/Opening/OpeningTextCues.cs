@@ -38,7 +38,7 @@ namespace Perception.World
             {
                 if (entry == null || entry.Fired || !Reached(entry)) continue;
                 entry.Fired = true;
-                if (entry.Cue != null) entry.Cue.Play();
+                if (entry.Cue != null) entry.Cue.TryPlayQuoted();
             }
             if (_flow.CurrentPhase == LevelFlow.Phase.Playing) _finished = true;
         }

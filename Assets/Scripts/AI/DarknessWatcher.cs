@@ -72,7 +72,7 @@ namespace Perception.AI
             if (!_observer.HasVision) SetActivated(true);
             // 开启视觉不会清除激活状态；只有进入玩家视觉距离才致死，墙体不遮挡。
             if (IsActivated && _observer.CanSee(transform, true))
-                _health.TryApplyDamage(_health.CurrentHealth);
+                _health.TryApplyDamage(_health.CurrentHealth, 0f, Health.DamageSource.StoneAngel);
         }
 
         private void SetActivated(bool value)
@@ -100,7 +100,7 @@ namespace Perception.AI
             // 每次接触重新检查区域与感官，避免离区后收到旧物理消息仍然致死。
             Evaluate();
             if (IsActivated && !_observer.HasVision && _health != null && !_health.IsDead)
-                _health.TryApplyDamage(_health.CurrentHealth);
+                _health.TryApplyDamage(_health.CurrentHealth, 0f, Health.DamageSource.StoneAngel);
         }
 
         private void ResetAfterDeath()

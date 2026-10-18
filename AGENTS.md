@@ -1,5 +1,9 @@
 # 《感知 / Perception》项目规范
 
+- 第一关CG字幕（2026-10-18最新用户要求）：当前主工程编排配字全部默认打字机，覆盖此前第一关CG整句要求；画面淡入后开始，默认12字/秒，Tools编辑器总设置可调。运行时与预览共用Level01CgSubtitleReveal，完整文本排版不跳动，每图重置；仅第一关CG，不全局改ScreenTextPresenter/诊断/诗歌/NPC。详见Docs/Level01CgEditor.md。
+
+- 第一关 CG Tools 编辑器（2026-10-18最新用户更正）：已迁入当前主工程，入口 `Tools/第一关 CG 编辑器`（另有 `Tools/渐生/第一关 CG 编辑器`）。唯一编排来源为 `Assets/Data/Level01/Level01CgTimeline.asset`，原 Sequence._timeline 绑定；预览与游戏共用Layout，整句字幕按镜头同步，地图额外对话逐项修改。原 Flow/Presentation 仍拥有暂停/解锁/回滚，播放器只管临时画布。保留主工程诊断音同步、感官符号音频通知及其它玩法；不要用FX整份脚本覆盖主工程。使用与职责/实际类图见Docs/Level01CgEditor.md。
+
 - hecai3 已按用户选择接入美术、标题/NPC 外观、首次视觉 CG 和音频；保留本地字体、菱形颜色、移动/机关/存档、第五关及结局玩法，不接星野原型、移动端或结局按钮动效。视觉 CG 由 Level01VisionCgSequence 经原 SenseUnlockPresentation/Flow 驱动，替代第一关旧拾取文字与重复 Gain vision 对话；其他感官沿用原流程。RegionalVisionMask **仅挂第四关 L04_浅色地面**，Local Area 按实际铺地矩形设置，不使用带空白的 Tilemap 包围盒，不挂第三关。死亡只播短碎裂，不播死亡 BGM；备用音频入口不自动触发。具体类职责、区域、接线与验证入口见 Docs/CurrentArchitecture.md 的“hecai3 选择性接入”。
 
 - 第一、二关机关采用“逻辑根＋Visual 子对象”：PressurePlate/Door 保留原逻辑根、碰撞与存档身份，图片和 CartoonCourtyardMechanismVisual 收回对应机关，不再集中到 Integrated Presentation。表现只换图/显隐，不逐帧改 Transform；偏移、旋转、缩放由子层级继承。Integrated Presentation 保留地形、灯光和纯装饰。模板见 Assets/Prefabs/World/Mechanisms；使用与接线见 Docs/MechanismEditing.md。不要恢复先前集中机关美术的方案。
@@ -157,3 +161,59 @@
 - 双压力板触觉蓄力装置已实现：两个原压力板同时按下才激活/显示进度；激活且玩家在区域内开启触觉才增长，关闭触觉或离区渐退，与视觉无关。任一板失活立即停用、清零并隐藏进度；未完成死亡清零，满后本局永久开门。两板自身 Door 应留空，由装置控制目标门。第五关原对象上 ChargeAreaVisual 读取 BoxCollider2D 的 Size/Offset 绘制淡金线，激活出现、随进度变亮/回退变暗、失活隐藏；与进度条一样无视觉仍可见，不登记到普通世界视觉隐藏列表，不改变碰撞或蓄力规则。见 Docs/DualPlateCharge.md。
 
 - 结局使用独立 EndingScene，GameScenes 仅留第五关入口/检查点，要求四感官已解锁。有槽位时进入前保存，结局状态不覆盖关卡存档。固定矩形场地生存180秒、三个60秒阶段；死亡重试当前阶段、满血回中心、当前计时清零，完成阶段不清屏。EndingBattle 管计时/三结局，EndingBarrage/EndingProjectile 管四感官编排/共享材质粒子，EndingView 使用常驻 UGUI 和可配置文案/空 CG。放弃仅死亡选择可做、本局不可逆，原符号 PlayReverse 倒放后关闭；完整四感官五次坚持或完成180秒都是真结局，部分保留完成为普通结局，全放弃短暂过渡后行至无我。不得恢复按Y通关或四类共用固定安全走廊。普通关卡重生与触觉弹幕规则保持原样，实际类图与配置见 Docs/CurrentArchitecture.md 的独立结局章节。
+
+- 2026-10-18 字体按用户最终范围：仅 NPC 对话正文和人名用纯黑得意黑、无描边；主标题按最新要求恢复合并前 hecai/01a3c48 的四枚原手绘 PNG 深灰字、停用旧 TMP，制作名单左下图标与长文恢复并补飞机美术，见 Docs/TitleCredits.md。其他文本沿用原样。结局“继续感受”为原生黑金框＋固定金字（用户2026-10-18最新要求，已取消七色循环），“放弃一种感官”仅外围流血，中心无血色填充；新要求替代此前不接结局按钮动效的限制。GameTypography 只对两个 NPC TMP 引用使用，不得全局套用 NPC 字体或颜色。资源/类职责/接线见 Docs/Typography.md。
+
+- 获得感官音效（2026-10-18）：正向符号开始充能、实际绘制满时叮一次，现2.8秒；四感官共用原SfxManager及音效滑条，作为演出反馈可在未有听觉/Listener暂停时播放。SenseUnlockAudioFeedback只管owner声部，取消/禁用停声；结局倒放、静态预览、开场飞行不触发。Director仅消费本次已接管的旧获得音，普通切换和失败回退保留。资源、CC0来源和接线见Docs/SenseAcquireAudio.md。
+
+- 疾跑与手机输入（2026-10-18）：按用户新要求接入移动端最小摇杆与交互/疾跑复用键，替代此前不接移动端的范围限制。左右Shift或无目标时按住手机动作键使用玩家1.6倍速度；原ActorMotor旧调用/怪物/开场仍倍率1。共享InteractionController候选，跑进交互范围只停跑，松开再按才交互；暂停/对话/死亡/失焦/禁用清持有。新手机层在原Game HUD下，复用PNG/非NPC字体与原EventSystem，不搬动旧感官行或桌面UI。详见Docs/PlayerSprint.md。
+
+- 星天气中央引导（2026-10-18）：原双板天气真正切星星后0.4秒、玩家可操作且字幕空闲时，StarWeatherCenterHint通过原淡金无框ScreenTextPresenter显示“星光亮了。走进中央光框，开启触觉。”，本次场景一次；已有中央蓄力/完成跳过，不增加暂停、对话或玩法。用户口头第四关按此实际阶段接入，现有层级名L05；详见Docs/StarCenterHint.md。
+
+- 最新手机试玩补齐（2026-10-18）：手机开场按住/松开屏幕复用原 W 四次挣脱，不跳过演出；EndingScene 原 Canvas 复用同款移动/疾跑控件并绑定结局玩家，冻结/失焦沿用现有门控。电脑原操作与所有既有美术、关卡、存档保持不变，见 Docs/PlayerSprint.md。
+
+- 工厂至星野衔接（2026-10-18用户再次确认）：原排污管道/黑海原文后，原EndingScene Intro播放星夜，两段诗真实起句时各一次鼓声，随后独立淡金“星野”标题整图淡入。标题按用户要求改为程序化轮廓/星轨艺术字PNG，Image保留比例；Graphic字段仍兼容旧TMP，生成脚本和OFL保留Tools/Art/StarfieldTitle。通关离场专用遮幕纯黑，标题不再用普通打字机或敲鼓；保留原玩法提示到黑幕淡开后，不改资格/存档/传送/战斗规则。参数、原文与范围见Docs/StarNightArrival.md。
+
+- 结局先文字后 CG（2026-10-18最新要求）：EndingView 在黑场完整等待原出生旁白与对应结局原文的打字/停留/淡出后，才创建分层 CG 或启动视频；普通和无我分支同序。长文按原空行分段，CG不交错字幕、不挪动或改色原旁白。结果页不重复同一结局已播原文，直接结果/字幕不可用仍保留正文回退；取消阻止旧CG继续。用户已要求暂停打包，未经后续指令不恢复构建。见 Docs/GoodEndingCG.md。
+
+- 感官诗与精神力最后选择（2026-10-18最新用户确认）：诗句按实际确认放弃的感官对应，随玩家选择顺序播放，不再按死亡数轮播。四感官全失后原3秒无害行走只到最后二选一，必须额外确认“放弃精神力”才播精神诗并进入已有夜海BE；继续不恢复感官或累计HE。保留四感官五次坚持/180秒HE、部分放弃原180秒BE，以及先完整文字再CG。None枚举保留兼容，实际结果归Partial；不改存档或其他死因链路。见Docs/StarNightArrival.md。
+
+- 第四章工厂入口（2026-10-18用户最终要求）：两张最新JPG原样逐格，不重画/换字/重做气泡；每行RTL，包括两页下方行。第三关正确出口→漫画→工厂显露→原主角对话框三句→恢复移动→走到上方宽阔主厂区→顶部76号得意体金色“雨幕如帘，檐下幽暗”。FactoryArrivalStory实现原ICheckpointTransferStory，只在成功落地后接原DialogueFlow，不接管传送或第二套暂停；完成令牌碰撞关闭，标题不阻挡移动。原PlayerRespawn/会话/音乐/机关/存档保持。旧拆字/新气泡/补画方案未接入。见Docs/Chapter04EntranceComic.md。
+
+- 剧情双引号（2026-10-18最新用户要求）：NarrativeQuotation给旁白、诗句及章节/结局标题外包一对中文“……”，原有引号不重复、原文/换行保留；作者显式标记的内心独白（……）不外套引号。内心独白按实际文案补括号，不按Player或region会话一刀切；工厂“有人吗”和狐狸面对面对白保持。星野保留原PNG，只叠加同淡入淡出的引号。机器诊断、按钮、HUD、主菜单手绘Logo和原漫画内字不全局改。FactoryArrivalStory在三句原会话结束后等待玩家走进主厂区Rect，再出现原76号得意体金字，不改走廊/碰撞/暂停。见Docs/NarrativeQuotation.md。
+
+- 夜海BE动态CG（2026-10-18）：EndingView的Partial先完整原四段黑场文字，再播放BadEndingCG.prefab；BadEndingCgSequence只管原PSD分层的昼夜/山体左上视差/静止人物，BadEndingRainGraphic只画动态装饰雨丝。三张PNG约273KiB，不带PSD/文字/气泡/静态雨合并层；取消代次与销毁检查防止旧协程访问已销毁对象。HE、实际感官丢失诗/精神力额外确认、180秒玩法、原音频/暂停/存档保持。见Docs/BadEndingCG.md；用户暂停打包仍有效。
+
+- 坏结局恢复程序雨（2026-10-18最新用户要求）：撤回局部放大/大幅跟拍，恢复原整幅构图和轻微环境视差（far -90/65、near -28/20）；人物固定。BadEndingRainGraphic恢复170条程序生成雨丝，随原演出时钟和昼夜变化，不再滚动黑雨PNG。原14秒/原文先CG后结果顺序、HE和玩法/暂停/存档不变。用户已再次明确要求Windows与APK打包，替代此前暂停构建。见Docs/BadEndingCG.md。
+
+- 二至三入口狐狸吟唱（2026-10-18最新更正）：旧 Chapter03Entrance 黑场对话框/狐狸立绘层级保持移除；原检查点过渡结束、地图恢复后，由现有 Level03FoxChant 先播放吟唱，1秒后用专用 ScreenTextPresenter 将原四句诗按整句淡入/停留/淡出依次播放。金色得意体、无框无描边，保留中文双引号；不使用打字机。关闭听觉/暂停/普通剧情让位时暂停并保留当前句，交谈、死亡、转去其它检查点时结束；读档不补播入场。复用原 SfxManager、玩家/检查点与地图内狐狸，不新增全局状态。普通对白、假路坠落漫画、第一至第二雪行 CG 保留。见 Docs/Chapter03Entrance.md。
+
+- 首次雨伤反馈（2026-10-18最新试玩要求）：原FirstRainHitHint收到真实非致死雨伤后先等待0.5秒，再申请原DialogueFlow；命中当帧/暂停不计等待，重复雨伤不重置，死亡/复活/禁用取消待播，实际开对白才消费原一次性令牌。原ProjectileHitPresenter显式引用主角Renderer做0.22秒红闪并恢复原色；原GameplayAudioDirector选择专用RAIN_PLAYER_HIT短音（原素材+8dB，无削波），仍遵守听觉/音效滑条，不改全局音量或伤害。现有「（好烫！这雨为什么是热的？）」半身提示与死亡黑场独立。见Docs/FirstRainHit.md。
+
+
+- 工厂 NPC（2026-10-18最新用户要求）：取消临时白狐，按用户旧包恢复 Singing NPC (4) 赤狐原世界坐标 (191.8,7.17)、原图/meta、四句原文和相关配置；复用当前脚本/原UI，保留其他关卡与机关。所有固定 ScentPath/ScentPoint 及新建默认统一淡红 #F2A3A3，原 alpha/路径/文字/嗅觉显隐不变；玩家临时轨迹保持。此前第三关狐狸回访删句、雪洞仅首次成功坠落播CG规则继续保留。见 Docs/FactoryGuideNpc.md 与 Docs/ScentMarkers.md。
+
+- 第三关 PSD 坠落 CG 与落地独白（2026-10-18最新要求）：使用用户《未命名作品.psd》的原画四格，按踩裂冰面→跨格坠落→惊叫特写→地下落地叠加；0/1.6/3.4/5.2 秒开始、各淡入0.35秒、整页停留2.2秒，白纸底与80%安全区完整等比留边，不重绘或切断人物。保留原“仅首次成功坠落播CG”门槛，取消不计数；第二次起在原落地揭幕结束0.15秒后复用DialogueFlow对话框显示全括号内心独白，第四次起重复第三段，临时令牌不进存档。原三假路、碰撞、坐标、GUID及其它关卡保持，见Docs/Level03FallComic.md与Docs/Level03FoxStory.md。
+
+- 狐狸告别至工厂连续配乐（2026-10-18最新要求）：最后叫住玩家的会话实际开始且听觉有效时，原Level03FoxStory标记独立DialogueTrigger/SaveIdentity音乐令牌，原GameplayAudioDirector改选BGM_L03_FOX_DEPARTURE_LOOP，复用用户《第二次见狐狸CG》音轨；取消对白不撤销音乐阶段。第三关告别前保留原感官曲，告别后剧情曲优先；同曲跨第四关入口CG与落地继续且不重头，普通暂停/听觉/音乐滑条仍沿用原门控。不新增MonoBehaviour、AudioSource或存档格式，见Docs/Level03FoxStory.md。
+
+- 狐狸语音（2026-10-18用户更正）：对话中不能无限重复笑声。仅第三关狐狸binding改为FOX_DIALOGUE_LAUGH_ONCE，同一原MP3每段会话首个狐狸句只播一次，lineCues清空，换句与听觉刷新都不重播；主角行/取消/关听觉/禁用沿用原owner停声。反馈脚本旧loop字段仅作一次引子兼容，不再调用PlayLoop，旧编辑器绑定也不能恢复循环。用户指定跨第四关的BGM_L03_FOX_DEPARTURE_LOOP是独立音乐，继续循环；不得将语音修复误套为停掉BGM。见Docs/Level03FoxStory.md。
+
+
+- 正确红色路径事件（2026-10-18最新要求）：Level03FoxStory去除三次坠落/FoxFinalDialogue前置；嗅觉开启踩到原真实ScentMarker就接原线索独白，完整结束后仍在路径且听觉开启即接狐狸叫住/原告别音乐，无需另走一步或靠近狐狸。已完整结束仍只播一次；取消离开路径再进入可重试。原路径、台词、SaveIdentity、坠落计数和BGM延续不变；旧距离字段隐藏仅作序列化兼容。见Docs/Level03FoxStory.md。
+
+- 工厂白狐（2026-10-18用户最新更正）：截图中的工厂 NPC 与第三关重复，原 Singing NPC (4) 实例520041758仅将世界图/默认立绘换为既有 Fox/fox.png、显示名白狐、Body缩放0.47。保留原坐标、碰撞、四句密码提示、声音与交互，不恢复临时七句或新增NPC；第三关阿鲁姆及其独立立绘保持。此条取代此前工厂保留赤狐外观的说明，见Docs/FactoryGuideNpc.md。
+
+- 第四章入口素材更新（2026-10-18用户最新要求）：使用《未命名作品(14).psd》《未命名作品(15).psd》的新原画九格，取代此前JPG显示来源；保持每行RTL、原12/19秒淡入、落地对白/主厂区标题和原检查点流程。两处跨格气泡保留完整；源PSD/导出器见Tools/Art/Chapter04EntranceComic，接线与验收见Docs/Chapter04EntranceComic.md。不得从旧JPG重新覆盖本次新稿。
+
+
+- 玩家生命（2026-10-18最新要求）：GameScenes与EndingScene原玩家统一五血，连续五秒实际未受伤后恢复第一滴，之后每秒一滴；暂停/对话/失控/刚体停止不累计，死亡不复生、原复活满血。PlayerHealthRecovery只管计时，Health.TryHeal只管合法回血；原PlayerHealthPresenter接五个菱形与LowHealthVignetteGraphic，2血轻红/1血明显红，3血以上透明，演出隐藏。原瞬时受击红闪、怪物致死、存档和结局流程保持。详见Docs/PlayerHealth.md。
+
+
+- 工厂漫画后配乐（2026-10-18最新用户要求）：两页工厂CG及揭幕期间沿用狐狸告别曲，原PlayerRespawn转场完成后切换用户原文件Level_4_Factory Rain.mp3对应BGM_L04_FACTORY_RAIN循环（.38）；GameplayAudioDirector的可选arrivalSequence仅保持成功入场漫画尾段的旧曲，普通读档/内部检查点不误播。原听觉、暂停、音乐滑条保持，详见Docs/FactoryArrivalMusic.md。
+
+
+- 坏结局整曲循环（2026-10-18最新用户要求）：原四段文字完整结束后，原EndingView通过EndingAudioDirector播放用户《坏结局.mp3》一次（BAD_END_CG，复用现有原声约162秒）；CG按实际音乐进度19秒昼夜往返、轻微山体往返，原人物/雨/宽屏构图保留。期间始终复用“返回标题”按钮，先停止所属演出音乐再走原返回流程；曲终淡出1秒接原结果，不能循环歌曲或提前在EmptyWalk播放。HE、原结果判定/暂停/存档保持。14秒仅为缺少音频配置回退，取代旧固定时长要求；见Docs/BadEndingCG.md。
+
+
+- 星野原声卡点（2026-10-18最新要求）：工厂通关原黑场“霁沿着工厂长长的排污管道……”首个汉字显现时播放用户Level_5_Star Night原曲BGM06；原排污/黑海两句保留，跨EndingScene用一次性纯值采样快照接续，不重头。随后原“光的栅栏”三行使用跟第一句同时出来.mp3，首字起音、整段与原声约9.74秒同长；原“我和你深入…”使用跟第二句一起出来.mp3，4.525/5.405秒分别显示原手写图的星/野，尾声后接原提示。不得重复旧STAR_DRUM_HIT或重写剧情。专用字幕只读音源采样时钟、普通字幕节奏不变，取消恢复标题并停owner声音；见Docs/StarNightOpeningTiming.md。

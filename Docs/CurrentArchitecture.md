@@ -1,5 +1,32 @@
 # 当前代码架构与类图
 
+## 第一关 CG 打字机配字（2026-10-18最新更正）
+
+原 Level01CgTimeline 新增整段字幕打字开关（默认开启）及 12 字/秒速度；新静态 Level01CgSubtitleReveal 只算画面淡入后的可见字符数和预览透明尾字，供现有 Playback/TMP 与 Tools 编辑器共用。Playback 每次进入画面先完整排版，再按时钟限制 maxVisibleCharacters；每图重置，取消仍销毁原临时 Canvas。编辑器保持全文度量，调速度与存资产沿用 Undo/SaveAssetIfDirty；提示不足的画面停留时长。不增加 MonoBehaviour/Update、音频或状态管理器，原 Flow/Presentation 的暂停/解锁/存档链路保持；其它字幕类型不变。详见 Docs/Level01CgEditor.md。
+
+## 第一关 CG 可视编排 Tools（2026-10-18）
+
+用户要求直接接入当前主工程的 Tools 菜单。新增 Level01CgTimeline（ScriptableObject，仅镜头/图片/整句字幕/时间配置）、Level01CgLayout（静态布局计算）、Level01CgTimelinePlayback（普通可销毁临时画布表现类）、Level01CgTimelineWindow（EditorWindow，Undo/拖动排序/字幕配图/分格平移/预览/单独保存资产和场景）。原 Level01VisionCgSequence._timeline 显式指向 Assets/Data/Level01/Level01CgTimeline.asset；原 SenseUnlockFlow → SenseUnlockPresentation → Sequence 调用 Playback.Tick，并消费既有 RevealRequested 完成真实解锁。取消与禁用由原流程回滚/Dispose，不新增音频、输入、暂停或存档管理器。原字幕 Label 只读暴露样式，不改机器诊断的音频限流。编排存在时旧分散CG文案不参与实际播放；其它感官保持原 Symbol 音频通知。Editor预览只计算Layout、无世界状态副作用。详见Docs/Level01CgEditor.md。
+
+```mermaid
+flowchart LR
+  Tools[Level01CgTimelineWindow] --> Data[Level01CgTimeline]
+  Tools --> Layout[Level01CgLayout]
+  Flow[SenseUnlockFlow] --> Presentation[SenseUnlockPresentation]
+  Presentation --> Sequence[Level01VisionCgSequence]
+  Sequence --> Data
+  Sequence --> Playback[Level01CgTimelinePlayback]
+  Playback --> Layout
+```
+
+## 结局文字先于 CG（2026-10-18）
+
+仅调整既有 EndingView 的协程顺序：PlayEnding 先遮黑并隐藏菜单，等待 PlayEndingNarrative 通过原 ScreenTextPresenter 完整播放出生旁白及结局原文，再创建 GoodEndingCgSequence 或启动 VideoPlayer。长篇原文按原空行分段；媒体阶段没有旁白重播或字体/颜色改动。新增私有运行时完成标记与对应 Outcome，仅防止结果页重复已播原文，不持久化、不改变结局判定。ShowResult 的直接/缺少字幕回退仍保留正文；禁用时清理本 View 的字幕与演出版本。没有新组件、场景接线、感官/输入/物理/存档修改。说明与验证入口见 Docs/GoodEndingCG.md 的最新播放顺序。
+
+## 最新试玩的手机输入补齐（2026-10-18）
+
+沿用现有组件：OpeningSequenceController 在手机接受按住屏幕，复用原 W 的释放和四次挣脱；OpeningPrelude 仅替换手机操作提示。EndingScene 的原 Canvas 新增主关卡 MobileControlsView/MobileJoystick/MobileContextActionButton 的副本，显式绑定结局自己的 PlayerController 和 PlayerInputReader，Interaction 留空。原 PlayerController → ActorMotor2D → Rigidbody2D 链路、冻结/恢复与感官限制不变；没有新增流程管理类、物理改动或存档字段。接线、功能文字预算与验收范围见 Docs/PlayerSprint.md“最新试玩打包补齐”。
+
 ## 按检查点切换关卡弹幕（2026-10-17）
 
 新增 `Scripts/World/LevelProjectileActivation` 挂在常驻的 `00_Systems 系统配置/Level Flow`。它只监听原 `PlayerRespawn.CheckpointChanged`，根据显式 Transform 引用控制各关 Weather 根；独立组件避免把关卡内容配置放进通用复活流程或每条发射器。`Awake` 缓存原 Weather 启用配置，`OnEnable` 解析当前检查点并订阅事件，`OnDisable` 退订且停止发射。无逐帧搜索，不更改 PlayerRespawn、弹丸、碰撞或 SaveIdentity。
@@ -976,3 +1003,424 @@ flowchart LR
 `Tests/Editor/Hecai3IntegrationChecks` 为独立编辑器验证入口，不挂场景：引用检查会拒绝重新加载未保存场景；Play 检查只改运行实例并停用存档写入，覆盖第四关边界/视觉反复切换、首次视觉 CG 正常完成/提交前取消/不重复播放、HUD与暂停恢复、死亡短音分支。检查产物保存在忽略的 Logs/Hecai3Integration，不代表平台构建或全流程通关验收。
 
 本轮已在 Unity 2022.3.62f3 编译并完成引用与 Play 检查：第四关遮罩开关和离区释放、首次视觉 CG 播放/取消/不重复、NPC 原听觉与暂停条件、原字体正文无溢出、死亡短碎裂音分支均通过。已查看遮罩、人物/双手 CG 和 NPC 面板截图；原配置静态比对通过 1286 项。尚未执行目标平台构建、全流程通关或所有音轨的听感验收。运行检查退出后恢复编辑场景，不保存测试中的玩家位置、镜头或时间参数。
+
+
+## 2026-10-17 合并同学最新版，仅补 CG 与音乐
+
+按用户最后确认，以 main 的 4377755 为工程基线；颜色、角色外观、地图、机关、死亡与重置规则、菜单和导入配置均沿用该版本。合并前 hecai 的完整快照 01a3c48 保留在 Git 历史。
+
+第一关沿用原 SenseUnlockFlow → SenseUnlockPresentation → Level01VisionCgSequence，由已有 Level01ComicSequence 负责漫画布局与计时：左页四格依次浮现，保留左页后展示右页上下两格，最后居中显示完整庭院第三页。复用 hecai 的 14 张背景/碎片、4 张完整人物和 3 张地板，保留原 GUID；跨格人物与同位八片恢复完整构图。所有画层使用原色 UI 显示，不使用 ComicInvert；整体等比限制在 Screen.safeArea 宽高各 80% 内，不做满屏横滑或庭院纵向取景。旧 Level01_ComicOriginal_02 坠落原画资产保留但不进入第一关序列；第三关假路已按新要求改用专属PSD四格，不覆盖该共享原图。漫画与原拾光立绘之间沿用交叉淡化，暂停、HUD 隐藏、一次性视觉解锁、音乐请求及取消恢复仍由原流程管理；仅精确修改原漫画脚本与场景漫画组件。隔离工程在 16:9、4:3 完整流程得到 288 PASS，两项失败定位为验证工具的 DontSave 查找与 GameView 清理；仅修正工具后的定向短回归为 28 PASS、0 FAIL、0 Error，运行时代码未变。完整范围、16 张实际截图及未验证项见[第一关漫画演出](Level01Comic.md)。
+
+CG 经现有 GameplayAudioDirector.RequestMusic/ReleaseMusic 临时请求第一关配乐，播放期间绕过听觉与暂停门控，结束释放。RoomMusicBinding 只更新音乐选择与额外检查点归属：第三关地上狐狸区域延续上一关 L02 配乐，地下迷宫使用用户指定 BGM_L03_UNDERGROUND_SNOW，风雪沿用 SNOW_AIR_LOOP，雨雪双箱地图使用用户指定的 Factory Rain（BGM_L04_FACTORY_RAIN，2026-10-18 更新），第一关日常留空以使 CG 结束后停乐。音乐库 22 条曲目沿用已测响度增益，8 个偏轻 WAV 沿用相应增益后的音频；音效库、世界画面及碰撞不改动。
+
+
+## 2026-10-18 雨关钢管掩体
+
+雨雪双箱双压板地图（用户称第四关，层级 L05）恢复22束墙边钢管，中央另3束替换三处普通瓦片掩体。每束复用 BoxCollider2D + WallOutline，静态、非触发、VisionBlocker层；50个Renderer登记到原WorldVisualGroup。关闭视觉只隐藏美术，保留碰撞与触觉描边；雨雪弹丸继续读取原ProjectileEnvironmentCollision开关。仅删除所选31格共用碰撞及55格墙体外观，保留共享碰撞对象、其他瓦片和箱子/压板/门。参数及验证见[雨关钢管掩体](RainPipeDecoration.md)。
+
+## 2026-10-18 NPC 专用字体与局部结局外观
+
+用户最终确认：只有 NpcDialogueView 的正文 `_line` 与人名 `_speakerName` 使用纯黑得意黑、无描边；主标题最初恢复 hecai-3 的 LXGW975 圆体深灰字，之后按用户要求改为合并前 hecai/01a3c48 的原手绘文字 PNG 并停用四个旧 TMP，制作名单图标入口与长文亦恢复（美术补飞机），见 Docs/TitleCredits.md。其它78处文字保持迁移前样式。原按钮尺寸和位置、NPC打字机/淡入淡出、菜单点击事件及玩法不变。
+
+GameTypography（Scripts/UI）仅设置传入的两个NPC TMP引用，缓存Resources字体和独立 SmileySans-PlainBlack 材质，不扫描场景或接管流程。两个TMP与材质字面均为纯黑，保留透明度；描边宽度和像素宽度均为0、描边颜色透明。沿用原Shader的UGUI模板/裁剪，宽padding字体图集保留动态多图集与后备字体；旧白边材质和其他文本不变。
+
+EndingContinueTextFlow（Scripts/Ending）挂原“继续感受”文字，只按未缩放时间循环统一七色RGB，保持透明度和原字体；外框复用其它结局按钮的原生黑底四边金线。EndingBloodBorder 挂原放弃按钮的独立子Image，只创建/更新/释放边缘流血材质，中央透明且不接收射线。两者不调用EndingBattle或更改输入与结局规则；本节按用户新要求补充此前“结局按钮动效不接入”的约束。
+
+编辑器 SmileyPixelOutlineSetup 维护图集/材质；TypographyAppearanceInstaller 通过备份和严格对象差异核对一次性保存限定外观；TypographyAppearancePreview 在独立预览场景渲染UGUI副本，检查字体、标题颜色、溢出、纯黑字面和零描边及血边透明，不保存正式场景。详细资源、生命周期和接线见 [Typography.md](Typography.md)。
+
+```mermaid
+flowchart LR
+  Installer[编辑器接线] --> NPC[NpcDialogueView 原正文与人名]
+  NPC --> Style[GameTypography / 纯黑无描边材质]
+  Continue[原继续按钮 TMP] --> Flow[EndingContinueTextFlow]
+  Abandon[原放弃按钮子 Image] --> Blood[EndingBloodBorder]
+  Blood --> Shader[EndingBloodEdge]
+```
+
+
+## 第三关狐狸循环语音与返回对话生气立绘
+
+本次扩充已有 `Assets/Scripts/Audio/NpcDialogueAudioFeedback.cs`，未新增运行时类或第二套音频管理器。该组件仍只读取对话状态、请求表现，不决定台词分支、暂停、感官状态或存档结果。
+
+`NpcAudioBinding` 新增可选 `_speakingLoopCue`，默认空，其他 NPC 保留原引子和单句字音。`GameScenes` 原 Gameplay Audio 上的反馈组件继续连接 `DialogueFlow`、`InteractionController`、`GameplayAudioDirector` 和 `SfxManager`；仅狐狸 `Liar NPC` 的绑定填 `FOX_DIALOGUE_LAUGH_LOOP`。音效库 `Assets/Audio/Libraries/SfxLibrary.asset` 中新增同名 Cue，引用 `Assets/Audio/Level03Fox/Fox_ConversationLaugh.mp3`，配置 Loop 开启、Volume `0.6`、Minimum Interval `0`。原狐狸引子和单句 Cue 保留配置，循环模式下不叠加播放。
+
+`LateUpdate` 读取 `DialogueFlow.IsPlaying`、`IsReading`、当前说话人和 `LineRevision`。只有听觉开启、`GameplayAudioDirector.CanPlayUi` 允许且当前确为狐狸台词时，才通过原 `SfxManager.PlayLoop` 请求该声部。同一狐狸连续发言沿用相同 owner/Cue 的声部，不在换句时从头播放；同一行重复更新不会叠声，声部被音效池回收后可重新请求。进入主角句、其他 NPC、镜头/结束阶段、取消、关闭听觉或许可失效时立即释放本组件的声部；主角句仍只使用原 `_playerLineCue`，不会借用狐狸声音。
+
+对话会暂停 `AudioListener`，因此该循环使用 `ignoreListenerPause: true`；听觉许可仍由原 Director 门控，关闭视觉不影响可听见的对话音。音量继续由 `SfxManager`、`AudioPreferences.Effects`、Cue Volume 与原 Muted 状态共同控制，没有另建 AudioSource。`OnDisable` 停止 owner 声部并清理会话缓存；引用丢失、依赖停用或 Inspector 替换 SfxManager 时也释放原管理器中的声部。旧交互备用路径未提供可靠的本句角色，循环绑定在该路径保持静音；本场景须保留显式 `DialogueFlow` 引用。
+
+第三章狐狸返回对白由 `Level03FoxStory` 按真实成功坠落次数选择，原 `NpcSmellDialogue` 保留回退。三条假路仅首次成功坠落前播放新 PSD 原画四格；后续跳过 CG 并继续原提交/计数，第二次起等落地揭幕后 .15 秒通过原 DialogueFlow 对话框呈现全括号内心独白，第四次起重复第三段。原七个独立 `DialogueTrigger + SaveIdentity` 记录剧情；临时落地对白令牌无 SaveIdentity，取消、死亡和重试不增坠落次数。最终狐狸对白后，开启嗅觉靠近原真路径读独白，走开触发末段；末段实际开始时另标记音乐记录，取消对白也不回退配乐阶段。真出口不加锁。详见 [第三章狐狸剧情](Level03FoxStory.md) 与 [PSD 坠落漫画](Level03FallComic.md)。
+
+生气立绘资源为 `Assets/Art/Level03Fox/Level03_PlayerAngry.png`，使用用户新原图及原 Sprite Rect（x=583、y=525、width=7618、height=8211）。`Level03FoxStory` 仅对愤怒的主角台词指定 `DialogueLine.Portrait`；狐狸与平静主角行沿用默认图。仍通过原 `NpcDialogueView` 的等比显示和 Player Portrait RectTransform 保持半身，不改公共布局。
+
+```mermaid
+flowchart LR
+    Flow[DialogueFlow 当前行与角色] --> Feedback[NpcDialogueAudioFeedback]
+    Director[GameplayAudioDirector 听觉与许可] --> Feedback
+    Feedback -->|owner 去重循环与停止| Sfx[SfxManager]
+    Sfx --> Library[SfxLibrary 狐狸循环 Cue]
+    Branch[Level03FoxStory 成功坠落阶段] --> Lines[愤怒主角行 Portrait 覆盖]
+    Lines --> View[NpcDialogueView 原半身布局]
+```
+
+已在隔离工程实际 Play 验证狐狸整段循环回绕、连续台词不重启、主角句及取消/禁用/听觉关闭停止、其他 NPC 单句音回归，并保存普通主角与两句生气立绘的原 UI 渲染截图。专项结果见本次交付报告；未执行完整剧情通关和平台构建。
+
+### 三岔路先过门、再入裂缝
+
+第三关三个 `end3` 原根各增加 `Level03_BranchFrontGate` 图片子对象，使用左右通行的 `Level03_SnowGateOpen` 侧向木门。它们只有 Transform 与 SpriteRenderer，没有碰撞、Door 或第二个 LevelEnd；三个 Renderer 追加到现有 WorldVisualGroup，闭眼时隐藏而原逻辑继续。门在裂缝左侧 1.75 单位，玩家从西向东走过门后才接触原裂缝 Trigger。原裂缝、碰撞范围、目标 respawn3、黑幕坠落文案与时序保持。隔离 Play 分别完成三路开眼/闭眼共六轮真实物理穿门、触发坠落与目标检查点验证。没有新增对话完成门控或存档字段。
+
+
+## 首次触觉雨滴受伤立绘（2026-10-18）
+
+雨关发射器显式设置 AmbientProjectileEmitter._isRain，Launch 将来源保留在各弹丸上；只有 TouchDamageReceiver 实际扣血才发布 RainDamageApplied，原伤害、无敌和音频事件不变。FirstRainHitHint 下一帧用原 DialogueFlow / NpcDialogueView 显示半身原画及“啊，好疼”。一次性状态复用 DialogueTrigger + SaveIdentity，展示即标记并由原 GameSaveController 存档，死亡和继续不重播；禁用其区域碰撞，不能走近提前触发。不新增存档格式或UI。详情见[首次雨滴受伤提示](FirstRainHit.md)。
+
+## 2026-10-18 感官获得演出充能与完成音
+
+现有四个感官正向获得共用一组充能＋完成铃音。SenseUnlockPresentation 只新增 SymbolDrawingStarted(index,drawDuration) 和 SymbolDrawingCompleted(index) 两个实际阶段事件，完成事件在首次跨过2.8秒绘制时发一次；原停留、淡出、第一视觉CG、感官提交、暂停与玩法保持。
+
+新增 Scripts/Audio/SenseUnlockAudioFeedback 挂原 Sense Unlock Presentation，引用原 Presentation 和 SfxManager。OnEnable订阅，Started重置缓存；真正开始符号时请求充能，绘制满时停止owner声部并叮，取消/结束/禁用清理并退订。经原SfxManager传 hearingAllowed=true、ignoreListenerPause=true，使首次视觉无听觉和演出暂停期间也能听到这次非空间反馈；音效音量/静音仍有效，世界声场不变。
+
+GameplayAudioDirector新增可选反馈引用，只在本次目标感官的新声音确实请求成功时消费旧获得音，避免能力提交后重复或晚响；缺配置/失败保留原fallback，普通切换声音保留。PlayReverse、静态Evaluate、开场飞行和黑底文字阶段不触发新声音。两个CC0来源及加工记录保存在Assets/Audio/SenseAcquire20261018/Sources.json，原音效库只追加条目。职责、资源、接线和隔离验证入口详见 [SenseAcquireAudio.md](SenseAcquireAudio.md)。
+
+```mermaid
+flowchart LR
+  Presentation[SenseUnlockPresentation 正向符号阶段] --> Feedback[SenseUnlockAudioFeedback]
+  Feedback --> Sfx[SfxManager 原声部池]
+  Sfx --> Library[SfxLibrary 两个获得音 Cue]
+  Director[GameplayAudioDirector] -->|消费对应本次获得音| Feedback
+```
+
+
+## 死因黑场与初见石天使（2026-10-18）
+
+Health.DamageSource在末尾追加StoneAngel，DarknessWatcher两个致死路径显式上报，其他伤害值和AI规则不变。DeathTextRelay按Projectile/StoneAngel使用用户原文及四行诗，在克隆原检查点Canvas样式的独立死亡黑场播放；PlayerRespawn等待BlocksRespawn，文字完成后先在黑幕后复位，再渐隐归还画面/时间/音频。普通死法沿用检查点字幕，主动重试跳过。StoneAngelEncounterHint只在实际视觉可见且普通字幕空闲时显示初见原文，两只共用DialogueTrigger+SaveIdentity存档；保留旧首次雨滴提示ID但停用其组件并清空“啊，好疼”。见[死亡与初见字幕](DeathNarrative.md)。
+
+### 第三关风衣狐狸与侧向木门（2026-10-18）
+
+场景狐狸与右侧立绘统一使用用户提供的 `Assets/Art/Level03Fox/Level03_FoxCoat.png`。原图保留透明通道；同一 Texture 的 World 子图为全身，Portrait 子图为腰部以上。仅修改 GameScenes 的 Liar NPC 实例 Sprite/Portrait override 与 Body 局部 Y 偏移，保留共享 Singing NPC Prefab、逻辑根位置、碰撞、唱歌和交互范围。狐狸 Body Renderer 加入现有 WorldVisualGroup，闭眼只隐藏图像。
+
+新增 `Assets/Scripts/Level03/Level03FoxPortraitFraming.cs` 是第三关专用的半身取景适配，不持有第二套对话状态。挂在现有 NPC portrait Image；依赖 DialogueFlow、Liar NPC、该 Image 与可选 NpcDialogueView。Inspector：Width Fraction=0.25，Bottom Right Offset=(-24,0)。原 DialogueFlow 决定会话，NpcDialogueView 仍负责文字、换图、说话人暗化和淡入。原主角立绘与其他 NPC 布局由原视图负责。
+
+`LateUpdate`（执行顺序200）确认狐狸会话和面板可见后缓存原 RectTransform，只在首次进入、窗口或图片比例变化时设置右下锚点与等比尺寸。会话结束、换 NPC、Image 隐藏、引用丢失、OnDisable/OnDestroy 均恢复原锚点、位置、尺寸和缩放。常态仅比较状态，不重复写布局。这样兼容原主角半身布局，不给公共 NpcDialogueView 加第三关分支。
+
+```mermaid
+flowchart LR
+    Flow[DialogueFlow 当前狐狸会话] --> Framing[Level03FoxPortraitFraming]
+    View[NpcDialogueView 图片与可见性] --> Framing
+    Framing --> Rect[NPC Image 临时半身布局与恢复]
+    Fox[Liar NPC 实例] --> Art[FoxCoat World / Portrait]
+    Visual[WorldVisualGroup] --> Body[狐狸 Body Renderer]
+```
+
+三处前门改用 `Assets/Art/Level03Gates/Level03_SnowGateOpen.png`：简洁石柱与打开的木门扇，上下立柱之间供玩家左右通行。仍只替换原三个门图 Sprite，位置、裂缝 Trigger 与传送目标不变。门图由内置生图生成，完整提示与来源保存在本次工作区输出。
+
+隔离工程实际 Play 专项164项通过、0失败、0错误：三条假路均实际穿过侧门再触发原裂缝；狐狸世界图、正常和返回生气对白、右侧半身恢复、纯黑无描边文字、视觉开关与第二关逐字入口均通过。未在共享主编辑器启动 Play，未验证整段通关或平台构建。
+
+### 第二关雪地入口逐字黑场（2026-10-18）
+
+仅调整 respawn1 / Player Respawn Point (1) 上既有 RespawnTransition：Fade In=0.8秒、Characters Per Second=8；两行原文、完整显示后 Hold=2秒、Gap=0.8秒与 Fade Out=0.6秒保留。传送仍由原 PlayerRespawn/CheckpointTransitionPresenter 管理，全黑后才提交位置，无新增暂停器或全局时间写入。此次实际进入入口转场采集28个逐字样本，总耗时约7.83秒，全文后停留约2秒；第三关入口与裂缝转场参数不变。
+
+## 2026-10-18 Shift疾跑与手机双用途动作键
+
+PlayerInputFrame新增SprintHeld，PlayerInputReader统一左右Shift和虚拟输入；PlayerController默认SprintMultiplier=1.6，只在移动中提交倍率。ActorMotor2D新增两参SetMoveIntent，旧单参调用、Stop、BeginMoving仍使用倍率1，基础MoveSpeed与敌人/开场自动移动不变。PlayerWalkAnimator沿用原四方向素材并在真实移动时按当前倍率加快步频。
+
+InteractionController提供即时RefreshAvailableInteraction/HasAvailableInteraction，复用原NPC与未解锁密码终端的距离/墙挡/最近规则；已解锁终端不抢占NPC焦点。手机动作按下有目标只交互一次，无目标按住疾跑；跑入目标范围取消本次疾跑，必须松开再按才交互，不自动开对话。
+
+新增UI/MobileControlsView管理平台显隐、安全区和门控失效释放；MobileJoystick仅提交移动且独占手指；MobileContextActionButton锁定单次手势并提交原输入队列。挂原Game HUD新增手机子层级，沿用原Canvas/Scaler/GraphicRaycaster/EventSystem，复用现有圆形PNG与非NPC字体；Android/iOS显示，桌面默认隐藏，Inspector可ForceMobilePreview。原四感官和桌面布局不移动。暂停、失焦、死亡、对话、禁用、拖出/松手或模式隐藏清虚拟输入；摇杆和动作键各清自己的持有，双指互不抢占。
+
+仅编辑器的私有焦点探针供显式隔离测试使用，运行初始化清空，默认及正式构建始终读取原生Application.isFocused；没有给正式输入绕过失焦的开关。职责、配置、生命周期和验证入口见 [PlayerSprint.md](PlayerSprint.md)。
+
+```mermaid
+flowchart LR
+  Shift[左右Shift] --> Reader[PlayerInputReader]
+  Joystick[MobileJoystick] --> Reader
+  Action[MobileContextActionButton] --> Reader
+  Focus[InteractionController共享候选] --> Action
+  Reader --> Controller[PlayerController]
+  Controller --> Motor[ActorMotor2D倍率命令]
+  Motor --> Body[Rigidbody2D]
+  View[MobileControlsView安全区/许可] --> Joystick
+  View --> Action
+```
+
+
+## 第二关至第三关地图内吟唱（2026-10-18最新更正）
+
+旧 Chapter03EntranceSequence 黑场狐狸对话框/红字/立绘层级已移除，入口 RespawnTransition 不再引用它；兼容脚本保留，不能按旧类图重新接回。第一至第二关雪行原画保持。原第二关出口经原 PlayerRespawn 提交第三关坐标并完全揭幕后，现有 Level03FoxChant 先响吟唱1秒，再以金色得意体将四句原诗整句淡入/停留/淡出；无框无立绘、不锁移动。普通狐狸对话、假路坠落、存档与重生保持各自职责，详见[第三关地图内吟唱](Chapter03Entrance.md)。
+
+```mermaid
+classDiagram
+PlayerRespawn --> RespawnTransition
+PlayerRespawn --> Level03FoxChant : 真实入场通知
+Level03FoxChant --> ScreenTextPresenter : 整句金字
+Level03FoxChant --> SfxManager : 入场吟唱
+Level03FoxChant --> SoundEmitter : 近距离声源
+Level03FoxChant --> SingingNpc : 交互后取消
+```
+
+## 工厂至星野、五段死亡原文与固定金字（2026-10-18）
+
+EndingEntrance沿用原入口与检查点身份，出口放在蓄力门后的可达通道，新增原DualPlateCharge完成门控和非Trigger真实重叠检查；原Fade下专用ScreenTextPresenter显示排污管道/黑海原文，结束才跨场景加载。EndingView开场接星野两段旁白、标题与玩法提示，EndingAudioDirector在Intro延续Star Night和原音量规则。EndingBattle增加独立DeathCount，先播五段截图死亡黑场，再显示原继续/放弃；180秒三阶段及五次坚持真结局不变。EndingContinueTextFlow保持组件身份，恢复固定金字，取消七色循环。详见[星野入口与死亡原文](StarNightArrival.md)。
+
+用户本轮补充已将离场专用遮幕改为纯黑，EndingView 两段旁白的鼓声改为监听实际 MessageBegan 各一次，标题与玩法提示无额外鼓声。原 Canvas 的独立“星野”当前使用程序化透明PNG艺术字 Image（700×354、保留比例），Graphic字段通过color.a整图淡入/停留/淡出且兼容旧TMP，结束后才淡开黑幕并显示保留的玩法提示；沿用原音乐控制器，未新增暂停或场景流程。源轮廓/代码/OFL在Tools/Art/StarfieldTitle。四段原文、资格/存档/传送与战斗规则保持。
+
+## 第三章狐狸三次假路与第一关漫画归位（2026-10-18）
+
+用户确认坠落漫画属于第三章狐狸假路。第一关恢复 hecai 的左页逐格→保留左页展开右页→庭院第三页，21 张原资源保持 GUID，整体不超过安全区宽高的 80%。具体布局、生命周期与实际截图见 [第一关漫画](Level01Comic.md)。
+
+第三章沿用本关 `Level03FoxStory` 与 `Level03FoxChant`，分别负责次数剧情/落地独白/音乐阶段和地图内吟唱；`World/NpcDialogueOverride` 只提供本 NPC 的台词，`CheckpointTransferSequence` 只提供原传送演出接点。`Level03FallComicSequence` 改为新 PSD 四格叠加，仍只首次成功坠落播放，整页保持白纸底和安全区80%留边。它们复用现有 DialogueFlow、PlayerRespawn、SoundEmitter 和 GameSaveController，本次无新增 MonoBehaviour、暂停、生命、感官或存档管理器。详细职责、生命周期、Inspector、七个剧情记录及一个音乐记录、旧档最低一次兼容见 [第三章狐狸剧情](Level03FoxStory.md)。
+
+```mermaid
+flowchart LR
+    End[原三条假路 LevelEnd] --> Respawn[原 PlayerRespawn]
+    Respawn -->|假路白名单| Comic[Level03FallComicSequence]
+    Comic -->|实际传送提交后| Story[Level03FoxStory]
+    Story --> Flags[七个剧情记录及一个音乐记录]
+    Flags --> Save[原 GameSaveController]
+    NPC[SingingNpc] --> Override[NpcDialogueOverride]
+    Override --> Story
+    Story -->|揭幕后临时令牌| Flow[原 DialogueFlow]
+    Scent[原真气味路径] --> Story
+    Chant[Level03FoxChant] --> Lyrics[专属 ScreenTextPresenter]
+    Story -->|首次交互后停吟唱| Song[原 SoundEmitter]
+```
+
+三条假路与洞底、迷宫返回点、真出口位置和触发范围保持；返回目的地的稳定 SaveIdentity 与父对象旧 ID 保留。坠落 CG 与工厂入口 CG 依目标独立调用，由原 PlayerRespawn 管暂停/提交/清理；第三关入场吟唱在揭幕后显示。吟唱沿用现有音轨及专用字幕，未新增逐字配音。完整文字、声音和验收范围见上述文档。
+
+## 星天气中央引导（2026-10-18）
+
+`World/StarWeatherCenterHint` 挂原 `Weather 双板天气`，只读 `PressurePlateWeather.CurrentWeather`、`DualPlateCharge` 与 `PlayerController` 操作许可，复用原 `ScreenTextPresenter` 显示“星光亮了。走进中央光框，开启触觉。”。星天气真实激活0.4秒、玩家可操作且旧字幕结束后显示一次；天气回退/停用清延迟，已在中央触觉蓄力或机关完成时跳过。没有新增暂停、对话、移动门控或存档字段，详见[星天气中央引导](StarCenterHint.md)。
+
+```mermaid
+flowchart LR
+  Weather[原 PressurePlateWeather] --> Hint[StarWeatherCenterHint 只读引导]
+  Charge[原 DualPlateCharge] --> Hint
+  Player[原 PlayerController 操作许可] --> Hint
+  Hint --> Presenter[原 ScreenTextPresenter]
+```
+
+
+## 2026-10-18 手机音频响度与默认音量
+
+音乐、音效的首次默认值均为 50%。`UI/AudioPreferences` 保持原 PlayerPrefs 键和 0～1 滑条语义，已有设置（包含静音）继续读取，不在更新时重置。没有新增场景组件：原设置面板在 Open 时显示保存值，原管理器继续承担播放、暂停、感官门控和清理。
+
+`AudioPreferences.MusicVolume` / `EffectsVolume` 统一将素材与管理器基准换算为播放音量。Android/iOS（包括切换到该构建目标的编辑器）分别采用 3.5 / 2.5 倍基准增益，先封顶到 1，再乘用户滑条；其他平台保留原基准。音乐淡入淡出、对白压低，空间音的距离、包络、噪声压低和觉醒渐入均在校准后相乘，保持原时序与相对变化。`HearingNoisePresenter` 另以原 `_maxVolume` 限制持续噪声；结局视频原基准已为 1，不再提高。
+
+所有播放入口均接入该换算：MusicManager、SfxManager、HearingPresenter、HearingNoisePresenter、AudioVolumeSource、Chapter03EntranceSequence、OpeningPrelude、EndingBarrage、EndingView。设置面板仍读取原始 Music/Effects 值，不能把校准后的播放音量写回滑条。无新 Update 或音频监听器；原组件生命周期保持。
+
+`AudioCue` 新增可选 `_mobileClip`：手机选择该素材，留空或桌面沿用 `_clip`，Clip/StartSeconds/EndSeconds 统一选择有效版本。在 SfxLibrary 中，10 个偏轻的 UI 短音指向 `Assets/Audio/MobileMix20261018/*_Mobile.wav`；仅由原素材线性增加 8～12 dB，采样率、声道、帧数和时长不变，实际峰值 -10～-11 dBFS。原音频与 GUID 保留，门、死亡、获得感官和视频不替换成这些版本。此处是单声源电平校准，不代表手机扬声器听感或多声部叠加已经通过实机验收。
+
+此处历史检查使用 `BGM_L04_FACTORY_RAIN`。2026-10-18最新狐狸告别需求已将明确的第四关工厂房间（主检查点2075100963、附加1973909053）改为 `BGM_L03_FOX_DEPARTURE_LOOP`，其它房间保持各自现有选择，听觉开关与音乐滑条不变。历史检查工具与测量记录位于工作区 `output/MobileAudio_20261018`，不能替代本次连续音乐专项、APK或手机实听。
+
+
+### 第三关隐蔽通路与三首音乐核对（2026-10-18）
+
+正确路口原碰撞已有开口，而本关岩壁外观的九格仍连续，形成穿墙观感。本次仅移除本关 `L03_岩壁外观` 的对应九格，新增独立 `Level03_HiddenPassage` 雪岩/雪松 Sprite 装饰，并登记原 WorldVisualGroup。没有新增运行时类或 Collider；保留气味路径、碰撞、出口位置、范围和目标。资源与实际验证见 [Level03HiddenPassage.md](Level03HiddenPassage.md)。
+
+三首 MP3 复用已有 AudioCatalog/GUID；原首次回访短曲及其 AudioCueEndpoint 生命周期保持。最新告别需求新增 `BGM_L03_FOX_DEPARTURE_LOOP`（复用《第二次见狐狸CG》Clip，loop=true），由最后叫住会话实际开始时标记的原 DialogueTrigger/SaveIdentity 令牌驱动房间配乐，取消对白不撤销。地上告别前保留原感官曲，之后 story cue 优先；工厂选择同一 Cue，原 MusicManager 保持同 ID 进度。地下继续《雪地地下》，听觉/普通暂停/滑条沿用原规则；无新音频管理器或声部。详细生命周期及 Inspector 见 [Level03FoxStory.md](Level03FoxStory.md)。
+
+```mermaid
+flowchart LR
+    Story[Level03FoxStory] -->|保留首次回访短曲| Endpoint[现有 AudioCueEndpoint]
+    Endpoint --> Director[原 GameplayAudioDirector]
+    Story -->|最后叫住开始| Token[持久化音乐阶段令牌]
+    Token --> Room[地上及工厂 RoomMusicBinding]
+    Room --> Director
+    Underground[地下原 RoomMusicBinding] --> Director
+    Director --> Music[原 MusicManager]
+    Decor[Level03_HiddenPassage 七组 Sprite] --> World[原 WorldVisualGroup]
+```
+
+
+### 2026-10-18 好结局原画分层表现
+
+好结局使用用户提供的 `好结局CG.psd`。原 `EndingView` 新增可空预制体引用，仅 `Outcome.True` 创建 `GoodEndingCgSequence`，按原 Birth 的视觉、听觉、嗅觉、触觉顺序等待各组淡入，再播放原出生旁白。普通结局、无我结局、空引用回退、结局判定及返回标题沿用原逻辑。
+
+`GoodEndingCgSequence` 独立管理背景/人物和五组后方图案的透明度与轻微呼吸，不更改玩法、音量、时间或存档。预制体在原 Canvas 中按原画比例放入顶部区域，底部留出字幕；原 TMP 在演出期间临时改为底部深青文字，结束/取消原样恢复。参数、组别及实际资源路径见 `Docs/GoodEndingCG.md`。
+
+```mermaid
+flowchart LR
+    EndingBattle -->|原好结局判定| EndingView
+    EndingView -->|True: 创建/顺序等待/清理| GoodEndingCgSequence
+    EndingView -->|原 Birth 文案| ScreenTextPresenter
+    GoodEndingCgSequence -->|仅透明度/原坐标微动| CanvasGroup与RectTransform
+```
+
+生命周期：CG Awake 缓存原变换并隐藏；Begin/Reveal/End 均由 View 同步等待，LateUpdate 只按未缩放时间驱动运动。Cancel、禁用与销毁恢复原状态；View 的 try/finally、OnDisable、OnDestroy 统一清理临时 CG 和字幕样式。没有新的流程控制器或跨场景引用。隔离 Play 已验证真实五次死亡继续进入好结局、七组出现、暂停下微动、原文、取消/重入、结果清理和其他结局表现回退；详见 Docs/GoodEndingCG.md。
+
+
+
+好结局后续表现更新（2026-10-18）：背景采用程序化 `GoodEndingCG_Atmosphere.svg` 及同源 PNG，根底图全屏显示，旧两块白底 Image 停用。`LayerEntry.RevealAfterSenses` 显式指定人物在全部感官与旁白之后出现，`EndSequence` 负责淡入该层再停留4秒；人物幅度14、周期4.8，`LateUpdate` 同步淡入进度与位姿。未增加新流程控制器，`EndingView` 与结局规则不变。参数见 `Docs/GoodEndingCG.md`。
+
+
+### 雪鸮听觉负荷叫声（2026-10-18）
+
+第二关原 HearingNoiseArea 配置用户雪鸮单叫与2.4→0.12秒的声间空隙，HearingNoisePresenter 复用唯一声部完整单次播放，HearingNoiseLoad 仍独立负责原20秒过载与6秒恢复。关闭听觉/出区/死亡/禁用停声，暂停不补播，音高保持1；其他区域默认循环模式不变。三只巡逻雪鸮解除旧影兽发现咆哮驱动，保留脚步/AI/碰撞。无新增运行时类或全局状态；配置和素材来源见 [HearingNoise.md](HearingNoise.md)。
+
+
+### 第三关假门冰裂反馈（2026-10-18）
+
+原PlayerRespawn在接受过渡后、遮黑前调用CheckpointTransferSequence.OnStarted；第三关坠落序列通过现有AudioCueEndpoint/SfxManager播一次原创冰裂短音。CG初始化与停止清理解耦，尾音跨过遮黑完整播放；拒绝不播、关闭听觉/取消/禁用停声。无新增类或状态管理器，Inspector与生命周期见[Level03FoxStory.md](Level03FoxStory.md)。
+
+## 感官丢失诗句与精神力最终选择（2026-10-18最新用户确认）
+
+本节覆盖之前按死亡次数固定轮播、全放弃自动进入“行至无我”的说明。普通真实死亡仍只进入原继续/放弃选择，并保留真实 DeathCount；诗句不按死亡次数播放。实际确认放弃视觉、听觉、嗅觉、触觉后，各自播放相应原诗，顺序跟随玩家本次选择；不改写原诗、不在取消确认时消费。视觉对应植物眼、听觉对应耳朵、嗅觉对应鼻孔、触觉对应手指。保留原符号倒放、感官提交与弹幕碎散，匹配黑场诗完整结束后再恢复原阶段。
+
+全部四感官丢失后保留原 3 秒无害行走，随后显示“继续感受”和“放弃精神力”。继续仅恢复无害行走，不恢复四感官、不累计 HE 坚持；选择放弃精神力还须原确认面板明确确认。精神诗“精神自诞生起，就是为了永世接受折磨！”仅在这最后一次确认后出现，随后归入已有 Partial/BE 夜海原文及结果。没有伪造第五次死亡。全保留四感官坚持五次、四感官完成 180 秒（三段各 60 秒）仍为 HE；部分放弃完成原阶段仍为 BE。
+
+EndingBattle 沿用已有状态、暂停和接口；EndingView 只增加显式感官→诗映射及原按钮最后一次标签/确认，不新增场景或管理器。Outcome.None 枚举和旧媒体字段保留兼容，但实际 Finish 将旧 None 输入归入 Partial；现有 EndingAudioDirector 在 Cinematic/Result 自然选用 BE 路由，无需修改音频代码。结局内感官和精神力选择不写回关卡存档，没有新增 SaveData 字段。
+
+两个结局均先完整黑场原文，再播放已有适用 CG，最后结果页；此前经过验证的字幕完成、取消及媒体保护逻辑保留。原 BE 媒体槽为空，全部放弃没有保留感官出生视频，不冒用好结局或旧无我 CG。功能最后二选一 9 字、确认与返回 7 字；完整诗句与旁白属于剧本。标题与玩法提示为“现在，尽你所能躲避星辰的变轨！”。
+
+## 第四章工厂入口逐格漫画（2026-10-18）
+
+Level04/Chapter04EntranceComicSequence沿用原9格与检查点表现，使用最新两张JPG原图及每行RTL序列。新增FactoryArrivalStory实现已有ICheckpointTransferStory，只在原成功工厂传送后排队原DialogueFlow主角三句，完成后恢复移动并等待进入上方宽阔主厂区，再以独立76号得意体金色八字标题提示章节。正确出口270821398、目标363961002与原共享流程不变；新增故事880318040010、禁用碰撞的原DialogueTrigger令牌880318040020～23，无新物理触发、SaveData或音乐。原图不改字/人物/背景/气泡；完整职责、接线与实际Play见[第四章工厂入口](Chapter04EntranceComic.md)。
+
+## 2026-10-18 BE分层表现与剧情引号补齐
+
+新增Ending/BadEndingCgSequence是纯表现组件，原EndingView在Partial的完整原文结束后才实例化BadEndingCG.prefab；分层原雨景白昼到夜晚、环境向左上视差，原人物固定。按用户后续黑雨要求，Ending/BadEndingRainGraphic复用PSD独立黑色斜线透明层，仅用4顶点及原未缩放时钟滚动UV，不再叠加蓝色程序雨；近景山体去掉烘焙雨线，雨在原构图遮罩内向右下落。Prefab的Rain Lines接原黑雨PNG（Repeat），取消随原CG统一归零/销毁，不参与伤害或暂停所有权。此次不改EndingScene；保留HE、原结果/取消/媒体回退、原180秒与精神力额外选择、音频和存档。见[坏结局CG](BadEndingCG.md)。
+
+新增UI/NarrativeQuotation是无状态纯字符串工具，由原死亡/开场/入场正文入口调用，统一中文双引号且不重复；不改ScreenTextPresenter、按钮或全局TMP。FactoryArrivalStory仅增加本地Rect检测和待播状态，三句完成先可移动，进入宽阔厂区后才显示得意体金字，无新触发碰撞。全部调用边界、坐标和实际Play证据见[剧情排版与标题](NarrativeQuotation.md)。
+
+```mermaid
+flowchart LR
+  Original[原死亡 / 开场入口] --> Quote[NarrativeQuotation]
+  Quote --> Presenter[原字幕或对白表现]
+  View[原 EndingView] --> Complete[完整BE原文结束]
+  Complete --> CG[BadEndingCgSequence]
+  CG --> Rain[BadEndingRainGraphic]
+  Arrival[原 FactoryArrivalStory] --> Dialogue[原 DialogueFlow 三句]
+  Dialogue --> Movement[恢复移动]
+  Movement --> Hall[宽阔主厂区矩形]
+  Hall --> Title[得意体金字标题]
+```
+
+
+2026-10-18结尾CG局部下山调整：原BadEndingCgSequence新增固定安全区取景窗、1.65倍局部构图与脚下锚点覆盖计算，近景(-260,+180)快于远景(-105,+75)形成下坡跟拍；BadEndingRainGraphic按原纹理尺寸滚动UV，裁切不拉伸雨线。只改这两个表现组件与原BadEndingCG.prefab参数，原人物局部变换、昼夜/14秒时长、文字先于CG、HE及玩法/音频/暂停/存档保持。详见Docs/BadEndingCG.md。
+
+局部下山后续视觉修正：近景横移260源像素，纵向不再固定180；按原画17点单调Hermite坡线差值补偿Y，320仅作覆盖预算，浅坡转陡坡时也保持固定人物脚下贴合。原组件、人物局部变换、14秒/昼夜和流程不变。验证见Docs/BadEndingCG.md。
+
+
+2026-10-18最新坏结局表现回退：用户要求恢复旧版程序雨与静止人物。BadEndingCgSequence撤回局部放大/坡线跟拍，恢复整幅构图与轻微环境视差；BadEndingRainGraphic恢复170条四顶点程序雨。依赖仍为原EndingView→BadEndingCG.prefab→原三张画层，不新增运行时类、不改结局/玩法/暂停/音频/存档；黑雨PNG不再接入。配置见Docs/BadEndingCG.md。用户再次明确要求Windows与APK包，恢复构建。
+
+
+2026-10-18用户最新移除第二→第三关入口狐狸段：原Second LevelEnd→原目标RespawnTransition（仅0.8s遮幕/0.8s揭幕，Hold=0）→PlayerRespawn.CommitTransfer。Chapter03Entrance UI子树和引用已删除，不新增运行时类、不改传送/检查点/音乐管理；第三关真实狐狸和坠落剧情、庭院至雪地CG仍独立保留。见Docs/Chapter03Entrance.md。
+
+- 首次雨伤时序修正（2026-10-18）：原TouchDamageReceiver在实际扣血事件发布前记录LastProjectileWasRain；原Health.Damaged→ProjectileHitPresenter立即红闪，原ProjectileDamageApplied→GameplayAudioDirector→SfxManager只请求一次雨伤专用短音；RainDamageApplied→FirstRainHitHint等待0.5秒可运行时间→原DialogueFlow展示原半身对白/暂停。沿用原组件，无新增运行时类、UI管理器、存档结构或伤害规则；新增序列化项为Hint的Feedback Delay和原HitPresenter的角色Renderer/染色颜色，主场景只接这两个现有组件。具体场景ID、参数、取消与验证见[首次雨伤反馈](FirstRainHit.md)。
+
+
+## 第三关入场金字（2026-10-18 用户更正）
+
+旧 Chapter03Entrance 黑场狐狸对话框层级保持删除。现有 `Level03FoxChant` 订阅原 PlayerRespawn 的真实 CommitTransfer 检查点通知，仅登记入场；原黑幕完全揭开且玩家恢复游玩后，复用 SfxManager 的原吟唱音轨先响 1 秒，再用现有专用 ScreenTextPresenter 按整句淡入/停留/淡出播放四句原诗。得意体、金色、无框无描边；保留双引号。不新增 MonoBehaviour、全局状态或传送管理器，不改变地图、移动或普通狐狸会话。
+
+`ScreenTextPresenter.ConfigureWholeLineFade` 只对明确调用的实例启用整句 alpha 动画；其余字幕继续原打字机。`Level03FoxChant` 控制自身字幕与 owner 声部的生命周期：暂停/听觉关闭/普通剧情让位保留当前句，恢复重新淡入；交谈、死亡、转到其它检查点或组件禁用取消；读档不补播入场。独立材质 Level03FoxChant-Gold 只供本段使用，原共享纯黑得意体材质不改。配置、依赖及验证入口见 `Docs/Chapter03Entrance.md`。
+
+
+## 开场数据字音切片（2026-10-18）
+
+OpeningPrelude 的 Diagnostic Key Clip 已改为用户提供“搜寻 数据 高科技 音效 (HQ).m4a”的 1.234～1.284 秒切片，48kHz/16bit/单声道，50ms，首2ms/尾4ms淡化，峰值-3dBFS。资源为 Assets/Audio/OpeningDiagnostic20261018/DiagnosticDataTick.wav；来源由用户提供，未核实原录音许可。
+
+诊断的 ScreenTextPresenter 发出真实显字事件，OpeningPrelude 仅在诊断阶段让单一 AudioSource Stop/Play 重启；不循环、不叠音、不节流丢字。汉字/字母/数字逐字发声，空格、标点、换行停顿不发声。掉帧时仅诊断逐字减速，保证可见字和声音一致。AudioListener 暂停时暂停此字幕计时并停尾音；清除、禁用或结束立即停声。居中独白与普通字幕沿用原行为。
+
+没有新增全局管理器：OpeningPrelude 负责开场字音；ScreenTextPresenter 的 SetCharacterAudioSync 只控制该实例的显示节奏，不持有音频资源。OnEnable 绑定诊断事件并开启同步，OnDisable 退订并恢复，音量仍经过 AudioPreferences.EffectsVolume；原音乐入口不变。场景只替换一个音频引用，保留全部排版、文案与时间参数。
+
+修改音色：选择 Opening Prelude，在 Diagnostic Key Clip 拖入短 WAV；Diagnostic Key Volume 控制本段音量。修改节奏：选 Blackout/Diagnostics 的 Characters Per Second 和 Message Gap Seconds。建议短片段不超过默认单字间隔；超过时后字会切断上一字尾音，不叠加。
+
+2026-10-18验证：170个运行时脚本编译通过；Unity 2022.3.62f3隔离Play Mode加载当前场景的真实开场UI，42个有效字符触发42次，最大同时声部1；24/60字每秒、8FPS掉帧、换行停顿、清除/禁用重启、音效滑条静音及独白隔离通过。Unity实际音频输出非零。未做目标平台构建。
+
+
+## 工厂旧版赤狐与淡红气味（2026-10-18 最新要求）
+
+已取消临时白狐，改为用户旧包中原 Singing NPC (4) 赤狐，世界坐标 (191.8,7.17)。恢复原图/meta、四句结构化原文与旧回退配置；复用当前 SingingNpc、InteractionController、DialogueFlow、NpcDialogueView、WorldVisualGroup 与头顶提示。旧实例只改父级，原尺寸/碰撞/声源配置保留，不导入旧脚本或覆盖机关剧情。固定 ScentPath/ScentPoint 的 RGB 和创建默认统一淡红 #F2A3A3，透明度和嗅觉规则保留。接线、原文和验证见 [工厂原版 NPC](FactoryGuideNpc.md) 与 [气味标记](ScentMarkers.md)。
+
+第三关狐狸回访删句与雪洞仅首次成功坠落前播放 CG 的实现保持；后续通过原传送提交、计数和对应字幕。
+
+
+### 好结局最终画面保留（2026-10-18最新用户要求）
+
+HE完整CG人物显现后，`GoodEndingCgSequence.EndSequence(true)`交回原`EndingView`而保留原图与未缩放呼吸；`ShowResult`把原“你好世界”放在上方、原“返回标题”放在下方，并仅在有效HE CG时暂时透出菜单黑罩。返回Button与原EndingBattle.ReturnToTitle监听保持；其他菜单、取消、新演出和禁用恢复UI并清理实例。没有新增运行时组件、场景或Inspector必填引用；BE、无CG回退、剧情顺序和玩法/存档/音频保持。详见[好结局CG](GoodEndingCG.md)的最新最终画面章节。
+
+## 第三关 PSD 四格、落地对白与告别音乐（2026-10-18最新要求）
+
+`Level03FallComicSequence` 保留原组件/meta GUID；四个同画布 Texture2D 在同一80%安全区整页矩形上叠加，原白纸底仅面板模式启用。上右踩裂冰面→跨格人物坠落→下右惊叫→下左落地，0/1.6/3.4/5.2秒揭示，单格淡入.35秒、最终整页停留2.2秒、整页淡出.4秒；不重绘、移镜头或剪断身体。缺格/尺寸不符时回退完整 `_page`。只读原 Story.FallCount 决定首次画面；重复坠落仍接受原过渡，直接正常完成以继续提交。OnStarted冰裂一次，Clear/源失效/禁用取消且代次阻止旧协程继续；不自行传送或改暂停。Inspector与资源见 [Level03FallComic.md](Level03FallComic.md)。
+
+`Level03FoxStory` 在真实 Commit 之后为2+次落地登记一次待播，等待原揭幕结束和健康游玩状态.15秒，再经原 DialogueFlow 展示全括号内心独白；第四次起重复第三段。临时DialogueTrigger无SaveIdentity、碰撞禁用；完成/取消/禁用/死亡/读档或PositionRevision变化清理。原七个持久剧情记录继续负责次数，不以临时对白是否看完改写次数，不从读档补播；没有第二套UI或暂停。
+
+告别音乐另用原DialogueTrigger+SaveIdentity（`8328ce63a81b4d81b46c7022d99ef65a`），由最后叫住的实际会话开始且听觉有效时MarkCompleted，取消仍保留。旧档LastWarning已完成时等待恢复稳定后补记。`RoomMusicBinding` 新增可选 `_storyMusicStarted/_storyMusicCue` 和 `_transferContinuousCue`：前者在原听觉/解锁门控后、感官变体前选曲，后者只允许明确同曲在原检查点过渡期间继续。第三关地上保留告别前 `_smellCue`，告别后新循环Cue优先；第四关工厂normal用同Cue。进入/离开过渡只更新原 MusicManager 同ID暂停许可，不重头；普通用户暂停仍暂停。没有新增MonoBehaviour、AudioSource、全局音乐状态或存档格式。
+
+```mermaid
+classDiagram
+CheckpointTransferSequence <|-- Level03FallComicSequence
+ICheckpointTransferStory <|.. Level03FoxStory
+PlayerRespawn --> Level03FallComicSequence : 首次画面与原过渡契约
+Level03FallComicSequence --> Level03FoxStory : 读取FallCount
+PlayerRespawn --> Level03FoxStory : 成功OnCommitted
+Level03FoxStory --> DialogueFlow : 揭幕后本次内心独白
+Level03FoxStory --> DialogueTrigger : 临时对白令牌与持久音乐记录
+GameSaveController --> DialogueTrigger : 只保存有SaveIdentity的记录
+GameplayAudioDirector --> RoomMusicBinding
+RoomMusicBinding --> DialogueTrigger : 音乐阶段只读
+GameplayAudioDirector --> MusicManager : 原同ID曲目连续播放
+```
+
+新PSD逐格CG底层已有133项隔离Play通过；追加专项实际验证首次门槛、第二/三次揭幕后原框括号对白及告别至第四关完整CG/落地连续音乐。修正测试听觉初始条件后61项通过；独白16:9/4:3完整文字与margin恢复、狐狸逐句单次笑声及等待/结束/取消/听觉/禁用清理另有97项通过、0错误。保留同期Inspector文案字段并完成Player/Editor两套编译。测试在隔离副本进行，未执行完整通关、跨进程存档菜单或目标平台构建。
+
+
+### 狐狸整段单次语音与独白避让（2026-10-18）
+
+NpcDialogueAudioFeedback仍只读原DialogueFlow的LineRevision/当前说话者并通过SfxManager播放；第三关狐狸配置清空speakingLoopCue与lineCues，只在conversationStartCue使用非循环FOX_DIALOGUE_LAUGH_ONCE，每段会话首次狐狸发言播一次，后续句子和听觉刷新均不重播。反馈脚本移除旧PlayLoop分支；保留旧speakingLoopCue字段作为一次会话引子的序列化兼容回退。复用原clip，不新建运行时类或声源。原语音owner在主角行、会话结束/取消、关听觉和禁用时清理；等待同一句不会重新请求。章节BGM在独立MusicManager中继续原配置循环。NpcDialogueView仅对monologue临时保存/增加正文左margin，根据主角Image真实绘制矩形避免4:3遮字；普通会话、Hide/Disable恢复原margin，字体和序列化布局不变。
+
+
+## 字幕管理编辑器工具（2026-10-18）
+
+已实现 `SubtitleManagerWindow`（搜索、编辑、定位、Undo、场景载入/保存）与 `SubtitleCatalog`（原字段索引、分类、CSV、备份）。两者位于 `Assets/Scripts/UI/Editor`，只依赖 UnityEditor，不参与运行时播放，不需要场景挂载。原 ScreenTextPresenter / DialogueFlow / CG / NPC / EndingView 继续负责实际播放，操作和类图见 [SubtitleManager.md](SubtitleManager.md)。
+
+```mermaid
+classDiagram
+SubtitleManagerWindow --> SubtitleCatalog : 查询字幕
+SubtitleManagerWindow --> SerializedObject : 编辑原字段
+SubtitleCatalog --> MonoBehaviour : 只读索引
+SubtitleManagerWindow --> EditorSceneManager : 追加载入与保存
+```
+
+
+### 正确红色路径任意阶段触发（2026-10-18最新要求）
+
+原Level03FoxStory的Update只读原ScentMarker最近点与原感官，不再用FallCount或FoxFinalDialogue限制。嗅觉有效且距路径≤.35后请求原ScentClue区域独白，完整结束并保持在路径/听觉有效时请求原狐狸警告；额外位移和狐狸声场8格距离不再作为此剧情条件。两阶段各有本次访问锁，取消需离开.45后重入；位置版本变化重置访问，死亡/传送/读档/暂停不启动。LastWarning原完成记录防止重复刷屏，BGM仍由原ConversationStarted标记；无新增类、碰撞、全局状态或存档字段。旧距离字段隐藏兼容，完整职责/Inspector/验证见Level03FoxStory.md。
+
+
+本次隔离Play：整段单次语音45项、正确路径任意阶段触发163项，全部通过且0运行错误；后者覆盖原Motor从路径近/中/远端真实走入、取消重试、听觉/嗅觉门控及实际死亡。Player与EditorRuntime编译均通过。未保存主场景、未写正式存档或PlayerPrefs，未做完整通关/构建；中段首轮测试入口碰撞准备问题修正后重测通过，运行时实现保持。
+
+
+### 第四章新 PSD 原画替换（2026-10-18）
+
+工厂入口的九个 RawImage 改为用户《未命名作品(14/15).psd》原生 2101×3162 合成的分格。沿用 Chapter04EntranceComicSequence 生命周期、12/19秒时序、原正确出口和 FactoryArrivalStory 接线；无新增运行时类。两处跨界气泡由导出 PNG 自带透明延伸保留完整，最终重组逐像素一致。Page Size=2101×3162、Gap=70；纹理 GUID 不变，各平台 Max Size=4096，原压缩/非可读保持，使用 Trilinear/Mipmap 抗缩小锯齿。源PSD副本、导出器和坐标清单位于 Tools/Art/Chapter04EntranceComic，详见 Docs/Chapter04EntranceComic.md。
+
+## 坏结局 CG 宽屏表现（2026-10-18）
+
+`BadEndingCgSequence` 的可选宽屏分支由原画中央与两张扩绘侧翼组成，保留原人物、雨丝、时序和 EndingView 生命周期。`BadEndingLandscapeGraphic` 是运行时创建的被动 UGUI 图元，只生成 192 源像素的边缘透明度过渡；没有独立协程、输入、暂停或跨场景引用。Prefab 只增加两个可选宽图字段，任一未配置时回退原安全区构图。16:9/21:9 完整演出、原图/人物、结束复位与取消/禁用/销毁/回退均在隔离 GPU Play 验收；详见 Docs/BadEndingCG.md 的最终报告。
+
+
+## 玩家五血与无伤恢复（2026-10-18）
+
+`PlayerHealthRecovery -> Health.TryHeal`（五秒首滴、每秒后续）；`Health -> PlayerHealthPresenter -> Image[5] + LowHealthVignetteGraphic`（只读表现）。恢复组件挂原玩家，UGUI挂原50_UI根，正式和结局两场景均已配置；不新增全局管理器、伤害或死亡流程。生命周期、暂停/死亡边界与Inspector参数见[PlayerHealth.md](PlayerHealth.md)。
+
+
+## 工厂入场后的配乐切换（2026-10-18）
+
+原GameplayAudioDirector.RoomMusicBinding增加可选arrivalSequence/arrivalTransferCue，仅在原检查点提交后的揭幕阶段延续CG曲；IsTransitioning结束后回到正常Factory Rain。没有新增音源或流程控制器，素材与原MP3逐字节一致；原TryTransfer完整演出及听觉/循环已在隔离Play验证，见[FactoryArrivalMusic.md](FactoryArrivalMusic.md)。
+
+### 第四关漫画雨声提前（2026-10-18）
+
+现有 `Chapter04EntranceComicSequence` 通过原 `SfxManager` 播放 `RAIN_VEIL_LOOP`，从第一格开始至原传送 `Clear`；依赖玩家 `SenseController`，关闭听觉停声，恢复后续播。漫画声部以序列自身为 owner，临时忽略转场 ListenerPause；揭幕后 Clear 停止，再由原 Director 的房间雨声接手。取消、禁用与失败清理请求和 owner，无新增类或全局管理器，不改变 BGM、传送提交、剧情或存档；Inspector 和生命周期见 `Docs/Chapter04EntranceComic.md`。
+
+
+## 坏结局整曲循环与提前返回（2026-10-18）
+
+原 EndingView 在原四段叙述完成后向原 EndingAudioDirector 发出 owner 单次请求，BAD_END_CG 使用用户原声、非循环；Director 提供只读实际进度/播放状态给 BadEndingCgSequence.PlayLoop，19秒昼夜与环境视差重复到音源自然结束，随后1秒淡出进入原结果页。音乐静音不影响完成判断。View 复用原返回按钮，先 CancelEndingPresentation 释放所属音源/图层，再交 EndingBattle.ReturnToTitle 恢复状态及切场景；禁用/取消复用清理。没有新增运行时类或音源、没有改变 MusicManager、HE、结局战斗、存档或全局设置。Scene 仅增加 View→Director 引用与 BAD_END_CG 配置；Prefab 增加夜转昼7秒。职责、依赖、回退及实测范围见 [BadEndingCG.md](BadEndingCG.md)。
+
+
+## 星野黑场配乐与标题原声卡点（2026-10-18）
+
+原 EndingEntrance 首个 CharacterRevealed 通过原 GameplayAudioDirector owner 请求 BGM06，并同步启动原 MusicManager；两句排污/黑海原文完整后交接一次性 cue/sample/rate/DSP 值。原 EndingAudioDirector 仅在指定 EndingScene Intro 消费快照，经 MusicManager.ResumeAtSample 接续；普通 Play、HE/BE 和玩法门控保持原样。无跨场景对象引用或新增音源。
+
+原 EndingView 用两个独立 cue 播放用户原鼓点；SfxManager.TryGetPlaybackTime 只读指定owner的timeSamples，ScreenTextPresenter.ShowAudioTimed仅该消息使用此时钟，不改默认配置或全局暂停。“星/野”在第二原声4.525/5.405秒分步显示同一原Sprite，原Image参数在完成/取消后恢复。依赖、生命周期、Inspector、取消/缺失回退和实测边界见[StarNightOpeningTiming.md](StarNightOpeningTiming.md)。

@@ -12,6 +12,9 @@ namespace Perception.AI
         [Tooltip("保持现有怪物接触即死规则，不随玩家最大生命改为三点而改变。仍尊重受伤与复活保护。")]
         [SerializeField] private bool _instantKill = true;
 
+        [Tooltip("仅选择死亡表现；不改变接触伤害或即死规则。雪鸮为 SnowGuard，原迷路陷阱为 SnowLost。")]
+        [SerializeField] private Health.DamageSource _damageSource = Health.DamageSource.Other;
+
         private void OnCollisionEnter2D(Collision2D collision) => TryHit(collision);
         private void OnCollisionStay2D(Collision2D collision) => TryHit(collision);
 
@@ -21,7 +24,7 @@ namespace Perception.AI
             if (!isActiveAndEnabled || collision.rigidbody == null) return;
             var target = collision.rigidbody;
             if (!target.TryGetComponent(out PlayerController player) || !player.isActiveAndEnabled) return;
-            if (target.TryGetComponent(out Health health)) health.TryApplyDamage(_instantKill ? health.CurrentHealth : _damage);
+            if (target.TryGetComponent(out Health health)) health.TryApplyDamage(_instantKill ? health.CurrentHealth : _damage, source: _damageSource);
         }
     }
 }

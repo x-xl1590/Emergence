@@ -48,7 +48,7 @@ SmellPresenter 统一渲染玩家轨迹和固定线索，使用拉长、柔边�
 - UI/SmellHintPresenter：Update 选取最近有效文字，OnGUI 绘制；独立于粒子，可单独调整或关闭提示，不影响气味与移动。
 - Editor/ScentMarkerSetup：预制体与示例接线；Editor/ScentMarkerChecks：永久线索与提示回归。原 SmellChecks 已按短暂淡出更新预期。
 
-试玩建议：在岔路留淡暗红线索通向血迹源，文字描述气味而不直接说出解法；少量淡黄褐或灰紫标记用于不同来源。颜色辅助区分，文字说明含义，不必给每个拐角铺满线索。
+2026-10-18 用户统一配色：所有固定 ScentPath / ScentPoint 使用淡红色 `#F2A3A3`。主场景两条路径和一个气味点的 RGB 覆盖、两个源预制体、ScentMarker 新建默认与原接线菜单默认同步；各对象原 Alpha、Density、路径坐标、范围、文字及嗅觉显隐规则保留。玩家临时行走轨迹是独立的 ScentTrail，仍沿用原配色。
 
 ## 验证结果
 
