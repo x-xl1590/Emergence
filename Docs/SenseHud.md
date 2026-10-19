@@ -42,3 +42,24 @@
 ## 本次验证
 
 Unity 2022.3.62f3 隔离工程编译和四感官 Button 专项运行检查通过（`SENSE_HUD_CHECKS_PASS`），已检查 1280×720 渲染预览中的右下角布局。正式场景只追加 HUD、EventSystem 和根列表，保留原有对象、文案和布局。未执行发布构建。
+
+
+## 2026-10-19：当前主工程双键位与桌面标记
+
+当前实际场景为GameScenes.unity和EndingScene.unity。本节替代旧PerceptionWatcher首版路径和旧3/4对应说明，不恢复已删除旧场景。保留原数字键序列化配置：
+
+| 感官 | 原数字键 | 新别名 |
+| --- | --- | --- |
+| 视觉 | 1 | Z |
+| 听觉 | 2 | X |
+| 嗅觉 | 3 | C |
+| 触觉 | 4 | V |
+
+PlayerInputReader按主数字映射别名。若用户在Inspector更改主键，HUD读取相同映射；非Alpha1～4主键不自行分配字母。主场景现有四个SenseToggleButton各在原Button右下内侧生成一个24×24小框（内缩2），米金边、深色底、18号单字母。标签不占用点击，保持原图、槽位与按钮尺寸。只在桌面显示；APK/iOS编译不创建节点，原手机摇杆/交互/疾跑/感官触屏操作不变。
+
+无需重新运行接线工具，无新增Inspector引用。开场、死亡、演出、未解锁、暂停继续走原门控，提示随原Button隐藏。EndingScene原普通感官切换禁用配置保持；它没有这组SenseToggleButton，不额外新造按钮。
+
+同帧按1和Z只形成一个Vision切换位，其它配对同理；四键组合可以分别切四感官。未解锁不能开启、按住不重复Down、暂停/禁用/失焦不读切换意图。旧SaveIdentity、状态、存档、世界模拟和其它按键不变。
+
+
+专项验收（2026-10-19）：隔离原生Unity Play共178项/0运行错误，通过真实ReadFrame、Controller.Update与原Button/EventSystem检查了主键/别名/同帧合并、无新Down不重复、四感官组合、未解锁/失焦/暂停/原NPC对白/开场/实际死亡门控、反复启停不重复建框。1280×720、1920×1080、2100×900、1024×768原生UGUI截图与四框点击射线均通过；新提示四个可见字符，观察的普通HUD画面没有新增长提示，剧情文案保持原样。Editor/Player/Android联合编译通过，Android提示getter编译为false，Player不含探针。探针提供的是Down边界测试输入，不冒充物理键盘或Android真机试玩；未重跑完整通关。原场景、存档、音量偏好和GameView均保持。证据output/SenseHotkeys_20261019/Play01。

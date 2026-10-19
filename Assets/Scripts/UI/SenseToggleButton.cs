@@ -2,6 +2,7 @@ using Perception.Player;
 using Perception.Senses;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace Perception.UI
 {
@@ -16,6 +17,24 @@ namespace Perception.UI
         [SerializeField] private Button _button;
         [SerializeField] private Sprite _offSprite;
         [SerializeField] private Sprite _onSprite;
+
+        private PlayerController _hintPlayer;
+        private PlayerInputReader _hintInput;
+        private RectTransform _desktopKeyHint;
+        private TextMeshProUGUI _desktopKeyLabel;
+        private KeyCode _desktopHintKey = KeyCode.None;
+
+        private static bool ShowDesktopKeyHints
+        {
+            get
+            {
+#if UNITY_ANDROID || UNITY_IOS
+                return false;
+#else
+                return !Application.isMobilePlatform;
+#endif
+            }
+        }
 
         private void OnEnable()
         {
@@ -45,6 +64,78 @@ namespace Perception.UI
             Refresh();
         }
 
+        // 标记只是显示输入映射，点击仍全部交给原 Button；不添加第二套按键逻辑。
+        private void RefreshDesktopKeyHint()
+        {
+            if (_hintPlayer != _player)
+            {
+                _hintPlayer = _player;
+                _hintInput = _player != null ? _player.GetComponent<PlayerInputReader>() : null;
+            }
+            KeyCode key = _hintInput != null ? _hintInput.GetAlternateSenseKey(_kind) : KeyCode.None;
+            bool visible = ShowDesktopKeyHints && key != KeyCode.None;
+            if (!visible)
+            {
+                if (_desktopKeyHint != null && _desktopKeyHint.gameObject.activeSelf)
+                    _desktopKeyHint.gameObject.SetActive(false);
+                return;
+            }
+            EnsureDesktopKeyHint();
+            if (key != _desktopHintKey)
+            {
+                _desktopHintKey = key;
+                _desktopKeyLabel.SetText(key.ToString());
+            }
+            if (!_desktopKeyHint.gameObject.activeSelf) _desktopKeyHint.gameObject.SetActive(true);
+        }
+
+        private void EnsureDesktopKeyHint()
+        {
+            if (_desktopKeyHint != null) return;
+            var frame = new GameObject("Desktop Key Hint", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            _desktopKeyHint = (RectTransform)frame.transform;
+            _desktopKeyHint.SetParent(_button.transform, false);
+            _desktopKeyHint.anchorMin = _desktopKeyHint.anchorMax = new Vector2(1f, 0f);
+            _desktopKeyHint.pivot = new Vector2(1f, 0f);
+            _desktopKeyHint.anchoredPosition = new Vector2(-2f, 2f);
+            _desktopKeyHint.sizeDelta = new Vector2(24f, 24f);
+            var border = frame.GetComponent<Image>();
+            border.color = new Color32(224, 218, 184, 255);
+            border.raycastTarget = false;
+
+            var fill = new GameObject("Fill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var fillRect = (RectTransform)fill.transform;
+            fillRect.SetParent(_desktopKeyHint, false);
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = Vector2.one;
+            fillRect.offsetMax = -Vector2.one;
+            var background = fill.GetComponent<Image>();
+            background.color = new Color32(26, 34, 37, 245);
+            background.raycastTarget = false;
+
+            var label = new GameObject("Key", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            var labelRect = (RectTransform)label.transform;
+            labelRect.SetParent(_desktopKeyHint, false);
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
+            _desktopKeyLabel = label.GetComponent<TextMeshProUGUI>();
+            _desktopKeyLabel.font = TMP_Settings.defaultFontAsset;
+            _desktopKeyLabel.fontSize = 18f;
+            _desktopKeyLabel.fontStyle = FontStyles.Bold;
+            _desktopKeyLabel.alignment = TextAlignmentOptions.Center;
+            _desktopKeyLabel.color = new Color32(244, 238, 210, 255);
+            _desktopKeyLabel.enableWordWrapping = false;
+            _desktopKeyLabel.overflowMode = TextOverflowModes.Overflow;
+            _desktopKeyLabel.raycastTarget = false;
+        }
+
+        private void OnDestroy()
+        {
+            if (_desktopKeyHint != null) Destroy(_desktopKeyHint.gameObject);
+        }
+
         private void Refresh()
         {
             if (_button == null || _button.gameObject == gameObject) return;
@@ -62,6 +153,7 @@ namespace Perception.UI
                     _button.spriteState = states;
                 }
             }
+            if (available) RefreshDesktopKeyHint();
             if (_button.gameObject.activeSelf != available) _button.gameObject.SetActive(available);
         }
     }

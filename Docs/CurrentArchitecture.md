@@ -1557,3 +1557,12 @@ Level01CgLayout仍是预览与游戏共用的纯画面计算；仅未配置FadeO
 GoodEndingCgSequence与BadEndingCgSequence各增加窄范围FadeOutForReturn，沿现有generation使旧协程失效，并用Time.unscaledDeltaTime淡出当前CG，最多.8秒。原自然完成路径不改。EndingView只拥有一次返回协程和防重入，返回中拒绝旧ShowResult重建界面，完成后仍经原CancelEndingPresentation与EndingBattle.ReturnToTitle；取消/禁用成对清理等待与按钮状态。没有新增MonoBehaviour、音源、菜单或场景引用。
 
 隔离Play证据：output/CgFadeAudit_20261019/Play01，75项检查、0运行时错误，原时间轴/字幕时序、原生UGUI画面、HE/BE未缩放淡出、取消/禁用/重复点击均通过；实际坏结局四段原文后由原按钮返回Start Scene一次。是表现专项夹具，不代表完整战斗/完整通关或Android真机验收。
+
+
+### 2026-10-19：感官数字键与ZXCV
+
+沿用原PlayerInputReader → PlayerInputFrame.ToggleSenses → PlayerController.TryToggleSense → SenseController.TryToggle链路。PlayerInputReader.GetAlternateSenseKey只读现有Inspector主键，将Alpha1～4映射Z/X/C/V；ReadFrame各感官用一次OR合并并写同一位，因此同帧数字与别名不会双切。未添加输入轴、另一个输入系统或持久化格式。四个序列化主键保持原样，实际3/C嗅觉、4/V触觉；结局_allowSenseSwitching=false保持。
+
+SenseToggleButton仍只适配现有按钮。它在现有Button下首次需要时创建Desktop Key Hint/Fill/Key，24×24参考尺寸、右下内缩2、TMP18；文字从同一InputReader映射读取。三个Graphic均不接收射线，原Button仍负责悬停、点击及状态图。四枚提示共4个可见字符，无新增长说明。Android/iOS编译路径不创建，桌面按平台显示；随Button隐藏，禁用不重复建框，销毁仅清自身生成节点。缓存Player/Input与文字，无逐帧场景查找。没有新增MonoBehaviour或Inspector必填引用；旧场景原接线直接生效。
+
+只在UNITY_EDITOR保留私有焦点/KeyDown探针，SubsystemRegistration清空；Player构建不含探针。隔离Play通过真实ReadFrame/Controller/Button验证逻辑与画面，不将探针输入称为物理键盘实测；Android真机触摸须单独确认。

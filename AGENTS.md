@@ -255,3 +255,6 @@
 
 
 - 开场后CG淡化（2026-10-19最新要求）：保留雪行、坠落与工厂已有淡入淡出。第一关仅右页漫画转庭院末尾补.3秒画面淡出，不改字幕Alpha/字速/时间轴；HE/BE点击返回标题时复用各自CG作最多.8秒未缩放淡出，再走原清理与切场。原好结局保留CG和“你好世界”、坏结局自然曲终淡出不变；取消/禁用终止待返回协程，重复点击不重入。详见Docs/Level01CgEditor.md、GoodEndingCG.md、BadEndingCG.md。
+
+
+- 感官双键位（2026-10-19最新用户要求）：数字1～4与ZXCV并行，按场景现有主键映射别名，不重排感官。当前GameScenes/EndingScene为视觉1/Z、听觉2/X、嗅觉3/C、触觉4/V；结局仍禁止普通切换。PlayerInputReader.GetAlternateSenseKey供ReadFrame与HUD共用；同帧两键只写一个Sense位。SenseToggleButton复用原Button，在电脑版右下自动生成24参考像素单字母框，手机编译不生成、不改触屏。子Graphic不挡点击、可用性与原Button一致、禁用重用/销毁清理，不增新组件/场景引用/GUID。详见Docs/SenseHud.md最新节。
