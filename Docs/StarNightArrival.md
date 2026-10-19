@@ -71,3 +71,14 @@ EndingBattle 沿用已有状态、暂停和接口；EndingView 只增加显式�
 ## 2026-10-18 最新配乐与原声时序
 
 本节取代上文“音乐到Intro才开始”和“两段都用STAR_DRUM_HIT”的旧行为。BGM06从工厂排污黑场首字开始，黑海后按实际采样位置接续到星野。光的栅栏、我和你两段分别使用用户的新原音效；第一段首字和原声同步、整段与音效同长，第二段末尾两大鼓点分别显示原手写星/野标题。原两句工厂叙述、两段星野诗、章节图、玩法提示、机关、感官和结局判定均保留。详细时间表与测试证据见[StarNightOpeningTiming.md](StarNightOpeningTiming.md)。
+
+
+## 2026-10-19 最新要求：鼓声与 BGM 并播，恢复原字幕与整图标题
+
+本节取代本文件和此前文档的“原声卡点 / 字幕与音效同长 / 星野拆字卡末尾鼓点”规则。两段诗及原两份鼓声不删改；BGM06 继续从工厂离场首字开始，原跨场采样交接保持。EndingView.Introduction 恢复原 Say 的普通 ScreenTextPresenter：12字/秒、停留3秒、淡出0.8秒、手动换行和句间间隔0.8秒；不调用 ShowAudioTimed，不读取鼓声采样，不等待音效结束。两段诗完整结束后原章节图整图1.2秒渐入、2秒停留、0.6秒渐出，之后原黑幕1秒揭开及原玩法提示；原图、引号、字号、排版与剧情不改。
+
+原两段音效通过 SayIntroduction 订阅对应实际 MessageBegan 各一次，响后立即解除订阅；使用原 SfxManager、View owner、ignoreListenerPause=true，原声自然结束。没有新增运行组件/AudioSource/管理器，没有改音乐 MixGain、音量滑条或全局时间。两条专用 cue 的 volume 从1分别调为0.25/0.15，保留原 Clip/GUID/片段/优先级；只平衡这两份原素材，让音乐持续可闻，不改变其他音效。音乐与音效仍分别遵循用户原滑条，用户主动静音不被覆盖。
+
+CancelEndingPresentation、禁用和销毁均取消本次起句订阅并停止 View owner；代次检查保留，取消后不启动下一段或标题。无音效库/Clip 时诗句仍按原时间自然完成，标题不依赖音效可用性。ScreenTextPresenter.ShowAudioTimed 公共接口暂留作兼容而不再用于本开场；SfxManager.TryGetPlaybackTime 保留供第二关猫头鹰防叠音及其他既有调用。坏结局按整曲播放与昼夜循环、工厂入口、原感官/弹幕/死亡选择/存档不改。
+
+当前候选验证输出：output/StarNightMix_20261019；实际运行结果另附报告，不沿用旧卡点测试作为本版证据。

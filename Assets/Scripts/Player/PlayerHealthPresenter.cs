@@ -16,8 +16,8 @@ namespace Perception.Player
         [SerializeField] private LowHealthVignetteGraphic _vignette;
         [SerializeField] private Color _filledColor = new Color(.72f, .9f, .87f, 1f);
         [SerializeField] private Color _emptyColor = new Color(.17f, .25f, .25f, .8f);
-        [SerializeField, Range(0f, 1f)] private float _twoHealthIntensity = .18f;
-        [SerializeField, Range(0f, 1f)] private float _oneHealthIntensity = .52f;
+        [SerializeField, Range(0f, 1f)] private float _twoHealthIntensity = .24f;
+        [SerializeField, Range(0f, 1f)] private float _oneHealthIntensity = .64f;
         [SerializeField, Min(.01f)] private float _fadeSeconds = .25f;
         private Health _health;
         private PlayerController _player;

@@ -1,33 +1,29 @@
-# 第二关进入第三关：地图内狐狸吟唱
+# 第二关至第三关：狐狸吟唱与地图内诗句
 
-2026-10-18 用户最终更正：进入游戏画面后先出音乐，再在地图画面上让金色文字一句一句浮现。原四句诗保留；不使用黑场狐狸对话框、人名、立绘或逐字打字机。
+2026-10-19按用户最新试玩反馈：恢复顶部浅金字，第三关地表的原吟唱持续循环，四句诗循环显示。此前首轮结束/交谈即停止、按八米距离交接音源的规则不再使用。
 
-## 实际流程
+## 显示与时序
 
-原第二关出口 → 原目标 RespawnTransition（0.8 秒渐黑）→ PlayerRespawn.CommitTransfer 登记第三关落点 (69.48, 55) → 0.8 秒揭幕、恢复游玩 → 吟唱先响 1 秒 → 原四句诗依次整句淡入 0.65 秒、停留 4 秒、淡出 0.7 秒，句间 0.4 秒。
+原第二关出口经过原PlayerRespawn转场，地图揭开后先响吟唱，1秒后四句原诗依次整句淡入0.65秒、停留4秒、淡出0.7秒、间隔0.4秒，第四句结束继续第一句。原诗及NarrativeQuotation中文双引号保持，不使用打字机、对话框或立绘。
 
-显示使用原得意体，浅金色 #DBD19C（RGB 0.86 / 0.82 / 0.61，与普通旁白一致），无描边；文本中心在画面高度 72% 处、左右各留 8%，不增加背景面板。诗句仍由 NarrativeQuotation 包一对中文双引号。保留原地图与碰撞、检查点/存档身份、BGM 规则及移动许可。
+专用TMP880310190313使用原得意体42号、浅金色#DBD19C；独立Level03FoxChant-Gold材质Face白、Outline透明。文字中心在画面高度72%，左右各留8%，不加面板。只由ScreenTextPresenter改变整句alpha。
 
-旧 Chapter03Entrance UI 子树已移除，继续保持无实例、无入口。目标 RespawnTransition 保持 Chapter03Entrance 为空、Messages 为空、HoldSeconds 为 0。第三关实际狐狸普通对话/立绘/阶段剧情、三条假路坠落漫画、第一至第二关雪行 CG 均保留。
+## 职责、依赖与生命周期
 
-## 组件职责与生命周期
+没有新增MonoBehaviour或全局状态。Level03FoxChant依赖原玩家/Health、SenseController、PlayerRespawn、LevelFlow、狐狸、两个ScreenTextPresenter及原GameplayAudioDirector。Awake取得生命组件，OnEnable订阅原检查点、狐狸交谈、死亡及字幕结束事件；OnDisable退订并Cancel。真实转场通知只登记远距离入场字幕请求，读档不伪造入场事件；近狐狸仍可显示原诗。
 
-没有新增 MonoBehaviour。
+地表有效、存活、正常Playing且尚未开始原告别音乐时，Level03FoxChant以自身为owner申请专用L03_FOX_CHANT_BGM（priority20、requiresHearing=true）。MusicLibrary引用原《雪地吟唱.mp3》GUID9b5300d6f71a5bd0a6181dd2f2ef27ca，约142.82秒、Volume0.7、Loop=true。其音量遵守原音乐滑条，原第二关16秒cue和其他房间配置不变。远近不再切换音源，四句播完不释放音乐；首次交谈后仍继续吟唱。
 
-- `Level03FoxChant` 负责本段开始条件、诗句顺序及让位。Awake 获取既有玩家 Health；OnEnable 订阅检查点、交谈、死亡与字幕完成事件，OnDisable 退订并释放本组件持有的音源/文字。真实转场中的检查点通知只登记请求，等转场完全结束才播放。读档 RestoreCheckpoint 不登记入场请求。暂停、关听觉、普通剧情占屏时清掉当前显示并保留句序，恢复后先响乐，再从当前句重新淡入；交谈、死亡或转到其它检查点取消本段。
-- `ScreenTextPresenter.ConfigureWholeLineFade` 是专用实例的运行时模式，整句只改变 alpha，不发逐字通知；其他实例默认保留打字机，ConfigureTiming 可恢复原模式。该类仍不控制移动、暂停或感官规则。
-- 入场点距狐狸约 16.9 单位，超出既有听觉范围 8。入场用原 SfxManager 的 L03_FOX_CHANT owner 循环播放同一吟唱素材；走入原空间声源范围后释放该补充声部。听觉关闭不播放；不禁用狐狸或世界声源，不改声音逻辑。原 BGM 由 GameplayAudioDirector 管理。
-- `Level03FoxChant-Gold.mat` 是本段独立材质副本：白 Face 与透明 Outline，金色来自 TMP 顶点颜色。原 NPC 共享纯黑得意体材质保持。
+暂停、对话、普通字幕占屏时只Suspend诗句，保留当前句序和音乐申请。原DialogueFlow/MusicManager继续管理Listener暂停与对话压低；听觉关闭由Director已有requiresHearing门控，重开按原管理器恢复。离开原地表检查点、死亡、禁用或原告别音乐令牌已完成时才Cancel并成对释放音乐及声音呈现抑制。
 
-## Inspector 接线
+HearingPresenter新增SetSourceAudioSuppressed(owner,sourceId,bool)，仅该owner申请期间静音同一狐狸SoundEmitter的听觉呈现AudioSource，避免空间吟唱与BGM叠音；方向线、HearingSensor/Field事件、NPC/AI、声音半径和世界模拟保持。无登记owner时其余关卡沿原路径；销毁owner清理，重复登记不逐帧分配。原狐狸对话笑声FOX_DIALOGUE_LAUGH_ONCE保持每会话一次，不随诗句循环。
 
-沿用 Level03FoxChant 上原 Story/Fox/Player/Senses/Song/Flow/Respawn/WorldFlow/OrdinaryText/Lyrics。Entry Checkpoint 指向原第三关 Transform 521232174，Sfx 指向场景唯一 SfxManager 554293389，Entry Chant Cue 为 L03_FOX_CHANT。时间参数见流程；Hearing Distance 保留 8。
+Level03FoxStory仅新增DepartureMusicStarted只读属性，读取既有告别令牌，不新增存档字段。告别时交回原BGM_L03_FOX_DEPARTURE_LOOP并连续进入工厂；地下沿用BGM_L03_UNDERGROUND_SNOW。
 
-Lyrics 保持独立无框 ScreenTextPresenter 880310190304，TMP 880310190313 指向得意体与 Level03FoxChant-Gold 材质。RectTransform 880310190311 使用宽度随屏幕变化的锚点，文本字号 42。
+## Inspector
 
-## 验证边界
+原Level03FoxChant880310190002保留Story/Fox/Player/Senses/Song/Flow/Respawn/WorldFlow/OrdinaryText/Lyrics及Entry Checkpoint521232174。新增Music Director指向906990373，Music Cue=L03_FOX_CHANT_BGM，Hearing Presenter指向817159317。Sfx/Entry Chant Cue旧字段仅序列化兼容，不再申请入场SFX循环；Hearing Distance8仅决定未经真实入场触发时的近距离字幕，不控制音乐。
 
-使用工作目录 output/狐狸入场金字_20261018 的独立 Unity 副本验证，不保存原工程场景。实际验证结果另见该目录 Validation 报告；未执行完整通关或构建。
+## 验证
 
-
-2026-10-18颜色统一：狐狸吟唱TMP880310190313的m_fontColor与m_fontColor32已同步到开场/普通/死亡/检查点/结局旁白使用的浅金；独立材质FaceColor仍为白色且Outline为0，ScreenTextPresenter只改变alpha。只修改该文字颜色，不改原诗、字体、位置、整句淡入时序或音频。已静态核对实际序列化字段与材质，未因本次颜色配置重跑整套Play或构建。
+使用工作目录output/FoxChantLoop_20261019候选及独立Unity副本验证原2→3转场、五句自然显示、持续原音频、距离边界、让位恢复与离场清理。正式源资产通过验证后窄范围接入，不改原检查点/存档/碰撞或其他关卡。完整平台构建及整关通关不属于本轮验证。

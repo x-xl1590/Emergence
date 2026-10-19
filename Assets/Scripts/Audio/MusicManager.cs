@@ -25,6 +25,8 @@ namespace Perception.Audio
         private bool _fading;
         private string _requestedCueId;
         private float _mixGain = 1f;
+        private float _presentationGain = 1f;
+        private float _roomGain = 1f;
         private bool _dialoguePauseOverride;
         private readonly bool[] _requestedIgnorePause = new bool[2];
 
@@ -37,6 +39,10 @@ namespace Perception.Audio
         public bool Muted { get => _muted; set { _muted = value; ApplyVolumes(); } }
         /// <summary>对话等临时混音增益，不覆盖用户设定的音乐音量。</summary>
         public float MixGain { get => _mixGain; set { _mixGain = Mathf.Clamp01(value); ApplyVolumes(); } }
+        /// <summary>演出/感官解锁前的独立音量层；默认1，不覆盖用户滑条、对话混音或采样位置。</summary>
+        public float PresentationGain { get => _presentationGain; set { _presentationGain = Mathf.Clamp01(value); ApplyVolumes(); } }
+        /// <summary>基础房间配乐的独立音量层；手机音量校正之后相乘，临时演出请求不继承房间增益。</summary>
+        public float RoomGain { get => _roomGain; set { _roomGain = Mathf.Clamp(value, 0f, 2f); ApplyVolumes(); } }
         /// <summary>仅对话持有时保持配乐，世界音源仍由 AudioListener 暂停；结束恢复各声部原请求。</summary>
         public bool IgnoreListenerPauseForDialogue
         {
@@ -188,7 +194,7 @@ namespace Perception.Audio
             for (var i = 0; i < count; i++)
             {
                 if (_sources[i] == null) continue;
-                _sources[i].volume = Perception.UI.AudioPreferences.MusicVolume(_volume * (_cues[i]?.Volume ?? 0f)) * _mixGain * _gains[i];
+                _sources[i].volume = Perception.UI.AudioPreferences.MusicVolume(_volume * (_cues[i]?.Volume ?? 0f)) * _mixGain * _presentationGain * _roomGain * _gains[i];
                 _sources[i].mute = _muted;
             }
         }

@@ -24,6 +24,7 @@ namespace Perception.Audio
             public bool HasOwner;
             public bool Loop;
             public double Started;
+            public float Gain = 1f;
         }
 
         private readonly struct PlaybackKey : IEquatable<PlaybackKey>
@@ -68,6 +69,17 @@ namespace Perception.Audio
             return Play(id, owner, true, true, ignoreListenerPause);
         }
 
+        /// <summary>只调已有 owner 循环声部的最终增益，不重启音频、不改共享 cue 或用户滑条。</summary>
+        public bool SetLoopGain(string id, Object owner, float gain)
+        {
+            if (!isActiveAndEnabled || owner == null || float.IsNaN(gain) || float.IsInfinity(gain)) return false;
+            Voice voice = FindLoop(id, owner.GetInstanceID());
+            if (voice == null) return false;
+            voice.Gain = Mathf.Clamp01(gain);
+            ApplyVolumes();
+            return true;
+        }
+
         private bool Play(string id, Object owner, bool loop, bool hearingAllowed, bool ignoreListenerPause)
         {
             if (!isActiveAndEnabled || !hearingAllowed || _library == null) return false;
@@ -85,6 +97,7 @@ namespace Perception.Audio
             voice.HasOwner = owner != null;
             voice.Loop = loop;
             voice.Started = now;
+            voice.Gain = 1f;
             voice.Source.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * cue.Volume);
             voice.Source.mute = _muted;
             AudioCuePlayback.Begin(voice.Source, cue, loop, ignoreListenerPause);
@@ -183,6 +196,7 @@ namespace Perception.Audio
             voice.HasOwner = false;
             voice.OwnerId = 0;
             voice.Loop = false;
+            voice.Gain = 1f;
         }
 
         private void Update()
@@ -212,7 +226,7 @@ namespace Perception.Audio
             for (var i = 0; i < _voices.Count; i++)
             {
                 var voice = _voices[i];
-                voice.Source.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * (voice.Cue?.Volume ?? 0f));
+                voice.Source.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * (voice.Cue?.Volume ?? 0f)) * voice.Gain;
                 voice.Source.mute = _muted;
             }
         }

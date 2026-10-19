@@ -190,6 +190,16 @@ namespace Perception.Ending
             if (generation == _generation) Cancel();
         }
 
+        /// <summary>仅用户返回标题时淡出当前画面；不重复显现人物或等待最终停留。</summary>
+        public IEnumerator FadeOutForReturn(float maximumSeconds = .8f)
+        {
+            if (!IsPresenting || !isActiveAndEnabled) yield break;
+            // 失效尚未结束的逐层演出，避免旧协程回写同一透明度。
+            int generation = ++_generation;
+            yield return FadeRoot(0f, Mathf.Clamp(_fadeOutSeconds, .01f, Mathf.Max(.01f, maximumSeconds)), generation);
+            // 原 View 在淡出完成后统一取消/释放，呼吸不在半途归零。
+        }
+
         private IEnumerator FadeRoot(float target, float seconds, int generation)
         {
             float start = _root.alpha;

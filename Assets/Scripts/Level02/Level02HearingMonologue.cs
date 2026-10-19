@@ -13,7 +13,7 @@ namespace Perception.Level02
         [SerializeField] private DialogueFlow _dialogue;
         [SerializeField] private DialogueTrigger _record;
         [SerializeField] private Health _health;
-        [SerializeField, TextArea(2, 6)] private string _line = "（刚才那个，是声音的碎片吧。\n远处\n好像有人在唱歌\n歌声在唱着什么呢？）";
+        [SerializeField, TextArea(2, 6)] private string _line = "“刚才那个，是声音的碎片吧。\n远处\n好像有人在唱歌\n歌声在唱着什么呢？”";
         private bool _pending;
 
         private void OnEnable()

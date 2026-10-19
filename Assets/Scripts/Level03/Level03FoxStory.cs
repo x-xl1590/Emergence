@@ -123,6 +123,8 @@ namespace Perception.Level03
             }
         }
         public bool HasMetFox => _metFox != null && _metFox.IsCompleted;
+        /// <summary>只读原告别音乐令牌；吟唱让位，不新增存档或改变剧情进度。</summary>
+        public bool DepartureMusicStarted => _departureMusicStarted != null && _departureMusicStarted.IsCompleted;
         public bool LegacyMinimumFallRestored { get; private set; }
         private bool CanHear => _senses != null && _senses.IsEnabled(SenseKind.Hearing);
 

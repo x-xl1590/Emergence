@@ -205,3 +205,19 @@ MonoBehaviour:
     _endSeconds: 0
     _minimumInterval: 0
     _priority: 192
+  - _id: L03_FOX_CHANT_BGM
+    _clip: {fileID: 8300000, guid: 9b5300d6f71a5bd0a6181dd2f2ef27ca, type: 3}
+    _volume: 0.7
+    _loop: 1
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 100
+  - _id: BGM_L01_OPEN_FLIGHT
+    _clip: {fileID: 8300000, guid: f3ff2cb9b84945b9a7b088e04db88520, type: 3}
+    _volume: 0.45
+    _loop: 0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 192

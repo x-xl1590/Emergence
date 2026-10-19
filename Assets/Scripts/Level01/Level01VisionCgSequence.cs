@@ -29,6 +29,7 @@ namespace Perception.Level01
         [SerializeField] private Material _material = null;
         [SerializeField] private Level01ComicSequence _comicIntro;
         [SerializeField] private GameplayAudioDirector _audioDirector;
+        private GameplayAudioDirector _requestedMusicDirector;
         [Tooltip("音乐库的第一关视觉觉醒循环曲；仅CG配乐忽略听觉门控和演出暂停。")]
         [SerializeField] private string _musicCue = "L01_VISION_ON_loop_file";
         [SerializeField, TextArea(2, 5)] private string[] _burstMessages =
@@ -113,7 +114,7 @@ namespace Perception.Level01
             IsComplete = false;
             FinishedNormally = false;
             RevealRequested = false;
-            if (_audioDirector != null) _audioDirector.RequestMusic(this, _musicCue, 100, false, true);
+            RequestMusic();
             SetStage(Stage.PortraitFadeIn);
             SetVisual(0f, 0f, 0f, 0f);
             UpdateAspect();
@@ -138,6 +139,7 @@ namespace Perception.Level01
             _timelinePlayback?.Dispose();
             _timelinePlayback = new Level01CgTimelinePlayback(_timeline, transform, _text.Label);
             IsPlaying = true; IsComplete = FinishedNormally = RevealRequested = false;
+            RequestMusic();
             SetStage(Stage.EditableTimeline);
             return true;
         }
@@ -236,13 +238,26 @@ namespace Perception.Level01
             }
         }
 
+        private void RequestMusic()
+        {
+            ReleaseMusic();
+            if (_audioDirector != null && _audioDirector.RequestMusic(this, _musicCue, 100, false, true))
+                _requestedMusicDirector = _audioDirector;
+        }
+
+        private void ReleaseMusic()
+        {
+            if (_requestedMusicDirector != null) _requestedMusicDirector.ReleaseMusic(this);
+            _requestedMusicDirector = null;
+        }
+
         private void CompleteSequence()
         {
             IsPlaying = false;
             IsComplete = true;
             FinishedNormally = true;
             CurrentStage = Stage.Completed;
-            if (_audioDirector != null) _audioDirector.ReleaseMusic(this);
+            ReleaseMusic();
             UnsubscribeText();
             HideVisuals();
             _timelinePlayback?.Dispose();
@@ -253,7 +268,7 @@ namespace Perception.Level01
         {
             _timelinePlayback?.Dispose();
             _timelinePlayback = null;
-            if (_audioDirector != null) _audioDirector.ReleaseMusic(this);
+            ReleaseMusic();
             if (_comicIntro != null) _comicIntro.Cancel();
             bool alreadyCompleted = FinishedNormally && CurrentStage == Stage.Completed;
             IsPlaying = false;

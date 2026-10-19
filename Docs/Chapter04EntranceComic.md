@@ -47,3 +47,22 @@ FactoryArrivalStory以-200顺序在原传送归还暂停后的下一次Update、
 漫画以自身作为声部 owner，只允许该雨声忽略原转场的 ListenerPause。正常漫画结束暂不停止，原 PlayerRespawn 在揭幕后调用 Clear 时停止该 owner；同帧解除暂停，原 Director 的工厂环境雨声接手，避免两条可听雨声叠加。取消、失效或禁用也清理 owner 和请求，不能重启遗留雨声。普通暂停仍暂停工厂雨声。狐狸离开 BGM、漫画九格/时序、落地对白与传送规则保持原配置。
 
 验证：隔离工程实际从原正确出口走入，完整播放12+19秒两页；首格雨声、原BGM同音源连续、提交/揭幕无可听雨声叠加、房间接手与暂停、听觉切换、取消/禁用、取消后实际死亡重生均通过。证据在工作区 `output/第四关CG雨声_20261018/verification.json` 与 `Play01`、`Play02Cleanup`。171份运行时代码的Player/Editor两种编译均零错误；未操作共享正式Unity、未重新验证全关卡或打包。
+
+
+### 入口配乐owner（2026-10-19）
+
+Chapter04EntranceComicSequence在原OnStarted申请原Director的BGM_L03_FOX_DEPARTURE_LOOP（40、需听觉、仅本转场允许Listener暂停），直到揭幕后的Clear释放。已播同曲保持进度，未触发告别的合法出口也接原《第二次见狐狸》，不伪造对白完成；非成功finally/失效/禁用/销毁对称清理。没有新增运行时类/声源；原雨声/图片/顺序/对白/碰撞保留。场景新增Music Director906990373、Entrance Music Cue；工厂正常探索恢复Factory Rain，详细边界见[FactoryArrivalMusic.md](FactoryArrivalMusic.md)。
+
+
+## 工厂入口八字直接显示（2026-10-19最新要求）
+
+用户再次明确本次《Level_4_Factory Rain.mp3》是工厂CG结束进入后的配乐，并反馈入口没有“雨幕如帘，檐下幽暗”。本次重新计算原件/当前导入/旧归档完整SHA相同，均f4ed6d7d1641304b3f00adf7a4231871ec7edb77e80831f6b775802b2fc805e2，223.80秒；不重复导入或换原声。CG及揭幕继续原第二次见狐狸曲，实际IsTransitioning结束后切BGM_L04_FACTORY_RAIN，.38循环，现有听觉/暂停/滑条/石天使激活配乐规则保持。
+
+八字没有丢，是原规则要求三句结束后再走到世界x182～214/y19～25主厂区；入口在(192.13,-1.42)，需要再向上走约20单位，且先死亡会取消待播。本次按最新入场反馈取消这段额外步行门槛：保留原三句完整对白与继续操作，结束并归还控制后，站在原入口就以原0.35秒延时、0.6秒渐入、3.5秒停留、1秒渐出显示“雨幕如帘，檐下幽暗”。保持得意体76号、原金色、无描边、顶部安全区和中文引号；不增加暂停、面板或移动阻挡。
+
+现有FactoryArrivalStory新增可选Show Title At Arrival（场景880318040010=true）；旧Title Area字段保留为关闭开关时的区域模式。真实OnTransferCommitted仍只接受原source270821398。首次成功入场且completion未完成继续原三句；completion已完成的再次真实入场只排标题，等揭幕结束可操作才显示，不复读指导。普通读档/RestoreCheckpoint、重生不会伪造OnCommitted或自动补标题；Cancel/死亡/禁用清理，暂停/其它会话时隐藏并保留原标题时间，恢复接续。无新增类、存档字段、剧情token或全局管理器，原传送/雨声交接/机关与美术保持。
+
+旧“必须进入主厂区”的验收仅作历史记录。本轮在隔离原Play完整进入CG，实测实际音乐Clip、原三句和不移动即可显示标题，并以原相机/AudioListener录下；具体结果位于output/FactoryArrivalTitle_20261019。旧APK快照确实仍是工厂normal狐狸曲/arrival未接的过时配置，本次源码验收后更新试玩快照；不能把旧包表现当成新源码结果。
+
+
+最终截图复核同时清理标题独立Material的_OutlinePixels=0；得意体当前是自定义像素描边shader，只清TMP _OutlineWidth不会去掉5.5px黑边。本改动仅FactoryArrivalStory创建的DontSave材质，不改共享字体/Shader/其它文字；原76号/金色/时序不变。已追加实际画面专项验证。

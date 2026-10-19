@@ -213,7 +213,45 @@
 - 工厂漫画后配乐（2026-10-18最新用户要求）：两页工厂CG及揭幕期间沿用狐狸告别曲，原PlayerRespawn转场完成后切换用户原文件Level_4_Factory Rain.mp3对应BGM_L04_FACTORY_RAIN循环（.38）；GameplayAudioDirector的可选arrivalSequence仅保持成功入场漫画尾段的旧曲，普通读档/内部检查点不误播。原听觉、暂停、音乐滑条保持，详见Docs/FactoryArrivalMusic.md。
 
 
-- 坏结局整曲循环（2026-10-18最新用户要求）：原四段文字完整结束后，原EndingView通过EndingAudioDirector播放用户《坏结局.mp3》一次（BAD_END_CG，复用现有原声约162秒）；CG按实际音乐进度19秒昼夜往返、轻微山体往返，原人物/雨/宽屏构图保留。期间始终复用“返回标题”按钮，先停止所属演出音乐再走原返回流程；曲终淡出1秒接原结果，不能循环歌曲或提前在EmptyWalk播放。HE、原结果判定/暂停/存档保持。14秒仅为缺少音频配置回退，取代旧固定时长要求；见Docs/BadEndingCG.md。
+- 坏结局首句配乐与无限山景（2026-10-19最新用户要求）：整个坏结局文字演出首条非空实际消息起播BAD_END_CG，含保留感官出生段，连续进CG不重头；替代仅夜海四段起播。山景放大、恒定水平向左单向循环，原图镜像周期采样有界网格、保留中心羽化，不无限Instantiate；人物固定，原雨/昼夜/返回/曲终/字速/HE及判定保持，见Docs/BadEndingCG.md最新章节。
 
 
-- 星野原声卡点（2026-10-18最新要求）：工厂通关原黑场“霁沿着工厂长长的排污管道……”首个汉字显现时播放用户Level_5_Star Night原曲BGM06；原排污/黑海两句保留，跨EndingScene用一次性纯值采样快照接续，不重头。随后原“光的栅栏”三行使用跟第一句同时出来.mp3，首字起音、整段与原声约9.74秒同长；原“我和你深入…”使用跟第二句一起出来.mp3，4.525/5.405秒分别显示原手写图的星/野，尾声后接原提示。不得重复旧STAR_DRUM_HIT或重写剧情。专用字幕只读音源采样时钟、普通字幕节奏不变，取消恢复标题并停owner声音；见Docs/StarNightOpeningTiming.md。
+- 星野开场混音（2026-10-19最新用户更正）：两段原鼓声与BGM06并播，专用cue音量0.25/0.15；取消原声采样控制字幕及星/野末尾卡点。普通字幕恢复原12字/秒、3秒停留、.8秒淡出/间隔，两诗结束后整图标题按原1.2/2/.6淡入停留淡出。原离厂首字起BGM和跨场续播保持，不改全局管理器/滑条/别关，取消清订阅并停View owner。详见Docs/StarNightOpeningTiming.md最新覆盖章节。
+
+- 四雪人原稿（2026-10-19最新用户要求）：原四场景NPC明确显示为雪人【1】至【4】，对应实例与逐字文案见Docs/StoryCompleteness.md最后表。雪人1沿用听觉门控及三次完整交互；2/3只显示原吟唱句，不将“吟唱词大意”写进台词；4保留双耳/阿鲁姆原句。主角声音碎片独白去旧括号，中文双引号及原四行换行保持；不要重写、添句或改狐狸同诗。
+
+- 一至二CG寒风（2026-10-19最新要求）：原雪行CG9180202601使用专用L02_SNOW_CG_WIND_LOOP、Wind Gain=1，复用现有风雪呼啸原素材；只强化CG，不提高WORLD_WIND_LOOP/SNOW_AIR_LOOP全局或重剪共享素材。原渐入/冬天字幕/最终揭幕退声、滑条与取消清理保持，见Docs/Level02SnowEntrance.md。
+
+- 第三关持续吟唱（2026-10-19最新反馈）：专用TMP880310190313恢复顶部72%的#DBD19C无描边得意体；原四诗整句循环。原Level03FoxChant改用GameplayAudioDirector的L03_FOX_CHANT_BGM owner持续播原雪地吟唱，首轮/远近/首次交谈不再停曲；会话/字幕/暂停只让位文字。HearingPresenter仅对原狐狸SourceId抑制重复音频呈现，保留声场/方向/AI；离地表/死亡/禁用/告别释放，原笑声一次、地下和告别跨工厂BGM不变。此条替代旧入场仅播一轮/交谈取消规则，见Docs/Chapter03Entrance.md。
+
+- 狐狸离场到工厂CG（2026-10-19最新反馈）：原Chapter04EntranceComicSequence在已接受真出口OnStarted申请BGM_L03_FOX_DEPARTURE_LOOP（原《第二次见狐狸》、priority40/需听觉/转场暂停可播），至原揭幕完成Clear释放；已有同曲保持采样、未触发告别也能接曲，不伪造剧情token或锁真出口。失败/取消/禁用/销毁对称释放；工厂普通探索恢复Factory Rain，原arrival绑定只覆盖成功漫画尾段。原四诗吟唱、笑声一次、地下和机关保持，见Docs/FactoryArrivalMusic.md。
+
+- 工厂雨声恢复（2026-10-19最新反馈）：RAIN_VEIL_LOOP只恢复早期Imported细雨GUIDa555dabbb2df289438558e130ff3c63c、原cue1；来源是旧程序雨幕，不能称实录或已获用户试听确认。WeatherAudioFeedback匹配主父点/子节点并显式additional1973909053，工厂Director固定ambient清空，游玩雨雪星由Weather单owner管理；主/额外同态不断声，离房/禁用清理。用户FactoryRain原曲SHA保持，狐狸告别至漫画owner40和揭幕后切工厂曲保持，其他关及共享风雪不改，见Docs/FactoryArrivalMusic.md。
+
+
+本轮同时补回原漫画880318040001缺失的Sfx554293389/Senses817159307引用；原UpdateRain先前因两引用为0不工作。Weather在IsTransitioning期间明确StopOwner，直到原漫画Clear/揭幕结束才接管。只补现有字段，不新增组件；狐狸CG音乐字段及原图/时长保持。
+
+- 工厂入场八字（2026-10-19最新反馈）：原三句完整结束、恢复操作后在入口原地显示“雨幕如帘，檐下幽暗”，取消旧必须走20单位到主厂区门槛；FactoryArrivalStory新增Show Title At Arrival=true，旧Rect保留可选模式。真实再次入场只排标题不复读已完成指导，读档/重生不伪造入场，原字体76金色/渐入/暂停让位及死亡清理保持。本次所附FactoryRain原件已重新SHA核同，CG/揭幕仍狐狸曲、揭幕结束切用户FactoryRain，原音频/GUID不重导，见Docs/Chapter04EntranceComic.md。
+
+
+最终截图复核同时清理标题独立Material的_OutlinePixels=0；得意体当前是自定义像素描边shader，只清TMP _OutlineWidth不会去掉5.5px黑边。本改动仅FactoryArrivalStory创建的DontSave材质，不改共享字体/Shader/其它文字；原76号/金色/时序不变。已追加实际画面专项验证。
+
+
+- 标题手机宽屏适配（2026-10-19最新反馈）：Start Scene 独立 CanvasScaler 使用 Expand，原1920×1080构图在16:9不变，超宽屏不再缩短虚拟高度。现有四按钮父Panel挂TitleMenuSafeArea，仅对越过Screen.safeArea内16参考像素边距的按钮组整体平移；极小窗口整体等比缩小，不压字图。原四PNG、按钮顺序/点击、设置、存档、制作名单和其他场景保持；OnDisable恢复原位置/比例，不接管流程。详见Docs/TitleCredits.md最后章节。
+
+
+- 开场和感官原声（2026-10-19最新更正）：此前“前置/挣脱/飞行全静音”已被替代。前置诊断保留原数据字音；揭幕后用现有闷心跳轻循环(.14)，实际Attempts增长单次双心搏(.32)，不按长按帧数重复。飞行四符号与正向拾取符号复用既有L01_VISION_ON_loop_file，第一关可编辑CG补回原主题请求。听觉未解锁仅原音色音乐25%播放，解锁约.8秒恢复，不加噪音/失真/滤波、不放开世界声源。音乐owner80/90/100，结束/取消/禁用释放，不改字幕/镜头/输入/感官提交。详见Docs/OpeningIntegration.md、SenseAcquireAudio.md。
+
+- 二/四关混音（2026-10-19最新要求）：第二房接已有L02_NORMAL_loop_file循环，房间最终音乐gain=.38，四雪人原吟唱与BGM并播，只有当前真实雪人对话的原SourceId可忽略对白暂停；其它NPC保持停唱，普通用户暂停/关听觉仍有效。第四关原FactoryRain主题房间gain=1.18，Weather及本关入口漫画雨声owner最终gain=.65；不改共享RAIN_VEIL_LOOP素材/cue或用户滑条。MusicManager的PresentationGain/RoomGain默认1，SfxManager.SetLoopGain只作用指定owner已有循环，在手机校准后相乘，离房/释放/重用恢复默认。详见Docs/HearingNoise.md、FactoryArrivalMusic.md。
+
+
+- 工厂钢管纯装饰（2026-10-19最新用户要求）：本条替代旧“实体掩体/碰撞挡雨/VisionBlocker”规则。仅原雨雪双板地图的25个管束根统一等比(.7,.7,1)、朝向0/90度并移到墙边分组，保留原44个Renderer和3个既有空根；移除这25束的BoxCollider2D与专用WallOutline，Layer改Default。4个单束和1个布局Prefab同样去碰撞，不添加运行脚本、不改原图/GUID、WorldVisualGroup登记或其他墙体/机关；旧31格墙洞保持，不补墙，不重跑历史AddSolid。详见Docs/RainPipeDecoration.md。静态结构/包络及隔离Unity Preview04原生148项检查已通过，原44张图片保留，墙边布局与终端画面已核对；原生Physics检查确认25束不再阻挡。该专项未重跑完整关卡通关，证据output/FactoryPipesDecorative_20261019/Final。
+
+
+- 五血红边实际接入（2026-10-19最新反馈）：最新GameScenes曾回到3血且原Presenter引用为空，本轮补回原玩家5血/5秒恢复与完整HUD；2血强度0.24、1血0.64，中心透明。Assets/Scenes/Previews/HealthFeedbackPreview.unity经Perception/预览/低血泛红打开，Play默认稳定1血、按钮5血/2血/1血/回血，不加构建、不碰存档。预览复制正式组件与真实工厂截图，不用假红滤镜；编辑器补线工具只修当前已加载GameScenes/EndingScene。不得用旧场景覆盖这组引用，见Docs/PlayerHealth.md。
+
+
+- 开场飞行配乐（2026-10-19后续用户明确）：只在真实挣脱成功后播放用户Downloads/Level_1_Open.mp3标题变奏，替代主场景等待13秒四符号才放L01主题的接法；前置文字/绳索阶段不加BGM。原State第4次Attempts先Breaking，1.4秒断绳完成进入Ascending才接受一次owner80；新cueBGM_L01_OPEN_FLIGHT非循环，整曲52.8秒不重播，Playing/取消/死亡/禁用释放，尊重用户暂停。原.14轻心跳及每次实际Attempt的.32双心搏保留，自身飞行背景允许并播，其它演出仍让位；未解锁听觉音乐gain.25和拾取/CG owner90/100原主题不改。字段只在GameScenes906990373配置，其它场景空值走旧逻辑；原MP3不改音色/响度、不新建音源。来源和验证边界见Docs/OpeningIntegration.md最新节。
+
+
+- 开场后CG淡化（2026-10-19最新要求）：保留雪行、坠落与工厂已有淡入淡出。第一关仅右页漫画转庭院末尾补.3秒画面淡出，不改字幕Alpha/字速/时间轴；HE/BE点击返回标题时复用各自CG作最多.8秒未缩放淡出，再走原清理与切场。原好结局保留CG和“你好世界”、坏结局自然曲终淡出不变；取消/禁用终止待返回协程，重复点击不重入。详见Docs/Level01CgEditor.md、GoodEndingCG.md、BadEndingCG.md。

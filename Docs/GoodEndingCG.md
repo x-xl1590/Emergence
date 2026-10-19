@@ -108,3 +108,8 @@ EndingBattle 沿用已有状态、暂停和接口；EndingView 只增加显式�
 `ShowResult`仅对仍有效的HE CG应用临时菜单样式：原黑遮罩透明、标题上方居中、原返回分区下方居中；深青文字和浅底按钮适应原CG氛围色。原Button、射线与ReturnToTitle监听不重建，CG仍不拦截按钮。下一菜单/取消恢复原锚点、字号和颜色；其他结局及缺失CG回退保持原黑底菜单。功能文案只有“返回标题”4字；“你好世界”为叙事标题，原剧情不删改。未改变EndingBattle判定、感官、伤害、存档或音频。
 
 实际验证：Unity 2022.3.62f3隔离真实EndingScene Play中直接执行原PlayEnding和ShowResult，检查原五段文字完整顺序、所有原画层、结果保留超过5秒仍呼吸、唯一可射线返回按钮、其他菜单样式恢复、重播和禁用清理以及缺CG回退，运行时错误0。实际GPU预览1600×900、2340×1080、1440×1080均通过，并人工查看桌面和宽屏截图；证据位于工作区`output/GoodEndingFinalCard_20261018/Validation/verified.json`。本次未重复战斗达成条件、未实际跨场景返回、未构建；已核对既有ReturnToTitle监听和真实射线命中，未写场景或用户存档。
+
+
+## 2026-10-19：返回标题前淡出CG
+
+好结局仍保留完整CG与“你好世界”最终画面。原EndSequence(true)行为不变；玩家实际点击返回时，EndingView调用原实例FadeOutForReturn，最多.8个未缩放秒内淡出当前画面，再走原取消与EndingBattle.ReturnToTitle。该窄方法不重播人物显现、不重复等待最后4秒；generation隔离旧演出，View防重复点击，取消/禁用清除待返回协程并恢复按钮。没有新增按钮或改动原对白/配乐/结局判定。隔离Play验证自然原生画面、暂停下淡出、取消/禁用与按钮防重入；完整HE通关未在本专项重跑。

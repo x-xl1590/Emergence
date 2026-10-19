@@ -21,6 +21,9 @@ namespace Perception.World
             "闭上眼睛，也可以循着歌声找到我。",
             "踩住压力板，门就会打开。留意机关和门传来的声音。"
         };
+        [Tooltip("仅显式启用的雪人在对白期间保留原声场歌声；其他 NPC 沿用交谈时停唱。 ")]
+        [SerializeField] private bool _keepSongDuringConversation;
+        public bool KeepSongDuringConversation => _keepSongDuringConversation;
         private SoundEmitter _song;
         private bool _startSongOnNextUpdate;
         public bool IsTalking { get; private set; }
@@ -62,7 +65,7 @@ namespace Perception.World
             IsTalking = true;
             _startSongOnNextUpdate = false;
             if (_song == null) _song = GetComponent<SoundEmitter>();
-            if (_song != null) _song.Stop();
+            if (!_keepSongDuringConversation && _song != null) _song.Stop();
             ConversationStarted?.Invoke();
             return true;
         }

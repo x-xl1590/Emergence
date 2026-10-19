@@ -19,7 +19,7 @@ namespace Perception.Audio
         [SerializeField] private string _trueEnding = "NEW_END_VOCAL";
         [SerializeField] private string _partialEnding = "NEW_END_PARTIAL";
         [SerializeField] private string _noneEnding = "NEW_END_SILENCE";
-        [SerializeField, Tooltip("仅坏结局 CG 开始后播放一次；不循环，不在前置原文或最后选择时提前播放。")]
+        [SerializeField, Tooltip("坏结局整个文字演出首句开始播放一次（含保留感官片段），连续进入 CG；不循环，不在最后选择或无害行走提前播放。")]
         private string _badEndingCgMusic = "BAD_END_CG";
         private Object _badEndingMusicOwner;
         private bool _badEndingMusicOwned;
@@ -78,7 +78,7 @@ namespace Perception.Audio
             long sample = pending.SamplePosition + (long)System.Math.Round(elapsed * pending.SampleRate);
             if (_music.ResumeAtSample(pending.Cue, sample, pending.SampleRate, .12f, true)) _selected = pending.Cue;
         }
-        /// <summary>由实际 CG 的表现 owner 申请一次，保留原音乐滑条并允许结局暂停中播放。</summary>
+        /// <summary>由坏结局正文与 CG 的同一表现 owner 申请一次，保留原音乐滑条并允许结局暂停中播放。</summary>
         public bool BeginBadEndingCgMusic(Object owner)
         {
             if (owner == null || !isActiveAndEnabled || _music == null || !_music.isActiveAndEnabled ||
@@ -178,7 +178,7 @@ namespace Perception.Audio
                 case EndingBattle.Phase.Result:
                     cue = _battle.Result == EndingBattle.Outcome.True ? _trueEnding :
                         _battle.Result == EndingBattle.Outcome.Partial ? null : _noneEnding;
-                    // Partial 的原文与结果页保持静默；实际 CG 由 owner 接口单次接管。
+                    // Partial 正文起句后由 View owner 单次接管并延续到 CG；没有请求时不自行补播。
                     ignorePause = true; break;
             }
             // 有声音的 CG 正在播放时让出音乐；无声 CG 不误压配乐。

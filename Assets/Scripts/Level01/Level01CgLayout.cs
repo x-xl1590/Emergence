@@ -31,6 +31,14 @@ namespace Perception.Level01
             // 在编辑器切换效果时保留原图片引用，方便再切回；黑场/揭幕始终只画背景和字幕。
             if (shot.Animation == Level01CgTimeline.Effect.Black || shot.Animation == Level01CgTimeline.Effect.RevealWorld) return;
             float alpha = Alpha(shot, time);
+            // 左右页仍连续展开；仅右页转入庭院长图的末尾淡出画面。
+            // 不改 Alpha/字幕时钟，也不叠加 Inspector 已配置的整段淡出。
+            if (shot.Animation == Level01CgTimeline.Effect.PanelsRight && shot.FadeOut <= 0f)
+            {
+                int next = timeline.NextEnabled(index);
+                if (next >= 0 && timeline.Shots[next].Animation == Level01CgTimeline.Effect.PanDown)
+                    alpha *= Ease((shot.Duration - time) / Mathf.Min(.3f, shot.Duration));
+            }
             Rect area = new Rect(screen.center - screen.size * timeline.ContentFraction * .5f, screen.size * timeline.ContentFraction);
             if (shot.Animation == Level01CgTimeline.Effect.PanelsLeft || shot.Animation == Level01CgTimeline.Effect.PanelsRight)
             {

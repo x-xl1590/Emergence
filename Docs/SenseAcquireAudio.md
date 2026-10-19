@@ -48,3 +48,10 @@ flowchart LR
 充能仍精确 2.8 秒，峰值 -7dBFS，55ms 尾部淡出；完成声 1.78 秒，峰值 -6dBFS，300ms 尾部淡出，短于符号画满后的原 1.2 秒停留＋0.8 秒淡出窗口。PCM16/44.1kHz/mono。新金属声部离线程序化生成，无新增第三方素材；两项原 CC0 来源和原始 SHA 保留在 Sources.json，importedClips 更新为本次成品。
 
 试听、原版备份、生成脚本与检查报告：桌面工作材料/20261018_金色光环音效。该目录不导入游戏，不重复添加 Cue。
+
+
+## 2026-10-19：符号配乐与可编辑CG漏播修复
+
+正向SymbolDrawingStarted现在同时由原SenseUnlockAudioFeedback向GameplayAudioDirector申请L01_VISION_ON_loop_file（priority90，false/true，复用原第一关主题），原充能与完成铃仍各一次。只停止充能尾音不释放音乐；Completed、Reset、取消、禁用和销毁对称释放真正接受请求的Director。PlayReverse内部虽会触发Started，但不发正向SymbolDrawingStarted，因此结局倒放不误申请获得配乐；没有提前从Started起播。
+
+第一关Level01VisionCgSequence的旧Begin已有priority100音乐申请，可编辑timeline分支此前直接return而遗漏。现在仅在有效timeline真正开始后补同样的原请求，结束/取消沿原释放路径；符号90→CG100同曲不重头，原CG编排/字幕/镜头/感官提交不改。四个地图正向获得与开场四符号均有曲子，听觉尚未解锁时只降音乐gain=.25，原音色不失真；完成真实听觉解锁后平滑恢复。

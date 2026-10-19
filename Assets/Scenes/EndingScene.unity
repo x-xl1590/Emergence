@@ -9685,8 +9685,8 @@ MonoBehaviour:
   _vignette: {fileID: 97001850000013}
   _filledColor: {r: 0.72, g: 0.9, b: 0.87, a: 1}
   _emptyColor: {r: 0.17, g: 0.25, b: 0.25, a: 0.8}
-  _twoHealthIntensity: 0.18
-  _oneHealthIntensity: 0.52
+  _twoHealthIntensity: 0.24
+  _oneHealthIntensity: 0.64
   _fadeSeconds: 0.25
 --- !u!114 &97001850000006
 MonoBehaviour:

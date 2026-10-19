@@ -28,7 +28,9 @@ namespace Perception.Level04
         [SerializeField, Min(1f)] private float _titleSize = 76f;
         [SerializeField, Min(0f)] private float _titleDelay = .35f;
         [SerializeField, Min(.1f)] private float _titleHold = 3.5f;
-        [Tooltip("相对工厂入口检查点的标题区域：进入上方宽阔主厂区后才出现，不在入口走廊播放。")]
+        [Tooltip("正确入口落地、原三句对白完整结束后显示标题；已完成对白的再次正式进入只显示标题，不重复对白。")]
+        [SerializeField] private bool _showTitleAtArrival = true;
+        [Tooltip("关闭入场显示时才使用的旧模式：相对入口检查点的标题区域，进入上方宽阔主厂区后播放。")]
         [SerializeField] private Rect _titleArea = new Rect(-10.13f, 20.42f, 32f, 6f);
         private bool _pending, _ownsDialogue, _waitingForTitle;
         private float _titleElapsed = -1f;
@@ -45,8 +47,16 @@ namespace Perception.Level04
         private void OnEnable() { if (_health != null) _health.Died += Cancel; }
         public void OnTransferCommitted(LevelEnd source)
         {
-            if (isActiveAndEnabled && source == _source && _completion != null && !_completion.IsCompleted)
+            if (!isActiveAndEnabled || source == null || source != _source || _completion == null) return;
+            if (!_completion.IsCompleted)
             { _pending = true; _waitingForTitle = false; HideTitle(); }
+            else if (_showTitleAtArrival)
+            {
+                // 只由本次原出口成功提交排队；读档、重生和普通检查点恢复不补播。
+                _pending = false;
+                _waitingForTitle = true;
+                HideTitle();
+            }
         }
         public IEnumerable<string> GetTransferMessages(LevelEnd source, IEnumerable<string> fallback) =>
             source == _source ? Array.Empty<string>() : fallback;
@@ -76,8 +86,9 @@ namespace Perception.Level04
             bool readable = _player != null && _player.CanToggleSenses && _health != null && !_health.IsDead &&
                 _respawn != null && !_respawn.IsTransitioning && _respawn.CurrentRespawnPoint == transform &&
                 (_flow == null || !_flow.IsPlaying);
-            // 三句结束先恢复移动；等玩家走进宽阔厂区，再启动一次性标题。
-            if (_waitingForTitle && readable && _titleArea.Contains((Vector2)transform.InverseTransformPoint(_player.transform.position)))
+            // 三句结束先恢复移动；入场模式不要求额外行走，旧区域模式仍可显式选择。
+            if (_waitingForTitle && readable &&
+                (_showTitleAtArrival || _titleArea.Contains((Vector2)transform.InverseTransformPoint(_player.transform.position))))
             { _waitingForTitle = false; EnsureTitle(); _titleElapsed = 0f; }
             if (_titleElapsed < 0f || _titleCanvas == null) return;
             _titleCanvas.enabled = readable;
@@ -111,6 +122,8 @@ namespace Perception.Level04
             // 标题独占材质，关闭字库预设描边；不修改同字库的NPC或其它文字。
             _titleMaterial = new Material(label.font.material) { name = "Factory Title Smiley Gold", hideFlags = HideFlags.DontSave };
             _titleMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, 0f);
+            // 本字库使用像素描边 shader，旧 _OutlinePixels 独立于 TMP 的 OutlineWidth。
+            if (_titleMaterial.HasProperty("_OutlinePixels")) _titleMaterial.SetFloat("_OutlinePixels", 0f);
             label.fontSharedMaterial = _titleMaterial;
             label.fontSize = _titleSize; label.enableAutoSizing = false; label.enableWordWrapping = false;
             label.alignment = TextAlignmentOptions.Center; label.color = new Color32(225, 203, 132, 255); label.raycastTarget = false;

@@ -27,3 +27,9 @@ GameScenes原Story组件880318040010新增`_titleArea`，相对工厂检查点�
 本轮隔离Play证据见工作区`output/NarrativePolish_20261018/Play`：真实第三关出口/原漫画/工厂落地/三句对白后走廊无标题，宽阔厂区出现得意体金字、字形与溢出检查、四种真实死亡对应字幕引号及原重生恢复。保留此前漫画222项和BE50项验证；本轮结果以verified.json为准，未打包。
 
 最终字形检查：标题实例单独关闭得意体预设描边，金色与76字号保持；不修改共享字库材质。实际16:9与4:3截图及字形/无溢出检查见工作区output/NarrativePolish_20261018/FontPreview。
+
+
+2026-10-19用户最新入场反馈取代本页旧的主厅区域门槛：FactoryArrivalStory.Show Title At Arrival=true时，原三句完整结束后在入口原地显示“雨幕如帘，檐下幽暗”，不再必须向上走20单位。原引号、76号得意体金字及淡入时序保持；false仍可选旧区域模式。普通读档/重生不补播，真实再入场只出标题不复读已完成指导。完整新规则见[Chapter04EntranceComic.md](Chapter04EntranceComic.md)最新章节。
+
+
+最终截图复核同时清理标题独立Material的_OutlinePixels=0；得意体当前是自定义像素描边shader，只清TMP _OutlineWidth不会去掉5.5px黑边。本改动仅FactoryArrivalStory创建的DontSave材质，不改共享字体/Shader/其它文字；原76号/金色/时序不变。已追加实际画面专项验证。

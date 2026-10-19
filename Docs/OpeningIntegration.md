@@ -53,3 +53,25 @@
 Unity 2022.3.62f3 隔离副本编译与 Play Mode 检查通过：出生点反推对齐、出口速度 1.368 的连续交接、实际墙体接触停止（没有走超时兜底）、四种感官图标映射、延后解锁、时间与音频暂停恢复、取消后拾取回滚及重复拾取行为。核对了解锁途中渲染，背景颜色与开场一致；离屏截图按输出宽高比重新布局。
 
 接入前主场景哈希与工作快照一致才回写；比较保留了所有原对象，原玩家及关卡 Transform 未改，新增资源 GUID 均存在。关键源文件与验证副本一致。集成测试加速跳过飞行中段，完整 52 秒镜头节奏仍需在正式主场景人工试玩；未进行目标平台构建。
+
+
+## 2026-10-19：原配乐与轻心跳恢复
+
+用户最新要求替代旧开场全静音。原OpeningPrelude诊断数据字音不改；原绳索演出揭幕后可听到既有OPENING_CAGE_HEART_LOOP，cue音量由.45调为.14。原OpeningSequenceState实际Attempts增长才播放一次OPENING_CAGE_HEART_ONESHOT（原.45改.32），原声音片段与采样不改。按住不重复，前置黑幕/用户暂停不提前，普通第一关未获视觉探索继续轻心跳，离开第一房、死亡、演出owner接管和禁用时停。不是对全工程HEARTBEAT或世界音效调音。
+
+飞行四符号的原实例时序由OpeningSymbolSequence.IsShowingAt读取，不创建第二时钟或在Evaluate预览发声。实际可见时由原GameplayAudioDirector申请原第一关视觉觉醒主题L01_VISION_ON_loop_file（priority80，无听觉前置，允许演出暂停）；该曲是复用已确认的原第一关CG主题，没有找到可确证的历史四符号专属配乐，不能称找回另一首旧曲。符号结束/交接/取消释放；原52秒飞行、镜头和输入不改。
+
+MusicManager仅新增独立PresentationGain和RoomGain，默认1，在原AudioPreferences手机校准、用户滑条之后与MixGain、淡化包络相乘；不改pitch、采样进度或原曲。GameScenes的Director明确opt-in未解锁听觉音乐gain=.25，真正解锁后约.8秒平滑到1；已经解锁后主动关闭听觉不重新进入未解锁低音。用户最终更正为“不要失真，只是小声音”，所以没有DSP滤镜、噪声素材或额外AudioSource。标题/独立结局默认增益保持原样。
+
+实现仍由原Director把已发生状态翻译为owner请求，音乐管理器只负责播放/混音；OnDisable归还暂态gain并停止本owner心跳，其他关卡声音门控保持。实际验证路径output/OpeningSoundRestore_20261019，控制夹具的输入/参考时刻定位不等于手机按键或完整开场实机验收。
+
+
+## 2026-10-19：挣脱成功后使用用户的标题变奏（后续更正）
+
+本节替代上节“飞行四符号出现才复用L01主题”的主场景接法。用户明确音源为Downloads/Level_1_Open.mp3，并明确只在挣扎成功后开始，前置诊断和绳索等待/反弹不加背景音乐。原文件完整复制到Assets/Audio/OpeningFlight20261019/Level_1_Open.mp3，SHA256=ad0f1be45021da9a10211a5e27204c493553800a26423971e7671ed0066ccb13；52.80秒、48kHz立体声，内嵌标题cautious forward movement。“标题变奏”来自用户确认，不由文件名或对其它曲目的推测得出。没有剪辑、重编码、归一化或新作曲。
+
+GameScenes中原GameplayAudioDirector（fileID906990373）新增可选Opening Flight Music Cue=BGM_L01_OPEN_FLIGHT。观察原OpeningSequenceState：Attempts>=4且进入Ascending/Returning/Settled才申请一次owner80。第四次触达约束进入Breaking仍不播放，断绳1.4秒完成后进入Ascending的同帧可申请；ReferenceTime此刻仍是0，不等13秒符号、也不另起时钟。参考飞行过程中State停留Ascending不会反复申请。新cue音量.45、非循环、从原曲0秒完整播放，自然曲终不重播；若靠墙交接晚于52.8秒，尾部允许自然结束，进入Playing/取消/死亡/禁用时释放。留空此字段的其它场景仍走旧四符号逻辑，Continue/Skip没有四次真实Attempts，不误播。
+
+本次飞行背景请求不忽略AudioListener暂停，用户暂停停在原采样，恢复后续播。轻心跳仍为原cue .14，每次实际Attempts增长的双心搏仍为.32；仅自身这条飞行背景允许与轻心跳并播，其它高优先演出接管时仍让位。前置黑幕、用户暂停、死亡及禁用的心跳门控保留。听觉未解锁的PresentationGain=.25和用户滑条保持，不加失真；拾取符号owner90与视觉CG owner100仍播放原L01主题。没有新增管理器、AudioSource或改动State/Controller/镜头/输入。
+
+候选和静态guard在output/OpeningFlightMusic_20261019；当前只完成源文件和接线的静态核查及离线编译。原速Unity演出、暂停采样、自然曲终和实际录音尚待集成负责人验收，不能据此称已完成Play。

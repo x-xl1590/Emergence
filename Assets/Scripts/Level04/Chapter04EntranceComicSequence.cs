@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace Perception.Level04
 {
-    /// <summary>工厂入口的两页逐格漫画；复用检查点过渡，不拥有暂停、传送、音乐或存档。</summary>
+    /// <summary>工厂入口的两页逐格漫画；音频仅向原 Director 申请临时 owner，不接管暂停、传送或存档。</summary>
     [DisallowMultipleComponent]
     public sealed class Chapter04EntranceComicSequence : CheckpointTransferSequence
     {
@@ -43,7 +43,15 @@ namespace Perception.Level04
         [SerializeField] private SenseController _senses;
         [Tooltip("复用工厂环境雨声，从第一格开始；原传送恢复声音时交还房间环境音。")]
         [SerializeField] private string _rainCue = "RAIN_VEIL_LOOP";
+        [Tooltip("仅本漫画雨声的最终增益，与工厂雨声保持一致，不改共享素材。 ")]
+        [SerializeField, Range(0f, 1f)] private float _rainGain = 1f;
         private bool _rainRequested;
+
+        [Header("漫画连续配乐")]
+        [Tooltip("可选：只在原入口已接受后申请音乐，揭幕完成或取消时归还；不新增音源。")]
+        [SerializeField] private GameplayAudioDirector _musicDirector;
+        [SerializeField] private string _entranceMusicCue = "BGM_L03_FOX_DEPARTURE_LOOP";
+        private GameplayAudioDirector _requestedMusicDirector;
 
         private Canvas _canvas;
         private CanvasGroup _fade;
@@ -84,25 +92,27 @@ namespace Perception.Level04
             _started = true;
             _source = source;
             CaptureFocus();
+            RequestEntranceMusic();
         }
 
         public override IEnumerator PlayBeforeCommit(LevelEnd source)
         {
             if (!CanPlay(source)) yield break;
             if (!_started || _source != source) OnStarted(source);
-            EnsureView();
             int generation = _generation;
-            IsPlaying = true;
             _finishedNormally = false;
-            CurrentPage = 1; CurrentPanel = 0; _pageElapsed = 0f;
-            _fade.alpha = 0f;
-            _canvas.gameObject.SetActive(true);
-            Canvas.ForceUpdateCanvases();
-            Render();
-            _rainRequested = true;
-            UpdateRain();
             try
             {
+                // 初始化也处在清理范围内，资源失效不能遗留已接受的音乐请求。
+                EnsureView();
+                IsPlaying = true;
+                CurrentPage = 1; CurrentPanel = 0; _pageElapsed = 0f;
+                _fade.alpha = 0f;
+                _canvas.gameObject.SetActive(true);
+                Canvas.ForceUpdateCanvases();
+                Render();
+                _rainRequested = true;
+                UpdateRain();
                 yield return Fade(1f, _fadeInSeconds, generation);
                 for (int page = 1; page <= 2 && Current(generation); page++)
                 {
@@ -124,8 +134,9 @@ namespace Perception.Level04
             {
                 if (generation == _generation)
                 {
+                    if (!_finishedNormally) ReleaseEntranceMusic();
                     HideVisual();
-                    // 正常结束后雨声和HUD所有权保留到原过渡揭幕完毕，避免落地前静音。
+                    // 正常结束后音频请求和 HUD 保留到原过渡揭幕完毕，由 Clear 统一归还。
                     if (!_finishedNormally) { StopRain(); RestoreFocus(); }
                 }
             }
@@ -134,6 +145,7 @@ namespace Perception.Level04
         public override void Clear()
         {
             _generation++;
+            ReleaseEntranceMusic();
             StopRain();
             _started = _finishedNormally = false;
             _source = null;
@@ -143,12 +155,29 @@ namespace Perception.Level04
             RestoreFocus();
         }
 
+        private void RequestEntranceMusic()
+        {
+            if (_requestedMusicDirector != null || _musicDirector == null ||
+                !_musicDirector.isActiveAndEnabled || string.IsNullOrEmpty(_entranceMusicCue)) return;
+            // 听觉由 Director 门控；已在播放同一首告别曲时只延续原声部，不重头。
+            if (_musicDirector.RequestMusic(this, _entranceMusicCue, 40, true, true))
+                _requestedMusicDirector = _musicDirector;
+        }
+
+        private void ReleaseEntranceMusic()
+        {
+            // 归还实际接受请求的实例，Inspector 引用变化也不会遗留旧 owner。
+            if (_requestedMusicDirector != null) _requestedMusicDirector.ReleaseMusic(this);
+            _requestedMusicDirector = null;
+        }
+
         private void UpdateRain()
         {
             if (!_rainRequested || _sfx == null) return;
             bool canHear = _senses != null && _senses.isActiveAndEnabled && _senses.IsEnabled(SenseKind.Hearing);
             // 只允许本次漫画声部穿过原转场暂停；音乐和世界音效仍由原系统控制。
-            _sfx.PlayLoop(_rainCue, this, canHear, true);
+            if (_sfx.PlayLoop(_rainCue, this, canHear, true))
+                _sfx.SetLoopGain(_rainCue, this, _rainGain);
         }
 
         private void StopRain()

@@ -75,6 +75,9 @@ MonoBehaviour:
     height: 234
   _farShift: {x: -90, y: 65}
   _nearShift: {x: -28, y: 20}
+  _landscapeScale: 1.32
+  _farVelocity: {x: -148, y: 0}
+  _nearVelocity: {x: -222, y: 0}
   _fadeIn: 1
   _dayHold: 1.5
   _dayToNight: 7

@@ -1424,3 +1424,136 @@ SubtitleManagerWindow --> EditorSceneManager : 追加载入与保存
 原 EndingEntrance 首个 CharacterRevealed 通过原 GameplayAudioDirector owner 请求 BGM06，并同步启动原 MusicManager；两句排污/黑海原文完整后交接一次性 cue/sample/rate/DSP 值。原 EndingAudioDirector 仅在指定 EndingScene Intro 消费快照，经 MusicManager.ResumeAtSample 接续；普通 Play、HE/BE 和玩法门控保持原样。无跨场景对象引用或新增音源。
 
 原 EndingView 用两个独立 cue 播放用户原鼓点；SfxManager.TryGetPlaybackTime 只读指定owner的timeSamples，ScreenTextPresenter.ShowAudioTimed仅该消息使用此时钟，不改默认配置或全局暂停。“星/野”在第二原声4.525/5.405秒分步显示同一原Sprite，原Image参数在完成/取消后恢复。依赖、生命周期、Inspector、取消/缺失回退和实测边界见[StarNightOpeningTiming.md](StarNightOpeningTiming.md)。
+
+
+## 第二关守卫引导对白叫声（2026-10-19）
+
+新增 `Level02/Level02SnowOwlDialogueAudioFeedback` 只挂原守卫引导Trigger，不改变原DialogueFlow暂停或噪声玩法。Flow增加只读ConversationRegion，反馈组件读取原IsReading、精确Trigger及SenseController，通过已有SfxManager以自身owner播放现有雪鸮原声的专用非循环cue，完整一声+.2秒再次播放。只有此声部忽略Listener暂停；听觉关、取消、结束和禁用清owner，OnEnable/OnDisable成对订阅/退订，没有全局状态、存档字段或新增音源池。配置、生命周期和原故障原因见[HearingNoise.md](HearingNoise.md)。
+
+```mermaid
+classDiagram
+DialogueFlow --> DialogueTrigger : ConversationRegion只读
+Level02SnowOwlDialogueAudioFeedback --> DialogueFlow : IsReading与原Trigger
+Level02SnowOwlDialogueAudioFeedback --> SenseController : 只读听觉并退订
+Level02SnowOwlDialogueAudioFeedback --> SfxManager : 自身owner单声重复
+SfxManager --> SfxLibrary : L02_OWL_GUIDE_CALL
+HearingNoiseLoad --> HearingNoisePresenter : 原游玩噪声保持
+```
+
+本次隔离GPU Play：71项PASS、0运行错误，观察到16次原叫声、两段狐狸会话各一次笑声。包含真实AudioSource.timeSamples在Time.timeScale=0/AudioListener.pause=true下推进、自然打字结束等待按键仍重复、听觉开关、音效滑条/静音、取消/禁用/其他区域隔离及正常完成。8.43秒实际Listener混音峰值0.629，无丢失音频帧；音量设置已还原、未保存场景或存档。专项测试为音效省略原镜头巡看并隔离AI/伤害，不代表完整关卡通关或重新构建发布包；原镜头/AI/机关文件未改。
+
+
+### 第一至第二关CG寒风呼啸响度（2026-10-19）
+
+原Level02SnowEntranceSequence/临时AudioSource生命周期保持；仅原9180202601绑定专用L02_SNOW_CG_WIND_LOOP（复用原风雪循环、cue1、localGain1），桌面约+12.2dB、手机沿原校准钳位约+6.2dB。原全局WORLD_WIND_LOOP/SNOW_AIR_LOOP及原素材不改，音效滑条/静音、1.6秒入风、最终揭幕退风和Clear清理继续沿用。无新类/音源池/暂停逻辑，详见[Level02SnowEntrance.md](Level02SnowEntrance.md)。
+
+
+### 第三关连续吟唱与顶部浅金字幕（2026-10-19）
+
+Level03FoxChant以原GameplayAudioDirector owner申请L03_FOX_CHANT_BGM，使用原142.82秒雪地吟唱并循环。地表Playing时不按距离交接，四句字幕循环；普通字幕/会话/暂停只让位文字，原音乐门控继续工作。离开地表/死亡/禁用/告别才成对释放。Level03FoxStory.DepartureMusicStarted只读既有令牌，无新状态或存档；HearingPresenter.SetSourceAudioSuppressed只抑制同源空间音频呈现，保留真实声场/方向线/AI。首次会话不再永久关闭地表吟唱，原笑声每会话一次、地下及告别跨工厂配乐保持。专用TMP恢复#DBD19C、无描边、顶部72%，详见[Chapter03Entrance.md](Chapter03Entrance.md)。
+
+
+### 狐狸离场至工厂CG配乐（2026-10-19）
+
+原Chapter04EntranceComicSequence只在已接受真出口的OnStarted向唯一GameplayAudioDirector申请告别音乐owner，优先级40/听觉门控/过渡暂停可播；同曲不重头，正常保留到揭幕后Clear，失败/取消/禁用成对释放。解决未触发告别也可进CG的配乐缺口，不新增对白/音乐存档记录或管理器。工厂房间恢复Factory Rain及原arrival接线；原Level03FoxStory告别令牌、吟唱循环、地下曲及其他关卡规则保持。职责与Inspector见[FactoryArrivalMusic.md](FactoryArrivalMusic.md)。
+
+
+### 工厂单owner天气声音与旧细雨恢复（2026-10-19）
+
+WeatherAudioFeedback新增可选Additional Checkpoints并使用主点/子节点及明确额外点/子节点匹配，覆盖原实际入口363961002与1973909053。工厂Director固定ambient清空，游玩由Weather唯一owner管理真实雨/雪/星，普通门控/清理保持；漫画owner仍只活到原揭幕Clear。RAIN_VEIL_LOOP恢复早期Imported原细雨与原cue1，其余音效库、FactoryRain/Angel原曲和狐狸CG衔接不改。没有新增类、音源或存档字段，Inspector/来源及边界见[FactoryArrivalMusic.md](FactoryArrivalMusic.md)。
+
+
+本轮同时补回原漫画880318040001缺失的Sfx554293389/Senses817159307引用；原UpdateRain先前因两引用为0不工作。Weather在IsTransitioning期间明确StopOwner，直到原漫画Clear/揭幕结束才接管。只补现有字段，不新增组件；狐狸CG音乐字段及原图/时长保持。
+
+
+### 工厂入场原地八字与本次原曲确认（2026-10-19）
+
+原FactoryArrivalStory新增Show Title At Arrival=true，三句原对白完整结束后无需额外进入主厂区Rect即可显示原76号金字；false保留旧区域模式。再次真实source入场且completion已完成只排标题不复读对白，普通Restore/重生不补入场；原pause/会话让位/死亡清理和DontSave Canvas保持。无新类/存档/暂停所有权，用户本次FactoryRain原件已重新SHA核同，实际原CG揭幕后仍切该曲。职责、Inspector和最新时序见[Chapter04EntranceComic.md](Chapter04EntranceComic.md)。
+
+
+最终截图复核同时清理标题独立Material的_OutlinePixels=0；得意体当前是自定义像素描边shader，只清TMP _OutlineWidth不会去掉5.5px黑边。本改动仅FactoryArrivalStory创建的DontSave材质，不改共享字体/Shader/其它文字；原76号/金色/时序不变。已追加实际画面专项验证。
+
+
+## 2026-10-19 最新要求：鼓声与 BGM 并播，恢复原字幕与整图标题
+
+本节取代本文件和此前文档的“原声卡点 / 字幕与音效同长 / 星野拆字卡末尾鼓点”规则。两段诗及原两份鼓声不删改；BGM06 继续从工厂离场首字开始，原跨场采样交接保持。EndingView.Introduction 恢复原 Say 的普通 ScreenTextPresenter：12字/秒、停留3秒、淡出0.8秒、手动换行和句间间隔0.8秒；不调用 ShowAudioTimed，不读取鼓声采样，不等待音效结束。两段诗完整结束后原章节图整图1.2秒渐入、2秒停留、0.6秒渐出，之后原黑幕1秒揭开及原玩法提示；原图、引号、字号、排版与剧情不改。
+
+原两段音效通过 SayIntroduction 订阅对应实际 MessageBegan 各一次，响后立即解除订阅；使用原 SfxManager、View owner、ignoreListenerPause=true，原声自然结束。没有新增运行组件/AudioSource/管理器，没有改音乐 MixGain、音量滑条或全局时间。两条专用 cue 的 volume 从1分别调为0.25/0.15，保留原 Clip/GUID/片段/优先级；只平衡这两份原素材，让音乐持续可闻，不改变其他音效。音乐与音效仍分别遵循用户原滑条，用户主动静音不被覆盖。
+
+CancelEndingPresentation、禁用和销毁均取消本次起句订阅并停止 View owner；代次检查保留，取消后不启动下一段或标题。无音效库/Clip 时诗句仍按原时间自然完成，标题不依赖音效可用性。ScreenTextPresenter.ShowAudioTimed 公共接口暂留作兼容而不再用于本开场；SfxManager.TryGetPlaybackTime 保留供第二关猫头鹰防叠音及其他既有调用。坏结局按整曲播放与昼夜循环、工厂入口、原感官/弹幕/死亡选择/存档不改。
+
+当前候选验证输出：output/StarNightMix_20261019；实际运行结果另附报告，不沿用旧卡点测试作为本版证据。
+
+
+## 坏结局黑场正文配乐补齐（2026-10-19最新反馈）
+
+本节取代此前“夜海四段文字静默、CG才起播”的规则。截图“奔腾的泰晤士河水无悲痛的祷告着。”是原_partialDescription第三段；缺BGM源于旧起播点，不是原音轨丢失。现在第一段“你迷失在布满夜色的海洋”真实MessageBegan时由原EndingView owner申请BAD_END_CG一次，四段正文及CG保持同一首用户《坏结局.mp3》连续播放、不重头。原.birth保留感官段/选择/EmptyWalk不提前申请，原文字速度/时长/顺序不改。只修改现有View及Director说明，原曲、.45音量、MusicManager、场景接线、滑条、判定和存档保持。
+
+View新增一个起句订阅与本演出是否成功申请音乐的bool；实际起句立即退订，取消/禁用/销毁经CancelGoodEndingCg对称清理并StopBadEndingCgMusic(this)。CG不重复申请已有歌曲；视觉委托使用“当前曲目进度减去CG开始时进度”，让原1秒淡入和昼夜动画从0开始，音轨自身不跳转，真实曲终后仍原1秒收束。配置缺失才有限回退，曾成功起播而已曲终不能误播14秒回退或重播原曲。没有新增类、AudioSource、全局状态、Inspector接线或音乐设置。
+
+本轮实际证据在output/BadEndingNarrativeMusic_20261019。旧“CG才响”测试作历史，不能用作本次黑场配乐修复证据。星野开场v08并播/正常字幕、原HE演出与其他关卡保持。
+
+
+## 坏结局首句配乐与单向循环山景（2026-10-19最新用户要求）
+
+本节替代旧轻微往返/原构图限制，也替代此前只在夜海四段首句起播的规则。BAD_END_CG从整个坏结局文字演出的第一条非空实际MessageBegan起播：有保留感官出生片段时从它的首句起，没有则从“你迷失在布满夜色的海洋”起。原文/速度/停留不改，同owner连续进CG、不重头、真实曲终收束；选择/EmptyWalk/淡黑等待不提前，HE保持。起句订阅和取消生命周期继续原View实现，没有第二音频管理器。
+
+山景改为放大且恒定水平向左移动的无限循环，原画不重新生成。原BadEndingLandscapeGraphic负责有界镜像周期网格采样，原BadEndingCgSequence只提供当前原CG时钟、放大与速度；原中心与宽图翼在同一格同步、保留羽化衔接，不逐帧生成对象或无限累积副本。人物仍固定，雨与昼夜保持原时间、返回按钮仍可用。具体最终Inspector参数及跨周期画面验证见本轮output/BadEndingMountainLoop_20261019实际报告；没有改机关、结局判定、存档或其他关卡。
+
+
+本轮最终山景参数：Landscape Scale=1.32，Far Velocity=(-148,0)、Near Velocity=(-222,0)原构图单位/秒；中心与宽图共用每格8078.4×2692.8源构图尺寸（16:9），固定4个Graphic、当前水平模式最多2个可见格，无新增GameObject池或贴图。近景横向回收约18.19/54.58/90.97秒，远景约27.29/81.88/136.46秒；Y偏移为0，不产生上下倒置的山或树，原画/GUID不改。属性只读输出Offset/TileSize/回收计数用于专项验收，原曲终/雨/人物与返回生命周期保持。
+
+
+## 标题宽屏与安全区（2026-10-19）
+
+新增UI/TitleMenuSafeArea是纯布局组件，独立于SaveMenuController的菜单意图、CreditsPanel的名单状态；只挂Start Scene现有四标题按钮共同Panel。读取Screen.safeArea，缓存原锚点/比例，安全区溢出才整体平移，必要时整体等比缩小；OnEnable及屏幕/容器几何变化刷新，OnDisable还原，不新增流程、全局状态、事件系统或存档字段。Inspector四Rect引用+16参考像素边距。标题CanvasScaler改Expand以完整适配原1920×1080参考构图，16:9不变，超宽屏不裁底部；其他场景画布不变。
+
+```mermaid
+flowchart LR
+  Screen[Screen.safeArea / 屏幕尺寸] --> Fit[TitleMenuSafeArea 纯布局]
+  Expand[标题 CanvasScaler Expand] --> Fit
+  Fit --> Buttons[四枚原手绘按钮 RectTransform]
+  Buttons --> Menu[原 SaveMenuController 事件]
+  Credits[原 CreditsPanel] --> Own[名单自己的安全区布局]
+```
+
+类职责、生命周期、Inspector和测试范围详见Docs/TitleCredits.md的手机超宽屏章节；实际验证在output/MobileTitleFit_20261019，不把模拟缺口称为真机测试。
+
+
+## 2026-10-19：开场恢复配乐与局部混音
+
+沿用GameplayAudioDirector、MusicManager、SfxManager、SenseUnlockAudioFeedback和Level01VisionCgSequence，不新增音频管理器或AudioSource。Director读原四符号时序/实际Attempts，把音乐owner80/90/100和心跳请求交回原管理器；MusicManager的PresentationGain/RoomGain默认1，只在原用户滑条与手机校准后相乘，原MixGain对白压低、交叉淡化和采样续播保持。GameScenes未解锁听觉gain.25，真正解锁约.8秒到1，没有失真或滤波；第二房循环BGM的RoomGain.38、工厂基础主题1.18，演出owner及离房回1。SenseUnlock短音与音乐owner清理分开，可编辑CG分支补回旧分支已有的同曲请求。
+
+SingingNpc的KeepSongDuringConversation默认false，仅四雪人true；HearingPresenter按真实DialogueFlow当前NPC/原Sound.SourceId/Pause状态放行一个现有声部，结束/取消/禁用撤销，不改变声场方向、距离或世界模拟。SfxManager.SetLoopGain只作用匹配owner已有循环，Voice重用归1；Weather及本关入口漫画RainGain.65，原音库/素材和其它天气不改。Inspector与生命周期详见Docs/OpeningIntegration.md、SenseAcquireAudio.md、HearingNoise.md、FactoryArrivalMusic.md；实际Play录音证据在output/OpeningSoundRestore_20261019，声明控制夹具边界。
+
+
+## 工厂管束改为纯装饰（2026-10-19最新用户要求）
+
+本节覆盖此前将雨关管束定义为实体掩体的说明。地图仍是玩家所称第四关、工程层级中的L05雨雪双板区域；管束只承担墙边美术和接地阴影。既有25个根统一等比(.7,.7,1)、只取0/90度朝向；当前场景保留44个SpriteRenderer，16/17/18号原本已是空根，保留而不重建原画。原图子层10度校正、材质、Sprite/GUID及WorldVisualGroup全部原引用不变。
+
+移除管束自己的25个BoxCollider2D、25个WallOutline及对应组件引用，根Layer由VisionBlocker改Default；4个单束Prefab和1个完整布局Prefab同步变为无碰撞装饰。此项是场景/Prefab数据编辑，没有新增MonoBehaviour、事件、Update、运行时依赖或生命周期。显隐仍由原WorldVisualGroup读取视觉状态，实体阻挡/接触金线/弹丸命中只由既有地图墙与机关承担；不能给管束恢复碰撞或重跑历史PipeCoverTools.AddSolid。
+
+Scene窄改范围为25根GameObject、25根Transform及50个删除组件，共100个原块；全部Renderer、公共Tilemap/Composite、门/双压板/箱子/终端/蓄力/音频/存档块保持。过去拆除的31格共享碰撞墙洞原样保留，不新增挡路、不接管弹幕或推箱规则。静态YAML/引用/保守包络核查已完成；真实材质画面和原生Physics2D检查仍待集成负责人补录，不能把静态PASS称为完整Play或通关验收。Inspector与编辑范围详见[RainPipeDecoration.md](RainPipeDecoration.md)，候选及证据位于工作区output/FactoryPipesDecorative_20261019。
+
+
+## 低血可见预览与主场景补线（2026-10-19）
+
+正式生命职责仍为 Health → PlayerHealthRecovery / PlayerHealthPresenter → LowHealthVignetteGraphic 与5个Image。主场景原 Health/Presenter 空接线已修复，增加原回血组件；完整HUD复用PlayerHealthHUD.prefab，不新增生命管理器。两档强度为0.24/0.64，暂停演出沿用原隐藏条件。
+
+独立 HealthFeedbackPreviewController 只挂预览场景，按钮调用正式 Health API，默认禁用该场景自己的Recovery以便1血红边持续可见，点击回血再启用真实5秒恢复。Editor HealthFeedbackPreviewBuilder 读取正式场景并复制HUD/参数/引用，以真实工厂截图作背景，不改正式场景或构建列表；Editor PlayerHealthWiringRepair 只通过Undo修复当前已加载原玩家接线，便于后续检查，不在运行包中。预览无存档、剧情、关卡流程依赖。Inspector、生命周期和实际验收范围见Docs/PlayerHealth.md。
+
+
+## 2026-10-19：真实挣脱成功事件的独立飞行曲
+
+本节覆盖主场景上一节owner80等待四符号的起播时点。没有新增MonoBehaviour：原GameplayAudioDirector只读原OpeningSequenceState的Attempts>=4与Ascending/Returning/Settled，将一次成功飞行翻译为原MusicManager的owner80请求；第四次Breaking仍只有原心跳。Inspector仅GameScenes906990373填Opening Flight Music Cue=BGM_L01_OPEN_FLIGHT，其它场景为空继续旧行为。用户指定Level_1_Open.mp3原样进入Assets/Audio/OpeningFlight20261019，MusicLibrary仅追加非循环cue，不改标题/拾取/CG/其它关卡。
+
+生命周期沿用原请求标志：飞行状态持续不重复申请，用户暂停由原Listener保持采样，进入Playing/取消/死亡/禁用释放。自身飞行背景与原轻心跳共存，其它优先owner仍让位；原.14/.32、未解锁听觉gain.25及90/100演出不变。没有跨场对象引用、输入代理、独立计时器、滤镜或音源；整曲52.8秒自然结束后不重播。来源hash、Inspector、生命周期和验证边界详见Docs/OpeningIntegration.md的后续更正节。候选静态通过不代表Unity实测。
+
+
+### 2026-10-19：开场后CG的淡化收束
+
+Level01CgLayout仍是预览与游戏共用的纯画面计算；仅未配置FadeOut的PanelsRight后接PanDown时，将末尾.3秒的画面Alpha平滑归零，字幕Alpha、原时间轴数据、12字/秒和总时长保持。既有左右页连续展开、雪行1.6/1.2秒、坠落.25/.4秒和工厂.4/.45秒淡化保持，不叠第二层淡化。
+
+GoodEndingCgSequence与BadEndingCgSequence各增加窄范围FadeOutForReturn，沿现有generation使旧协程失效，并用Time.unscaledDeltaTime淡出当前CG，最多.8秒。原自然完成路径不改。EndingView只拥有一次返回协程和防重入，返回中拒绝旧ShowResult重建界面，完成后仍经原CancelEndingPresentation与EndingBattle.ReturnToTitle；取消/禁用成对清理等待与按钮状态。没有新增MonoBehaviour、音源、菜单或场景引用。
+
+隔离Play证据：output/CgFadeAudit_20261019/Play01，75项检查、0运行时错误，原时间轴/字幕时序、原生UGUI画面、HE/BE未缩放淡出、取消/禁用/重复点击均通过；实际坏结局四段原文后由原按钮返回Start Scene一次。是表现专项夹具，不代表完整战斗/完整通关或Android真机验收。
