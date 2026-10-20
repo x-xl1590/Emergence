@@ -158,7 +158,7 @@
 
 - 石天使受力隔离（2026-10-20）：Layer 9 `PlayerBody` 仅用于实际玩家碰撞体所在的 GameObject，当前为 GameScenes 的 Player 与 EndingScene 的 Player，不递归修改子物体、UI、箱子或其它怪物。原 DarknessWatcher 移动子对象的实体 Collider2D 仅将 Force Receive Layers 排除 PlayerBody（`0xFFFFFDFF`）；Force Send Layers、Callback Layers 和全局碰撞矩阵保持。保留 Dynamic 刚体、原 ActorMotor2D/EnemyBrain、激活/伤害/死亡复位及门洞防夹，不用冻结位置或关闭碰撞防推，不新增运行时组件。配置与验证边界见 Docs/DarknessWatcher.md。
 
-- 第一关原动态草面（2026-10-20）：`L01_草地` 的 `Level01_GrassWorldLit` 恢复原 `a67302d97e7f19c4eaf87f525353406e` 世界坐标 Shader，使用原 `Level01_GrassSurface4.png`、`_SurfaceFPS=4`、`_WorldRepeat=1.5`；Tile Sprite 的 Alpha 仍定义边缘，原 2D 光照与 WorldVisualGroup 显隐保持。只修原 Shader 的 UniversalForward/DEBUG_DISPLAY 中 `v.positionOS` 为 `attributes.positionOS`，不重绘纹理、不回滚当前铺格或换成另一套旧地图。树冠与水面材质保持现状，调色板 Sprite 缩略图不代表草地最终世界纹理。无新增组件/计时器，真实画面与动画须看原生 GPU Play，见 Docs/LevelPalettes.md、Docs/TilemapRoom.md。
+- 第一关原动态草面与树冠（2026-10-20）：按用户确认的旧参考图，`L01_草地` 的 `Level01_GrassWorldLit` 与 `L01_树冠` 的 `Level01_CanopyWorldLit` 均恢复原 `a67302d97e7f19c4eaf87f525353406e` 世界坐标 Shader，分别使用原 `Level01_GrassSurface4.png` 与 `Level01_CanopySurface4.png`，均保持 `_SurfaceFPS=4`、`_WorldRepeat=1.5`。Tile Sprite 的 Alpha 仍定义边缘，原 2D 光照与 WorldVisualGroup 显隐保持。只修原 Shader 的 UniversalForward/DEBUG_DISPLAY 中 `v.positionOS` 为 `attributes.positionOS`，不重绘纹理、不回滚当前18165格草地或3497格树冠，不换另一套旧地图。水面材质保持现状，调色板 Sprite 缩略图不代表这两层的最终世界纹理。无新增组件/计时器；草地与树冠均已通过隔离原生 GPU Play 的四帧变化与两轮重复检查。见 Docs/LevelPalettes.md、Docs/TilemapRoom.md。
 
 - 密码门已实现：终端无感官交互要求，无视觉隐藏图片但保留提示；E 打开四位滚动数字槽，初始 0000，只有确认/关闭按钮，支持拖拽/滚轮和 Enter/Esc。面板期间世界、怪物、玩家和音频暂停；错误及退出保留输入，正确后永久开门，死亡保留、新游戏重置、继续游戏从存档恢复开门结果。见 Docs/PasswordDoor.md。
 

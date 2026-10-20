@@ -14,9 +14,9 @@
 | 9～10 | `L01_水面` | 13 |
 | 12～12 | `L01_补充地面` | 1 |
 
-2026-10-20 草地恢复：`L01_草地` 沿用 `Level01_GrassWorldLit` 材质及原 GUID，恢复原 `Perception/Level01/Canopy World Lit` Shader（GUID `a67302d97e7f19c4eaf87f525353406e`）。原 `Level01_GrassSurface4.png` 提供世界坐标连续的四帧 RGB，`_SurfaceFPS=4`、`_WorldRepeat=1.5`；各 Tile Sprite 的 Alpha 仍定义边缘，原2D光照与视觉显隐保留。调色板缩略图仍是所选Sprite，草地最终颜色/动画需在游戏相机中确认，不要为匹配缩略图再次切换成 Sprite-Lit。`L01_树冠` 继续使用其独立 `Level01_CanopyWorldLit` 材质中的 URP `Sprite-Lit-Default`，水面继续原世界纹理材质，二者不随本次草地恢复而改动。
+2026-10-20 草地与树冠恢复：按用户确认的旧参考图，`L01_草地` 与 `L01_树冠` 分别沿用 `Level01_GrassWorldLit`、`Level01_CanopyWorldLit` 材质及原 GUID，均恢复原 `Perception/Level01/Canopy World Lit` Shader（GUID `a67302d97e7f19c4eaf87f525353406e`）。原 `Level01_GrassSurface4.png` 与 `Level01_CanopySurface4.png` 分别提供世界坐标连续的四帧 RGB，均保持 `_SurfaceFPS=4`、`_WorldRepeat=1.5`；各 Tile Sprite 的 Alpha 仍定义边缘，原2D光照与视觉显隐保留。调色板缩略图仍是所选Sprite，草地与树冠的最终颜色/动画需在游戏相机中确认，不要为匹配缩略图再次切换成 Sprite-Lit。树冠仍使用其独立原材质，仅恢复Shader引用；水面保持原世界纹理材质及参数不变。
 
-只恢复草地材质的Shader引用，并修原Shader UniversalForward/DEBUG_DISPLAY中 `v.positionOS` → `attributes.positionOS` 的变量名；不改原图、Tile/调色板排布、18165个草地格子、Tile Anchor、PPU/Grid、碰撞或灯光，也不换成其它旧场景的草地布局。原生 GPU Play 已观察原相机四帧自然变化和重复周期；Android真机未测试。
+只恢复草地与树冠材质的Shader引用，并修原Shader UniversalForward/DEBUG_DISPLAY中 `v.positionOS` → `attributes.positionOS` 的变量名；不改原图、Tile/调色板排布、18165个草地格或3497个树冠格、Tile Anchor、PPU/Grid、碰撞或灯光，也不换成其它旧场景的布局。草地与树冠分别通过原生 GPU Play 四帧变化与两轮重复周期检查。Android真机未测试。
 
 ## L02_雪地
 

@@ -48,7 +48,7 @@
 
 调色板仅决定“用哪块素材”，Active Tilemap 决定“画到哪里”，切换调色板不会自动切换目标画布。改外观使用 L01～L05 调色板及对应外观画布；改阻挡使用 ALL_共用碰撞及 ALL_碰撞墙_全关卡。调色板中的素材不是 Rule Tile，边角仍需自行选择；第二关道路含四块拼图的切片，需拼接使用。
 
-第一关草地的2026-10-20恢复只改原 `Level01_GrassWorldLit` Shader 引用与其 UniversalForward/DEBUG_DISPLAY变量名，原18165格及当前用户绘制不回滚。草地的Tile负责形状/Alpha，原 `Level01_GrassSurface4` 世界纹理负责连续RGB与4FPS动画，重复尺度仍1.5世界单位；因此Tile Palette缩略图和最终草面并非逐像素同图。刷边缘继续选 `L01_草地` 与原Tile，不要为了恢复动态草地重新生成地图、调整Grid/PPU、覆盖其它材质或铺碰撞层。树冠和水面保持各自材质，参数与验证范围见 [LevelPalettes.md](LevelPalettes.md)。
+第一关2026-10-20按用户旧参考图恢复草地与树冠：仅将原 `Level01_GrassWorldLit`、`Level01_CanopyWorldLit` 材质恢复为原世界坐标Shader，并修其 UniversalForward/DEBUG_DISPLAY变量名；原18165格草地、3497格树冠及当前用户绘制不回滚。这两层的Tile负责形状/Alpha，原 `Level01_GrassSurface4`、`Level01_CanopySurface4` 世界纹理分别负责连续RGB与4FPS动画，重复尺度均为1.5世界单位；因此Tile Palette缩略图与最终草面/树冠并非逐像素同图。刷边缘继续选对应的 `L01_草地` 或 `L01_树冠` 与原Tile，不要为恢复动画重新生成地图、调整Grid/PPU、覆盖其它材质或铺碰撞层。水面材质保持原样。草地与树冠均已通过原生GPU四帧变化与两轮重复检查；参数与验证范围见 [LevelPalettes.md](LevelPalettes.md)。
 
 1. 打开 `Window > 2D > Tile Palette`。从上表选择目标画布，并确认 Active Tilemap 的名称；不要仅依靠 Hierarchy 的选中状态。
 2. 修改道路、地面或墙体图片时选择对应关卡的外观画布。例如第二关道路选 `L02_道路`。可以把 `Assets/Art/Level02SnowGarden/Tiles` 中已有 Tile 资产加入调色板。
