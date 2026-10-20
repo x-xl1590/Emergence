@@ -123,7 +123,7 @@
 - 不无故升级 Unity、切换渲染管线或新增第三方插件。优先使用现有包和 Unity 内置能力。
 - 俯视角物理使用 `Rigidbody2D`、`Collider2D` 与 Physics 2D，不混用 3D 物理。按需求明确重力和旋转约束。
 - 输入采集和物理移动分离：帧输入在 `Update` 采集，物理驱动在 `FixedUpdate` 处理；涉及物理碰撞的移动避免与直接写入 Transform 混用。
-- Layer、Tag 和碰撞矩阵集中规划，新增时记录用途。玩家触觉切换应作用于对应交互，避免修改全局碰撞设置影响所有单位。
+- Layer、Tag 和碰撞矩阵集中规划，新增时记录用途。Layer 9 `PlayerBody` 仅标识实际玩家碰撞体所在对象，见下方石天使受力隔离约定；不要递归改整棵玩家层级。玩家触觉切换应作用于对应交互，避免修改全局碰撞设置影响所有单位。
 - 保持文本序列化与可见 `.meta` 文件。资源与对应 `.meta` 必须一起保存和提交；移动资源优先通过 Unity，保留 GUID。
 - 不手改 `Library/`、`Temp/` 等生成目录；谨慎编辑场景、Prefab 和资产 YAML，不随意重建 GUID。
 - 场景和 Prefab 引用通过 Inspector 明确配置。新增组件时交代挂载对象、必填引用和所需 Layer；不要只交付无法直接接线使用的脚本。
@@ -155,6 +155,10 @@
 - 提交版本控制时只包含源资产、`.meta`、`Packages/`、`ProjectSettings/` 与必要文档，不提交缓存、日志、IDE 生成文件和构建产物。
 
 - 暗视觉怪物已实现：固定矩形内关闭视觉激活追逐，开启视觉不解除激活，离区立即停止；激活后无视觉接触致死，有视觉进入玩家 VisionSensor.Range 致死并忽略墙体遮挡。未激活安全。两套图片与循环音频，红色声纹受听觉开关控制；死亡复位，预制体由用户摆放，见 Docs/DarknessWatcher.md。
+
+- 石天使受力隔离（2026-10-20）：Layer 9 `PlayerBody` 仅用于实际玩家碰撞体所在的 GameObject，当前为 GameScenes 的 Player 与 EndingScene 的 Player，不递归修改子物体、UI、箱子或其它怪物。原 DarknessWatcher 移动子对象的实体 Collider2D 仅将 Force Receive Layers 排除 PlayerBody（`0xFFFFFDFF`）；Force Send Layers、Callback Layers 和全局碰撞矩阵保持。保留 Dynamic 刚体、原 ActorMotor2D/EnemyBrain、激活/伤害/死亡复位及门洞防夹，不用冻结位置或关闭碰撞防推，不新增运行时组件。配置与验证边界见 Docs/DarknessWatcher.md。
+
+- 第一关原动态草面（2026-10-20）：`L01_草地` 的 `Level01_GrassWorldLit` 恢复原 `a67302d97e7f19c4eaf87f525353406e` 世界坐标 Shader，使用原 `Level01_GrassSurface4.png`、`_SurfaceFPS=4`、`_WorldRepeat=1.5`；Tile Sprite 的 Alpha 仍定义边缘，原 2D 光照与 WorldVisualGroup 显隐保持。只修原 Shader 的 UniversalForward/DEBUG_DISPLAY 中 `v.positionOS` 为 `attributes.positionOS`，不重绘纹理、不回滚当前铺格或换成另一套旧地图。树冠与水面材质保持现状，调色板 Sprite 缩略图不代表草地最终世界纹理。无新增组件/计时器，真实画面与动画须看原生 GPU Play，见 Docs/LevelPalettes.md、Docs/TilemapRoom.md。
 
 - 密码门已实现：终端无感官交互要求，无视觉隐藏图片但保留提示；E 打开四位滚动数字槽，初始 0000，只有确认/关闭按钮，支持拖拽/滚轮和 Enter/Esc。面板期间世界、怪物、玩家和音频暂停；错误及退出保留输入，正确后永久开门，死亡保留、新游戏重置、继续游戏从存档恢复开门结果。见 Docs/PasswordDoor.md。
 

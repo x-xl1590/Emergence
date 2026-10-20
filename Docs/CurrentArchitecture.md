@@ -287,6 +287,8 @@ DarknessWatcherPresenter --> SpriteRenderer
 
 DarknessWatcherPresenter 配置激活前后图片/循环音频，红色声纹通过 SoundEmitter 接入共同听觉链路；未激活安全，玩家开视觉进入矩形本身不激活。
 
+2026-10-20 石天使防推修复只改序列化物理配置：TagManager 的第9层命名 `PlayerBody`，GameScenes 玩家 GameObject `817159302` 与 EndingScene 玩家 GameObject `1535431058` 设为该层；只改实际玩家 Collider 所在对象，不递归改子层级。`DarknessWatcher.prefab` 的移动实体 Collider `1421854828387580922` 将 `m_ForceReceiveLayers.m_Bits` 从 `4294967295` 改为 `4294966783`，只排除玩家向石天使施加接触解算力；原 Force Send/Callback Layers、碰撞矩阵、Dynamic 刚体、Motor/Brain、伤害和死亡复位保持。门洞占用仍由原 ActorOverlapArea 查询实体，箱子继续原推箱规则。没有新增类、事件、Update 或物理代理，运行时类图不变；Unity 加载原 Collider 数据生效。原生专项已验证旧推力复现、触觉开关两态四向持续顶推不位移、天使自主追击/推箱/撞墙、原门板与接触死亡复位；不是完整通关测试；详见 [DarknessWatcher.md](DarknessWatcher.md)。
+
 EnemyBrain 的可选目标来源必须实现 IChaseTarget；未指定时使用 VisionLink。当前仍声明需要同对象 VisionLink，配置暗视觉来源也不要随意删除它。巡逻点与固定活动区须独立于移动怪物。全部变体尚无绕墙寻路。
 
 Prefab 位于 `Assets/Prefabs/Enemies/`：Watcher、PatrollingWatcher、DarknessWatcher。详见 [WatcherMonster.md](WatcherMonster.md)、[PatrollingWatcher.md](PatrollingWatcher.md)、[DarknessWatcher.md](DarknessWatcher.md)。
@@ -714,6 +716,8 @@ SceneConfigurationWindow --> EditorApplication : 层级变化时刷新
 ### 瓦片画布命名与旧层清理
 
 关卡调色板由独立编辑器类 `Assets/Tests/Editor/LevelTilePaletteBuilder.cs` 创建：只读取在用 Tilemap，通过 LoadPrefabContents 的隔离预览场景填入调色板 Prefab，复用原 TileBase 和动画；不保存或改写游戏场景。模板使用原 Room Palette 的合法 GridPalette 子资产结构，新调色板独立保存。与会改场景的 TilemapLayerOrganizer 分开，保证制作调色板不会执行旧层清理。菜单为 `Perception/整理/创建各关卡调色板（不改地图）`；已有同名调色板时拒绝覆盖，避免破坏用户手动排布。无需挂载或场景接线。
+
+2026-10-20 第一关草面恢复原 `Level01_GrassWorldLit.mat`（材质 GUID `a704e9a5d07b230498eadfd3ab81c31d`）所用世界坐标 Shader `a67302d97e7f19c4eaf87f525353406e`，不回滚场景。原 `Level01_GrassSurface4.png` 的 RGB 在世界坐标连续采样，Unity `_Time.y` 驱动4帧/秒，每幅表面1.5世界单位；各 Tile Sprite 的 Alpha 继续负责边缘，原2D光照保持。只修该 Shader UniversalForward 的 DEBUG_DISPLAY 分支中错误变量名，`v.positionOS` 改为 `attributes.positionOS`；其它渲染分支不改。全部18165个草地格子的位置及当前Tile引用、原图/meta/GUID、PPU、Grid、碰撞和其它关卡材质保持。该表面不是另建 AnimatedTile/MonoBehaviour，也不用 CPU 每帧换图；树冠仍为独立 Sprite-Lit 材质，水面材质原样。历史依据为5931902/7f6d641，5709fd2曾仅把草地材质改为Sprite-Lit；本轮原生 GPU Play 已观察原相机四帧自然变化和重复周期；不声明完整通关或Android真机通过。操作见 [LevelPalettes.md](LevelPalettes.md)。
 
 ```mermaid
 classDiagram
