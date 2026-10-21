@@ -1,0 +1,112 @@
+name: iOS native IPA
+run-name: iOS ${{ inputs.mode || 'build request' }} / ${{ github.ref_name }}
+
+on:
+  push:
+    branches:
+      - build/ios-*
+    paths:
+      - ci/ios-build-request.json
+  workflow_dispatch:
+    inputs:
+      asset_id:
+        description: Numeric release asset ID in this repository (complete Unity Xcode ZIP)
+        required: false
+        type: string
+      sha256:
+        description: Expected SHA-256 of the complete Xcode ZIP
+        required: false
+        type: string
+      mode:
+        description: unsigned validates compilation; ad-hoc creates a device installable IPA
+        required: false
+        default: unsigned
+        type: choice
+        options:
+          - unsigned
+          - ad-hoc
+
+permissions:
+  # The same private repository's draft release stores the intermediate Xcode export.
+  # GitHub requires push access to read draft release assets.
+  contents: write
+
+concurrency:
+  group: ios-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-build:
+    runs-on: macos-15
+    timeout-minutes: 150
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - name: Check out build scripts only
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: ci
+          sparse-checkout-cone-mode: true
+
+      - name: Resolve and validate build request
+        env:
+          INPUT_ASSET_ID: ${{ inputs.asset_id }}
+          INPUT_SHA256: ${{ inputs.sha256 }}
+          INPUT_MODE: ${{ inputs.mode }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          path = pathlib.Path('ci/ios-build-request.json')
+          request = json.loads(path.read_text()) if path.exists() else {}
+          values = {
+              'IOS_ASSET_ID': str(os.environ.get('INPUT_ASSET_ID') or request.get('asset_id', '')),
+              'IOS_EXPORT_SHA256': str(os.environ.get('INPUT_SHA256') or request.get('sha256', '')).lower(),
+              'IOS_BUILD_MODE': str(os.environ.get('INPUT_MODE') or request.get('mode', 'unsigned')),
+          }
+          assert re.fullmatch(r'[1-9][0-9]{0,19}', values['IOS_ASSET_ID']), 'Invalid release asset ID'
+          assert re.fullmatch(r'[0-9a-f]{64}', values['IOS_EXPORT_SHA256']), 'Invalid SHA-256'
+          assert values['IOS_BUILD_MODE'] in ('unsigned', 'ad-hoc'), 'Invalid build mode'
+          with open(os.environ['GITHUB_ENV'], 'a') as stream:
+              for key, value in values.items():
+                  stream.write(key + '=' + value + '\n')
+          print('Validated build request; mode: ' + values['IOS_BUILD_MODE'])
+          PY
+
+      - name: Download and verify this repository's export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/ios/fetch-export.py
+
+      - name: Compile and optionally sign IPA
+        env:
+          IOS_CERTIFICATE_P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+        run: bash ci/ios/build-native.sh
+
+      - name: Upload IPA and validation
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: A-priori-iOS-${{ env.IOS_BUILD_MODE }}-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/apriori-output/*.ipa
+            ${{ runner.temp }}/apriori-output/README.txt
+            ${{ runner.temp }}/apriori-output/SHA256SUMS.txt
+            ${{ runner.temp }}/apriori-output/validation.json
+            ${{ runner.temp }}/apriori-output/source.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload native build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: A-priori-iOS-native-logs-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/apriori-output/*.log
+            ${{ runner.temp }}/apriori-output/*version.txt
+          if-no-files-found: ignore
+          retention-days: 7
