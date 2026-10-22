@@ -10,6 +10,8 @@ namespace Perception.Player
     public sealed class HearingPresenter : MonoBehaviour
     {
         [SerializeField] private HearingSensor _sensor;
+        [Tooltip("只控制第一关声音是否输出，声纹与世界声场继续遵循原听觉。")]
+        [SerializeField] private Perception.Audio.GameplayAudioDirector _audioDirector;
         [SerializeField] private HearingNoiseLoad _noiseLoad;
         [Tooltip("满噪声负荷时保留的普通声音音量比例；不改变声源位置或方向提示。")]
         [SerializeField, Range(0.1f, 1f)] private float _minimumNoiseGain = 0.3f;
@@ -111,7 +113,8 @@ namespace Perception.Player
             float noiseGain = _noiseLoad != null && _noiseLoad.IsExposed ?
                 Mathf.Lerp(1f, _minimumNoiseGain, _noiseLoad.Load) : 1f;
             float reveal = _unlockProgress < 0f ? 1f : Mathf.SmoothStep(0f, 1f, _unlockProgress);
-            voice.Audio.volume = heard.Strength * sound.PlaybackGain * envelope * _volume * noiseGain * Perception.UI.AudioPreferences.Effects * reveal;
+            voice.Audio.mute = _audioDirector != null && _audioDirector.IsChapterAudioSuppressed;
+            voice.Audio.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * sound.PlaybackGain) * heard.Strength * envelope * noiseGain * reveal;
             if (voice.SourceId != sound.SourceId || voice.Sequence != sound.Sequence)
             {
                 voice.Audio.Stop();

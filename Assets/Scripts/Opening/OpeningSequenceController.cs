@@ -144,7 +144,15 @@ namespace Perception.World
                 if (_guides != null) _guides.Evaluate(_referenceTime);
                 return;
             }
-            State.Step(Time.deltaTime, Input.GetKey(KeyCode.W));
+            bool held = Input.GetKey(KeyCode.W);
+            // 手机上按住屏幕复用原 W 的四次挣脱，不跳过开场或改变阶段规则。
+            if (Application.isMobilePlatform)
+                for (int i = 0; i < Input.touchCount; i++)
+                {
+                    TouchPhase phase = Input.GetTouch(i).phase;
+                    held |= phase != TouchPhase.Ended && phase != TouchPhase.Canceled;
+                }
+            State.Step(Time.deltaTime, held);
             if (_useReferenceFlight && State.CurrentPhase == OpeningSequenceState.Phase.Ascending)
             {
                 _referenceStarted = true;
@@ -177,8 +185,11 @@ namespace Perception.World
         private void OnGUI()
         {
             if (!_initialized || _released || State == null || PreludeBlocked || UseExternalPrompt) return;
+            string action = Application.isMobilePlatform
+                ? (State.AwaitingRelease ? "松开屏幕  /  " : "按住屏幕  /  ")
+                : (State.AwaitingRelease ? "RELEASE W  /  " : "HOLD W  /  ");
             string prompt = State.CurrentPhase == OpeningSequenceState.Phase.Waiting || State.CurrentPhase == OpeningSequenceState.Phase.Rising
-                    ? (State.AwaitingRelease ? "RELEASE W  /  " : "HOLD W  /  ") + State.Attempts + " : 4" : "";
+                    ? action + State.Attempts + " : 4" : "";
             if (prompt.Length == 0) return;
             if (_hintStyle == null)
             {

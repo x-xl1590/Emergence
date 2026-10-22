@@ -25,6 +25,8 @@ namespace Perception.Player
         private DialogueLine[] _conversationLines;
         // 提示只读取现有交互焦点，不改变候选筛选或交互许可。
         public SingingNpc InteractionNpc => !IsTalking && _terminal == null && CanInteract && Time.timeScale > 0f ? _candidate : null;
+        public bool HasAvailableInteraction => CanInteract && Time.timeScale > 0f && !IsTalking &&
+            _player.CanReceiveMovementInput && (_candidate != null || (_terminal != null && !_terminal.IsUnlocked));
         public bool IsTalking => (_dialogueFlow != null && _dialogueFlow.IsPlaying) || _speaker != null;
         public SingingNpc CurrentSpeaker => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.ConversationNpc : _speaker;
         public string CurrentLine => _dialogueFlow != null && _dialogueFlow.IsPlaying ? _dialogueFlow.CurrentLineText :
@@ -64,9 +66,21 @@ namespace Perception.Player
             if (_dialogueFlow != null && _dialogueFlow.IsPlaying) return;
             if (IsTalking && (!CanReach(_speaker) || !_speaker.IsTalking)) EndConversation();
             if (IsTalking) { _candidate = null; _terminal = null; return; }
-            if (CanInteract) FindCandidate();
-            else _candidate = null;
+            RefreshAvailableInteraction();
+        }
+
+        /// <summary>触屏按钮和 E 共用真实交互焦点；即时刷新，避免 Update 顺序造成一帧旧候选。</summary>
+        public bool RefreshAvailableInteraction()
+        {
+            if (!CanInteract || Time.timeScale <= 0f || IsTalking || !_player.CanReceiveMovementInput)
+            {
+                _candidate = null;
+                _terminal = null;
+                return false;
+            }
+            FindCandidate();
             FindTerminal();
+            return HasAvailableInteraction;
         }
 
         private void FindTerminal()
@@ -78,7 +92,8 @@ namespace Perception.Player
             filter.SetLayerMask(_interactionBlockers);
             foreach (var terminal in PasswordTerminal.Active)
             {
-                if (terminal == null || terminal.gameObject.scene != gameObject.scene || !terminal.IsInRange(transform.position)) continue;
+                if (terminal == null || terminal.IsUnlocked || terminal.gameObject.scene != gameObject.scene ||
+                    !terminal.IsInRange(transform.position)) continue;
                 float distance = (terminal.transform.position - transform.position).sqrMagnitude;
                 if (distance >= nearest || Physics2D.Linecast(transform.position, terminal.transform.position, filter, _hits) != 0) continue;
                 nearest = distance;
@@ -109,8 +124,7 @@ namespace Perception.Player
             if (cancel) { EndConversation(); return; }
             if (interact && !IsTalking)
             {
-                if (CanInteract) FindCandidate(); else _candidate = null;
-                FindTerminal();
+                if (!RefreshAvailableInteraction()) return;
                 if (_terminal != null)
                 {
                     if (!_terminal.IsUnlocked) _passwordPanel.Open(_terminal);
@@ -124,7 +138,6 @@ namespace Perception.Player
                 if (!CanReach(_speaker) || !CanHear || ++_lineIndex >= _conversationLines.Length) EndConversation();
                 return;
             }
-            FindCandidate();
             if (_dialogueFlow != null)
             {
                 if (_candidate != null && _dialogueFlow.TryBeginNpc(_candidate)) _candidate = null;

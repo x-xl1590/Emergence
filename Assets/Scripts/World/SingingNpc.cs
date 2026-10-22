@@ -22,7 +22,10 @@ namespace Perception.World
             "踩住压力板，门就会打开。留意机关和门传来的声音。"
         };
         private SoundEmitter _song;
+        private bool _startSongOnNextUpdate;
         public bool IsTalking { get; private set; }
+        public event System.Action ConversationStarted;
+        public event System.Action<bool> ConversationEnded;
         public string DisplayName => _displayName;
         public Sprite Portrait => _portrait;
         public int LineCount => HasStructuredLines ? _lines.Length : (_dialogue != null ? _dialogue.Length : 0);
@@ -31,26 +34,44 @@ namespace Perception.World
         private void Awake() => _song = GetComponent<SoundEmitter>();
         private void OnEnable()
         {
+            // 同对象组件启用顺序及关闭域重载时也必须先取得原声源。
+            if (_song == null) _song = GetComponent<SoundEmitter>();
             IsTalking = false;
             if (_song != null) _song.StartLoop();
+            _startSongOnNextUpdate = _song != null && !_song.IsLooping;
+        }
+        private void Update()
+        {
+            if (!_startSongOnNextUpdate) return;
+            _startSongOnNextUpdate = false;
+            // 世界根切换启用时，同对象声源可能还未完成启用；下一帧仅补一次真实启动。
+            // 不持续重启被别的系统主动停止的声音，也不越过组件禁用状态。
+            if (!IsTalking && _song != null && _song.isActiveAndEnabled && !_song.IsLooping) _song.StartLoop();
         }
         private void OnDisable()
         {
+            bool wasTalking = IsTalking;
+            _startSongOnNextUpdate = false;
             IsTalking = false;
             if (_song != null) _song.Stop();
+            if (wasTalking) ConversationEnded?.Invoke(false);
         }
         public bool BeginConversation(SenseController senses = null)
         {
             if (!isActiveAndEnabled || IsTalking || GetConversationLines(senses).Length == 0) return false;
             IsTalking = true;
-            _song.Stop();
+            _startSongOnNextUpdate = false;
+            if (_song == null) _song = GetComponent<SoundEmitter>();
+            if (_song != null) _song.Stop();
+            ConversationStarted?.Invoke();
             return true;
         }
-        public void EndConversation()
+        public void EndConversation(bool completed = false)
         {
             if (!IsTalking) return;
             IsTalking = false;
             if (isActiveAndEnabled && _song != null) _song.StartLoop();
+            ConversationEnded?.Invoke(completed);
         }
         public string GetLine(int index)
         {
@@ -69,6 +90,15 @@ namespace Perception.World
         /// <summary>交谈开始时选择整段台词；只查询本 NPC，不覆盖原文，也不逐帧寻找组件。</summary>
         public DialogueLine[] GetConversationLines(SenseController senses)
         {
+            // 提供者只作用于本 NPC；禁用或空内容时继续使用原嗅觉/Inspector 台词。
+            if (TryGetComponent<NpcDialogueOverride>(out var dialogueOverride) && dialogueOverride.isActiveAndEnabled &&
+                dialogueOverride.TryGetDialogue(senses, out var overrideLines) && overrideLines != null)
+            {
+                var content = new List<DialogueLine>();
+                foreach (var line in overrideLines)
+                    if (line != null && !string.IsNullOrWhiteSpace(line.Text)) content.Add(line);
+                if (content.Count > 0) return content.ToArray();
+            }
             if (TryGetComponent<NpcSmellDialogue>(out var smellDialogue) &&
                 smellDialogue.TryGetDialogue(senses, out var replacement)) return replacement;
             var lines = new List<DialogueLine>();

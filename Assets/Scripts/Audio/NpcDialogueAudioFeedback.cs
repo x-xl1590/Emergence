@@ -16,9 +16,12 @@ namespace Perception.Audio
             [SerializeField] private string _roleNote = "占位音色，入口/走廊角色用途待确认";
             [SerializeField] private string _conversationStartCue;
             [SerializeField] private string[] _lineCues = { "NPC_TEXT_ENTRANCE_A", "NPC_TEXT_ENTRANCE_B" };
+            [Tooltip("可选 NPC 发言循环音；仅在 DialogueFlow 明确当前为 NPC 台词时播放，替代引子和单句音。音效库中须启用 Loop。")]
+            [SerializeField] private string _speakingLoopCue = "";
             public SingingNpc Npc => _npc;
             public string ConversationStartCue => _conversationStartCue;
             public string[] LineCues => _lineCues;
+            public string SpeakingLoopCue => _speakingLoopCue;
         }
 
         [SerializeField] private SfxManager _sfx;
@@ -34,29 +37,43 @@ namespace Perception.Audio
         private string _lastLine;
         private int _lineOrdinal;
         private int _lastFlowRevision = -1;
+        private SfxManager _playbackSfx;
+        private SingingNpc _loopSpeaker;
+        private string _activeLoopCue;
 
         private void LateUpdate()
         {
-            if (_sfx == null || _director == null || _interaction == null) return;
+            // Inspector 引用被替换时也要释放原管理器里的 owner 声部。
+            if (_playbackSfx != _sfx) { StopPlayback(); _playbackSfx = _sfx; }
+            if (_sfx == null || !_sfx.isActiveAndEnabled || _director == null || !_director.isActiveAndEnabled ||
+                _interaction == null || !_interaction.isActiveAndEnabled)
+            {
+                StopPlayback();
+                ResetConversation();
+                return;
+            }
             if (_dialogueFlow != null)
             {
                 UpdateDialogueFlow();
                 return;
             }
+            if (!string.IsNullOrEmpty(_activeLoopCue)) StopPlayback();
             if (Time.timeScale <= 0f) return;
-            if (!_director.CanPlayUi) { _sfx.StopOwner(this); ResetConversation(); return; }
+            if (!_director.CanPlayUi) { StopPlayback(); ResetConversation(); return; }
             // 关听觉立即终止正在播放的对话声；重新开启不重播已出现的同一句。
-            if (!_director.CanHear) { _sfx.StopOwner(this); return; }
+            if (!_director.CanHear) { StopPlayback(); return; }
             SingingNpc speaker = _interaction.CurrentSpeaker;
             string line = _interaction.CurrentLine;
             if (speaker == _lastSpeaker && line == _lastLine) return;
             bool started = speaker != null && speaker != _lastSpeaker;
-            if (speaker != _lastSpeaker) _sfx.StopOwner(this);
+            if (speaker != _lastSpeaker) StopPlayback();
             if (started) _lineOrdinal = 0;
             _lastSpeaker = speaker;
             _lastLine = line;
             if (speaker == null || string.IsNullOrWhiteSpace(line)) return;
             NpcAudioBinding binding = Resolve(speaker);
+            // 旧交互入口不提供本句角色，不将循环音误套在主角回应上。
+            if (binding != null && !string.IsNullOrWhiteSpace(binding.SpeakingLoopCue)) return;
             string startCue = binding != null ? binding.ConversationStartCue : null;
             // 引子本身就是首句反馈，不在同帧叠一层小字音。后续整句每句只请求一次。
             if (started && !string.IsNullOrEmpty(startCue))
@@ -80,27 +97,53 @@ namespace Perception.Audio
 
         private void UpdateDialogueFlow()
         {
-            if (!_dialogueFlow.IsPlaying || !_dialogueFlow.IsReading || !_director.CanPlayUi || !_director.CanHear)
+            if (!_dialogueFlow.isActiveAndEnabled || !_dialogueFlow.IsPlaying || !_dialogueFlow.IsReading ||
+                !_director.CanPlayUi || !_director.CanHear)
             {
-                _sfx.StopOwner(this);
+                StopPlayback();
                 // 未听见的句子不在中途补播；镜头阶段也不会发出 NPC 字音。
                 _lastFlowRevision = _dialogueFlow.IsPlaying ? _dialogueFlow.LineRevision : -1;
                 if (!_dialogueFlow.IsPlaying) ResetConversation();
                 return;
             }
-            if (_lastFlowRevision == _dialogueFlow.LineRevision) return;
-            _lastFlowRevision = _dialogueFlow.LineRevision;
-            _sfx.StopOwner(this);
-            if (_dialogueFlow.CurrentSpeakerIsPlayer)
+            SingingNpc npc = _dialogueFlow.ConversationNpc;
+            bool playerSpeaking = _dialogueFlow.CurrentSpeakerIsPlayer;
+            if (!playerSpeaking && (npc == null || !npc.isActiveAndEnabled || !npc.IsTalking))
             {
+                StopPlayback();
+                _lastFlowRevision = _dialogueFlow.LineRevision;
+                return;
+            }
+            if (_lastFlowRevision == _dialogueFlow.LineRevision)
+            {
+                // PlayLoop 按 owner 和 cue 去重；声部被抢占时可恢复，同一句不会叠加。
+                if (!playerSpeaking && _loopSpeaker == npc && !string.IsNullOrEmpty(_activeLoopCue))
+                    _sfx.PlayLoop(_activeLoopCue, this, true, ignoreListenerPause: true);
+                else if (!string.IsNullOrEmpty(_activeLoopCue)) StopPlayback();
+                return;
+            }
+            _lastFlowRevision = _dialogueFlow.LineRevision;
+            if (playerSpeaking)
+            {
+                StopPlayback();
                 if (!string.IsNullOrEmpty(_playerLineCue)) _sfx.PlayOneShot(_playerLineCue, this, true, true);
                 return;
             }
-            SingingNpc npc = _dialogueFlow.ConversationNpc;
             bool started = npc != _lastSpeaker;
             if (started) _lineOrdinal = 0;
             _lastSpeaker = npc;
             var binding = Resolve(npc);
+            string loopCue = binding != null ? binding.SpeakingLoopCue : null;
+            if (!string.IsNullOrWhiteSpace(loopCue))
+            {
+                // 连续同一 NPC 台词沿用声部；换人或换音色才重启，主角句已在上方终止。
+                if (_loopSpeaker != npc || _activeLoopCue != loopCue) StopPlayback();
+                _loopSpeaker = npc;
+                _activeLoopCue = loopCue;
+                _sfx.PlayLoop(loopCue, this, true, ignoreListenerPause: true);
+                return;
+            }
+            StopPlayback();
             string start = binding != null ? binding.ConversationStartCue : null;
             if (started && !string.IsNullOrEmpty(start)) { _sfx.PlayOneShot(start, this, true, true); return; }
             string[] cues = binding != null ? binding.LineCues : _defaultLineCues;
@@ -111,17 +154,27 @@ namespace Perception.Audio
             }
         }
 
+        private void StopPlayback()
+        {
+            if (_playbackSfx != null) _playbackSfx.StopOwner(this);
+            if (_sfx != null && _sfx != _playbackSfx) _sfx.StopOwner(this);
+            _loopSpeaker = null;
+            _activeLoopCue = null;
+        }
+
         private void ResetConversation()
         {
             _lastSpeaker = null;
             _lastLine = null;
             _lineOrdinal = 0;
+            _lastFlowRevision = -1;
         }
 
         private void OnDisable()
         {
-            if (_sfx != null) _sfx.StopOwner(this);
+            StopPlayback();
             ResetConversation();
+            _playbackSfx = null;
         }
     }
 }

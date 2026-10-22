@@ -14,9 +14,26 @@ namespace Perception.World
         [SerializeField, Min(0.1f)] private float _overloadSeconds = 8f;
         [Tooltip("可留空，仍有负荷、红色声纹和死亡规则。")]
         [SerializeField] private AudioClip _clip;
+        [Tooltip("开启后每次完整播放一次叫声，负荷越高，两声之间的空隙越短；关闭沿用持续循环。")]
+        [SerializeField] private bool _repeatCalls;
+        [SerializeField, Min(0f), Tooltip("低负荷时，一声播完到下一声开始的空隙秒数。")]
+        private float _calmCallGap = 2.4f;
+        [SerializeField, Min(0f), Tooltip("满负荷时的最短空隙秒数；不截断叫声，不提高音高。")]
+        private float _criticalCallGap = 0.12f;
         private BoxCollider2D _area;
         public float LoadPerSecond => 1f / Mathf.Max(0.1f, _overloadSeconds);
         public AudioClip Clip => _clip;
+        public bool RepeatCalls => _repeatCalls;
+        [Tooltip("仅决定过载死亡后的剧情表现，不改变负荷与伤害规则。")]
+        [SerializeField] private Health.DamageSource _deathSource = Health.DamageSource.Other;
+        public Health.DamageSource DeathSource => _deathSource;
+
+        public float GetCallGap(float load)
+        {
+            float calm = Mathf.Max(0f, _calmCallGap);
+            float critical = Mathf.Clamp(_criticalCallGap, 0f, calm);
+            return Mathf.Lerp(calm, critical, Mathf.Clamp01(load));
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetRegistry() => Areas.Clear();

@@ -14,6 +14,15 @@ namespace Perception.Player
         [SerializeField] private InteractionController _interaction;
         [Tooltip("结局挑战关闭此项，只允许死亡选择放弃感官；不影响移动输入。")]
         [SerializeField] private bool _allowSenseSwitching = true;
+        [Tooltip("按住 Shift 或手机疾跑键时的移动速度倍率；不影响怪物与开场自动移动。")]
+        [SerializeField, Range(1f, 3f)] private float _sprintMultiplier = 1.6f;
+
+        private bool CanReadMovementInput => isActiveAndEnabled && PlayerInputReader.HasApplicationFocus && Time.timeScale > 0f &&
+            _input != null && _input.isActiveAndEnabled && _motor != null && _motor.isActiveAndEnabled;
+        public bool CanReceiveMovementInput => CanReadMovementInput && (_interaction == null || !_interaction.IsTalking);
+        public float SprintMultiplier => Mathf.Clamp(_sprintMultiplier, 1f, 3f);
+        public bool IsSprinting => CanReceiveMovementInput && _motor.SpeedMultiplier > 1f &&
+            _motor.MoveIntent.sqrMagnitude > 0.0001f;
 
         /// <summary>键盘与 UI 共用操作条件，避免 UI 绕过开场、重生或暂停限制。</summary>
         public bool CanToggleSenses => _allowSenseSwitching && isActiveAndEnabled && Time.timeScale > 0f &&
@@ -41,9 +50,9 @@ namespace Perception.Player
 
         private void Update()
         {
-            if (Time.timeScale <= 0f)
+            if (!CanReadMovementInput)
             {
-                _motor.Stop();
+                StopAndClearInput();
                 return;
             }
 
@@ -58,8 +67,9 @@ namespace Perception.Player
                 ApplyToggle(frame.ToggleSenses, SenseKind.Smell);
             }
             if (_interaction != null) _interaction.HandleInput(frame.InteractPressed, frame.CancelPressed);
-            if (Time.timeScale <= 0f) { _motor.Stop(); return; }
-            _motor.SetMoveIntent(_interaction != null && _interaction.IsTalking ? Vector2.zero : frame.Move);
+            if (!CanReceiveMovementInput) { StopAndClearInput(); return; }
+            bool sprinting = frame.SprintHeld && frame.Move.sqrMagnitude > 0.0001f;
+            _motor.SetMoveIntent(frame.Move, sprinting ? SprintMultiplier : 1f);
         }
 
         private void ApplyToggle(SenseKind requested, SenseKind kind)
@@ -69,18 +79,24 @@ namespace Perception.Player
 
         private void OnApplicationFocus(bool hasFocus)
         {
-            if (!hasFocus && _motor != null) _motor.Stop();
+            if (!hasFocus) StopAndClearInput();
         }
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused && _motor != null) _motor.Stop();
+            if (paused) StopAndClearInput();
         }
 
         private void OnDisable()
         {
             if (_interaction != null) _interaction.EndConversation();
+            StopAndClearInput();
+        }
+
+        private void StopAndClearInput()
+        {
             if (_motor != null) _motor.Stop();
+            if (_input != null) _input.ClearVirtualInput();
         }
     }
 }

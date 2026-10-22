@@ -25,11 +25,26 @@ namespace Perception.Audio
         private bool _fading;
         private string _requestedCueId;
         private float _mixGain = 1f;
+        private bool _playbackSuppressed;
         private bool _dialoguePauseOverride;
         private readonly bool[] _requestedIgnorePause = new bool[2];
 
+        /// <summary>章节临时静音，和用户 Muted/Volume 分开；解除时不补播过去的请求。</summary>
+        public bool PlaybackSuppressed
+        {
+            get => _playbackSuppressed;
+            set
+            {
+                if (_playbackSuppressed == value) return;
+                _playbackSuppressed = value;
+                if (value) Stop(0f);
+            }
+        }
         public MusicLibrary Library => _library;
         public string CurrentCueId => _requestedCueId;
+        /// <summary>当前曲目实际剩余秒数，供章节演出衔接同主题循环；不改变播放状态。</summary>
+        public float CurrentSecondsRemaining => _sources == null || _cues[_activeSlot] == null ? 0f :
+            Mathf.Max(0f, _cues[_activeSlot].EndSeconds - _sources[_activeSlot].time);
         public float Volume { get => _volume; set { _volume = Mathf.Clamp01(value); ApplyVolumes(); } }
         public bool Muted { get => _muted; set { _muted = value; ApplyVolumes(); } }
         /// <summary>对话等临时混音增益，不覆盖用户设定的音乐音量。</summary>
@@ -67,7 +82,7 @@ namespace Perception.Audio
 
         public bool Play(string id, float fadeSeconds = -1f, bool ignoreListenerPause = false)
         {
-            if (!isActiveAndEnabled || _sources == null) return false;
+            if (!isActiveAndEnabled || _playbackSuppressed || _sources == null) return false;
             var cue = _library.Resolve(id);
             if (cue == null || cue.Clip == null) return false;
             if (_requestedCueId == id && _cues[_activeSlot] != null)
@@ -155,7 +170,7 @@ namespace Perception.Audio
             for (var i = 0; i < count; i++)
             {
                 if (_sources[i] == null) continue;
-                _sources[i].volume = _volume * Perception.UI.AudioPreferences.Music * _mixGain * (_cues[i]?.Volume ?? 0f) * _gains[i];
+                _sources[i].volume = Perception.UI.AudioPreferences.MusicVolume(_volume * (_cues[i]?.Volume ?? 0f)) * _mixGain * _gains[i];
                 _sources[i].mute = _muted;
             }
         }

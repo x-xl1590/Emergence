@@ -112,8 +112,7 @@ namespace Perception.EditorTests
                         Check(_player.GetComponent<VisionSensor>().CanSee(_watcher.transform, true), "特殊检测复用距离并忽略墙体");
                         break;
                     case 6:
-                        Check(_health.IsDead && !_watcher.IsActivated, "已激活怪物在视觉距离内隔墙致死并解除激活");
-                        Check(Vector2.Distance(_watcher.transform.position, Home) < 0.001f, "死亡复位到初始位置");
+                        Check(!_health.IsDead && _watcher.IsActivated, "已激活怪物在视觉距离内隔墙不伤害，仍保持追逐");
                         Object.Destroy(GameObject.Find("Occlusion Test"));
                         _health.Revive(0f);
                         Move(Home + Vector2.right * 0.05f);
@@ -121,6 +120,7 @@ namespace Perception.EditorTests
                         break;
                     case 7:
                         Check(_health.IsDead, "无视觉真实碰撞致死");
+                        Check(!_watcher.IsActivated && Vector2.Distance(_watcher.transform.position, Home) < 0.001f, "接触致死后解除激活并复位到初始位置");
                         Move(Home + Vector2.right * 6f);
                         _health.Revive(0f);
                         Object.FindObjectOfType<PlayerRespawn>(true).enabled = true;
@@ -131,7 +131,7 @@ namespace Perception.EditorTests
                     case 8:
                         Check(!_health.IsDead && !_watcher.IsActivated && Vector2.Distance(_watcher.transform.position, Home) < 0.001f,
                             "新旧怪物复位机制可与实际玩家重生共存");
-                        Debug.Log("DARKNESS_WATCHER_PASS：进入、激活锁存、离区、视觉距离与遮挡、实体接触、声音颜色与听觉许可、死亡复位通过。");
+                        Debug.Log("DARKNESS_WATCHER_PASS：进入、激活锁存、离区、视野内隔墙安全、实体接触、声音颜色与听觉许可、死亡复位通过。");
                         EditorApplication.update -= Tick;
                         EditorApplication.Exit(0);
                         return;

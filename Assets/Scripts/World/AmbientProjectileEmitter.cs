@@ -8,6 +8,8 @@ namespace Perception.World
     public sealed class AmbientProjectileEmitter : MonoBehaviour
     {
         [SerializeField] private AmbientProjectile _prefab;
+        [Tooltip("仅雨滴发射器开启，用于首次触觉受伤剧情；不改变伤害或天气规则。") ]
+        [SerializeField] private bool _isRain;
         [SerializeField] private WorldVisualGroup _worldVisuals;
         [Tooltip("发射区的本地宽高；Scene 视图选中时显示。通常用较宽、较薄的区域保留空隙。")]
         [SerializeField] private Vector2 _areaSize = new Vector2(5f, 0.3f);
@@ -61,7 +63,7 @@ namespace Perception.World
                 Vector2 rotated = Quaternion.Euler(0, 0, transform.eulerAngles.z + Random.Range(-_directionSpread, _directionSpread)) * direction;
                 Sprite sprite = _sprites != null && _sprites.Length > 0 ? _sprites[Random.Range(0, _sprites.Length)] : null;
                 projectile.Launch(rotated * Sample(_speedRange, 0f), _lifetime, _worldVisuals, sprite, _tint,
-                    Sample(_sizeRange, 0.01f), Random.Range(Mathf.Min(_spinRange.x, _spinRange.y), Mathf.Max(_spinRange.x, _spinRange.y)));
+                    Sample(_sizeRange, 0.01f), Random.Range(Mathf.Min(_spinRange.x, _spinRange.y), Mathf.Max(_spinRange.x, _spinRange.y)), _isRain);
                 if (_flightAreaSize.x > 0f && _flightAreaSize.y > 0f)
                 {
                     var center = transform.TransformPoint(_flightAreaOffset);

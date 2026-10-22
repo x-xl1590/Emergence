@@ -14,6 +14,8 @@
 | 9～10 | `L01_水面` | 13 |
 | 12～12 | `L01_补充地面` | 1 |
 
+`L01_草地`、`L01_树冠` 按 2026-10-18 最新要求恢复原 Level01/Canopy World Lit 四帧表面动画，各自 SurfaceAtlas 为 4 FPS、WorldRepeat=1.5；保留原 Tile alpha 形状、URP 2D 光照，水面、占格、Tile Anchor 与碰撞保持。
+
 ## L02_雪地
 
 位置：`Assets/Art/Tiles/LevelPalettes/L02_雪地.prefab`

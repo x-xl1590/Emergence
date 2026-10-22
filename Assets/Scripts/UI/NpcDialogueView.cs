@@ -30,6 +30,10 @@ namespace Perception.UI
         [Tooltip("每秒显示字符数量，暂停世界时仍按真实时间打字。")]
         [SerializeField, Min(1f)] private float _charactersPerSecond = 32f;
 
+        private bool _halfBodyLayout;
+        private Vector2 _portraitAnchorMin, _portraitAnchorMax, _portraitPivot, _portraitPosition, _portraitSize;
+        private Vector3 _portraitScale;
+
         private float _visibleCharacters;
         private int _characterCount;
         private float _targetAlpha;
@@ -88,6 +92,33 @@ namespace Perception.UI
             SetPrompt(_interaction.Prompt);
         }
 
+        /// <summary>仅本次半身图使用左下完整取景；隐藏对话时归还原布局。</summary>
+        public void UseHalfBodyPortrait()
+        {
+            if (_playerPortrait == null || _playerPortrait.sprite == null || _halfBodyLayout) return;
+            var rect = _playerPortrait.rectTransform;
+            _portraitAnchorMin = rect.anchorMin; _portraitAnchorMax = rect.anchorMax;
+            _portraitPivot = rect.pivot; _portraitPosition = rect.anchoredPosition;
+            _portraitSize = rect.sizeDelta; _portraitScale = rect.localScale;
+            _halfBodyLayout = true;
+            float width = rect.parent is RectTransform parent ? parent.rect.width * 0.25f : 480f;
+            width = Mathf.Max(1f, width);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(12f, 0f);
+            rect.sizeDelta = new Vector2(width, width * _playerPortrait.sprite.rect.height / _playerPortrait.sprite.rect.width);
+            rect.localScale = Vector3.one;
+        }
+
+        private void RestorePortraitLayout()
+        {
+            if (!_halfBodyLayout || _playerPortrait == null) return;
+            var rect = _playerPortrait.rectTransform;
+            rect.anchorMin = _portraitAnchorMin; rect.anchorMax = _portraitAnchorMax;
+            rect.pivot = _portraitPivot; rect.anchoredPosition = _portraitPosition;
+            rect.sizeDelta = _portraitSize; rect.localScale = _portraitScale;
+            _halfBodyLayout = false;
+        }
+
         public void ShowLine(DialogueLine line, string playerName, Sprite playerPortrait,
             string npcName, Sprite npcPortrait, bool monologue)
         {
@@ -135,6 +166,7 @@ namespace Perception.UI
 
         public void HideDialogue()
         {
+            RestorePortraitLayout();
             IsTyping = false;
             _targetAlpha = 0f;
             _hideAfterFade = false;

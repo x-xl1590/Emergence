@@ -1,0 +1,9 @@
+Diagnostic keyboard recording
+Title: Computer Keyboard - single key - type 1.wav
+Author: yottasounds
+Source: https://freesound.org/people/yottasounds/sounds/380142/
+License: Creative Commons Zero (CC0 1.0)
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Downloaded public OGG representation: https://cdn.freesound.org/previews/380/380142_3249786-lq.ogg
+Modification: decoded to mono 44.1kHz 16-bit PCM WAV; no synthesis or reverb.
+Retrieved: 2026-10-18

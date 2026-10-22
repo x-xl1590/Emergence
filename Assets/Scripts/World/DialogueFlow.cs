@@ -215,7 +215,7 @@ namespace Perception.World
             Time.timeScale = _previousTimeScale;
             AudioListener.pause = _previousAudioPause;
             if (_motor != null) _motor.Stop();
-            if (npc != null) npc.EndConversation();
+            if (npc != null) npc.EndConversation(completed);
             // 镜头已归还且暂停已释放后再标记，保存的只有完整完成的结果。
             if (completed && region != null) region.MarkCompleted();
         }

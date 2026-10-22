@@ -27,6 +27,8 @@ namespace Perception.Player
         [SerializeField, Min(0f)] private float _protectionSeconds = 1f;
         [Tooltip("常驻 UI 中的检查点过渡。目标点没有 RespawnTransition 时沿用即时切换。")]
         [SerializeField] private CheckpointTransitionPresenter _transitionPresenter;
+        [SerializeField] private DeathTextRelay _deathText;
+        private Perception.Level03.Chapter03EntranceSequence _activeChapter03Entrance;
         private EnemyPose[] _enemyPoses;
         private bool _playerWasEnabled;
         private bool _playerWasSimulated;
@@ -36,6 +38,7 @@ namespace Perception.Player
         private int _lastTransferFrame = -1;
         private float _transitionTimeScale;
         private bool _transitionAudioPause;
+        private CheckpointTransferSequence _activeTransferSequence;
         public bool IsRespawning { get; private set; }
         public bool IsTransitioning { get; private set; }
         public bool IsRetrying { get; private set; }
@@ -195,14 +198,24 @@ namespace Perception.Player
 
         private bool TryBeginCheckpointTransition(Transform destination, LevelEnd source, System.Action committed)
         {
-            if (destination == _respawnPoint || _transitionPresenter == null || !_transitionPresenter.IsReady ||
+            destination.TryGetComponent(out CheckpointTransferSequence sequence);
+            bool playSequence = sequence != null && sequence.isActiveAndEnabled && sequence.CanPlay(source);
+            if ((destination == _respawnPoint && !playSequence) || _transitionPresenter == null || !_transitionPresenter.IsReady ||
                 !destination.TryGetComponent(out RespawnTransition settings) || !settings.isActiveAndEnabled || !settings.PlayTransition) return false;
+            // 可选目标演出明确接受该源时，才允许同检查点再次播放。
+            _activeTransferSequence = playSequence ? sequence : null;
             // 先占用入口，再启动协程；同物理步的其他出口不能插入第二次切换。
             IsTransitioning = true;
             _lastTransferFrame = Time.frameCount;
             _transitionTimeScale = Time.timeScale; _transitionAudioPause = AudioListener.pause;
             if (_player.TryGetComponent(out InteractionController interaction)) interaction.EndConversation();
             _motor.Stop(); Time.timeScale = 0f; AudioListener.pause = true;
+            // 只通知已接受的可选演出，重复碰撞和失败请求不会播放起始反馈。
+            if (_activeTransferSequence != null)
+            {
+                try { _activeTransferSequence.OnStarted(source); }
+                catch (System.Exception error) { Debug.LogException(error, _activeTransferSequence); }
+            }
             StartCoroutine(PlayCheckpointTransition(destination, source, settings, committed));
             return true;
         }
@@ -210,14 +223,44 @@ namespace Perception.Player
         private IEnumerator PlayCheckpointTransition(Transform destination, LevelEnd source, RespawnTransition settings, System.Action committed)
         {
             bool teleport = source != null;
+            bool playSequence = _activeTransferSequence != null;
+            var entrance = settings.Chapter03Entrance;
+            bool custom = entrance != null && entrance.IsReady;
+            _activeChapter03Entrance = custom ? entrance : null;
+            if (custom) entrance.Begin();
             yield return _transitionPresenter.Cover(settings);
             // 目标或表现被外部移除时只解除本次暂停，不能提交半次传送。
             if (destination == null || settings == null || _transitionPresenter == null || !_transitionPresenter.IsReady ||
                 (teleport && source == null) || _health.IsDead)
             { EndCheckpointTransition(); yield break; }
+            if (custom)
+            {
+                yield return entrance.Play();
+                if (entrance == null || !entrance.Completed || destination == null || _health.IsDead ||
+                    _transitionPresenter == null || !_transitionPresenter.IsReady)
+                { EndCheckpointTransition(); yield break; }
+            }
+            if (playSequence)
+            {
+                if (_activeTransferSequence == null || !_activeTransferSequence.isActiveAndEnabled)
+                { EndCheckpointTransition(); yield break; }
+                yield return _activeTransferSequence.PlayBeforeCommit(source);
+                // 取消或中途失效的演出不提交传送，也不能通知剧情成功落地。
+                if (_activeTransferSequence == null || !_activeTransferSequence.isActiveAndEnabled ||
+                    !_activeTransferSequence.FinishedNormally || !_activeTransferSequence.CanPlay(source) ||
+                    destination == null || settings == null || _transitionPresenter == null || !_transitionPresenter.IsReady ||
+                    (teleport && source == null) || _health.IsDead)
+                { EndCheckpointTransition(); yield break; }
+            }
             if (teleport) CommitTransfer(destination);
             else CommitCheckpoint(destination, committed);
-            yield return _transitionPresenter.ShowMessages(settings);
+            if (teleport && _activeTransferSequence != null) _activeTransferSequence.OnCommitted(source);
+            if (custom) entrance.Clear();
+            else
+            {
+                var messages = _activeTransferSequence != null ? _activeTransferSequence.ResolveMessages(source, settings.Messages) : settings.Messages;
+                yield return _transitionPresenter.ShowMessages(settings, messages);
+            }
             if (settings != null && _transitionPresenter != null && _transitionPresenter.IsReady)
                 yield return _transitionPresenter.Reveal(settings);
             EndCheckpointTransition();
@@ -225,7 +268,12 @@ namespace Perception.Player
 
         private void EndCheckpointTransition()
         {
+            // OnDisable 停止协程也到此处，保证可选演出不会留下遮幕。
+            if (_activeTransferSequence != null) _activeTransferSequence.Clear();
+            _activeTransferSequence = null;
             if (!IsTransitioning) return;
+            if (_activeChapter03Entrance != null) _activeChapter03Entrance.Clear();
+            _activeChapter03Entrance = null;
             if (_transitionPresenter != null) _transitionPresenter.Clear();
             IsTransitioning = false;
             _lastTransferFrame = Time.frameCount;
@@ -316,7 +364,14 @@ namespace Perception.Player
 
         private IEnumerator WaitAndRespawn()
         {
-            if (_deathDelay > 0f) yield return new WaitForSeconds(_deathDelay);
+            if (_deathDelay > 0f)
+            {
+                bool blackDeath = _deathText != null && (_health.LastDamageSource == Health.DamageSource.Projectile || _health.LastDamageSource == Health.DamageSource.StoneAngel ||
+                    _health.LastDamageSource == Health.DamageSource.SnowGuard || _health.LastDamageSource == Health.DamageSource.SnowLost);
+                if (blackDeath) yield return new WaitForSecondsRealtime(_deathDelay);
+                else yield return new WaitForSeconds(_deathDelay);
+            }
+            while (_deathText != null && _deathText.BlocksRespawn) yield return null;
             CompleteRespawn();
         }
 

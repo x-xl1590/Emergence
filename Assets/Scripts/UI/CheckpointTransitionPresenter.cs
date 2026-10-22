@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Perception.World;
 using UnityEngine;
 using UnityEngine.UI;
@@ -34,18 +35,19 @@ namespace Perception.UI
             yield return Fade(1f, config.FadeInSeconds, generation);
         }
 
-        public IEnumerator ShowMessages(RespawnTransition config)
+        public IEnumerator ShowMessages(RespawnTransition config, IEnumerable<string> messages = null)
         {
             if (!IsReady || config == null) yield break;
             int generation = _generation;
             _text.Clear();
             _text.ConfigureTiming(config.CharactersPerSecond, config.HoldSeconds, .25f, config.MessageGapSeconds);
             bool hasMessages = false;
-            if (config.Messages != null)
+            var selectedMessages = messages ?? config.Messages;
+            if (selectedMessages != null)
             {
                 // 一次入队，由原字幕组件处理上一句淡出、句间等待及手动换行停顿。
-                foreach (string message in config.Messages)
-                    if (!string.IsNullOrWhiteSpace(message) && _text.Show(message)) hasMessages = true;
+                foreach (string message in selectedMessages)
+                    if (!string.IsNullOrWhiteSpace(message) && _text.Show(NarrativeQuotation.Wrap(message))) hasMessages = true;
             }
             if (hasMessages)
             {

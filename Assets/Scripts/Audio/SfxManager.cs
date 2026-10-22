@@ -40,7 +40,19 @@ namespace Perception.Audio
         private readonly Dictionary<PlaybackKey, double> _lastPlayed = new Dictionary<PlaybackKey, double>();
         private readonly List<PlaybackKey> _expiredKeys = new List<PlaybackKey>();
         private double _nextPrune;
+        private bool _playbackSuppressed;
 
+        /// <summary>章节临时静音：终止旧声部并拒绝新请求，不覆盖用户静音或音量。</summary>
+        public bool PlaybackSuppressed
+        {
+            get => _playbackSuppressed;
+            set
+            {
+                if (_playbackSuppressed == value) return;
+                _playbackSuppressed = value;
+                if (value) StopAll();
+            }
+        }
         public SfxLibrary Library => _library;
         public float Volume { get => _volume; set { _volume = Mathf.Clamp01(value); ApplyVolumes(); } }
         public bool Muted { get => _muted; set { _muted = value; ApplyVolumes(); } }
@@ -70,7 +82,7 @@ namespace Perception.Audio
 
         private bool Play(string id, Object owner, bool loop, bool hearingAllowed, bool ignoreListenerPause)
         {
-            if (!isActiveAndEnabled || !hearingAllowed || _library == null) return false;
+            if (!isActiveAndEnabled || _playbackSuppressed || !hearingAllowed || _library == null) return false;
             var cue = _library.Resolve(id);
             if (cue == null || cue.Clip == null || (loop && !cue.Loop)) return false;
             var ownerId = owner == null ? 0 : owner.GetInstanceID();
@@ -85,7 +97,7 @@ namespace Perception.Audio
             voice.HasOwner = owner != null;
             voice.Loop = loop;
             voice.Started = now;
-            voice.Source.volume = _volume * Perception.UI.AudioPreferences.Effects * cue.Volume;
+            voice.Source.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * cue.Volume);
             voice.Source.mute = _muted;
             AudioCuePlayback.Begin(voice.Source, cue, loop, ignoreListenerPause);
             _lastPlayed[key] = now;
@@ -198,7 +210,7 @@ namespace Perception.Audio
             for (var i = 0; i < _voices.Count; i++)
             {
                 var voice = _voices[i];
-                voice.Source.volume = _volume * Perception.UI.AudioPreferences.Effects * (voice.Cue?.Volume ?? 0f);
+                voice.Source.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * (voice.Cue?.Volume ?? 0f));
                 voice.Source.mute = _muted;
             }
         }

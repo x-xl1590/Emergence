@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Perception.UI
 {
-    /// <summary>弹丸实际受伤后的轻闪（所有场景均不显示伤害浮字）；只读生命事件，不管理伤害、暂停或玩家形体。</summary>
+    /// <summary>弹丸实际受伤后的轻闪（所有场景均不显示伤害浮字）；只读生命事件，短暂染红已接线的角色图，不管理伤害、暂停或玩家形体。</summary>
     [DisallowMultipleComponent]
     public sealed class ProjectileHitPresenter : MonoBehaviour
     {
@@ -26,6 +26,11 @@ namespace Perception.UI
         [SerializeField, Min(0f)] private float _numberSeconds = .55f;
         [SerializeField] private Vector2 _offset = new Vector2(0f, 45f);
         [SerializeField, Min(0f)] private float _risePixels = 30f;
+        [Tooltip("可选：原角色图片，仅在受击时短暂染红；不改材质、形体或显隐。")]
+        [SerializeField] private SpriteRenderer _characterRenderer;
+        [SerializeField] private Color _characterHitColor = new Color(1f, .24f, .20f, 1f);
+        private Color _characterOriginalColor;
+        private bool _characterTinted;
         private Health _listenedHealth;
 
         private float _elapsed;
@@ -59,6 +64,11 @@ namespace Perception.UI
             if (!isActiveAndEnabled || source != Health.DamageSource.Projectile || actualDamage <= 0 ||
                 (_requireVision && (_senses == null || !_senses.IsEnabled(SenseKind.Vision)))) return;
             // 只采样受伤当时的视觉。致死后原流程关闭感官，已触发的短反馈仍可自然淡出。
+            if (_characterRenderer != null && !_characterTinted)
+            {
+                _characterOriginalColor = _characterRenderer.color;
+                _characterTinted = true;
+            }
             _elapsed = 0f; _showing = true;
             // 旧浮字引用保留用于清理已有场景，不再写字或启用。
             Refresh();
@@ -75,6 +85,13 @@ namespace Perception.UI
 
         private void Refresh()
         {
+            if (_characterTinted && _characterRenderer != null)
+            {
+                Color hit = _characterHitColor;
+                hit.a = _characterOriginalColor.a;
+                _characterRenderer.color = Color.Lerp(hit, _characterOriginalColor,
+                    Mathf.Clamp01(_elapsed / Mathf.Max(.001f, _flashSeconds)));
+            }
             if (_flash != null)
             {
                 Color color = _flashColor;
@@ -87,6 +104,8 @@ namespace Perception.UI
 
         public void Clear()
         {
+            if (_characterTinted && _characterRenderer != null) _characterRenderer.color = _characterOriginalColor;
+            _characterTinted = false;
             _showing = false; _elapsed = 0f;
             if (_flash != null)
             {

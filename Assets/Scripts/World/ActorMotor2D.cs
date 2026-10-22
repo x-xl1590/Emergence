@@ -11,7 +11,10 @@ namespace Perception.World
 
         private Rigidbody2D _body;
         private Vector2 _moveIntent;
+        private float _speedMultiplier = 1f;
         public float MoveSpeed => _moveSpeed;
+        public float SpeedMultiplier => _speedMultiplier;
+        public float EffectiveMoveSpeed => _moveSpeed * _speedMultiplier;
         public Vector2 MoveIntent => _moveIntent;
         public Vector2 FacingDirection { get; private set; } = Vector2.up;
 
@@ -40,7 +43,14 @@ namespace Perception.World
 
         public void SetMoveIntent(Vector2 direction)
         {
+            SetMoveIntent(direction, 1f);
+        }
+
+        /// <summary>倍率属于本次移动命令；旧调用始终使用原速度，不改变怪物或自动演出。</summary>
+        public void SetMoveIntent(Vector2 direction, float speedMultiplier)
+        {
             _moveIntent = isActiveAndEnabled ? Vector2.ClampMagnitude(direction, 1f) : Vector2.zero;
+            _speedMultiplier = isActiveAndEnabled ? Mathf.Max(0f, speedMultiplier) : 1f;
             Face(_moveIntent);
         }
 
@@ -53,6 +63,7 @@ namespace Perception.World
         public void Stop()
         {
             _moveIntent = Vector2.zero;
+            _speedMultiplier = 1f;
             if (_body != null) _body.velocity = Vector2.zero;
         }
 
@@ -60,13 +71,13 @@ namespace Perception.World
         public void BeginMoving(Vector2 direction)
         {
             SetMoveIntent(direction);
-            if (_body != null) _body.velocity = _moveIntent * _moveSpeed;
+            if (_body != null) _body.velocity = _moveIntent * EffectiveMoveSpeed;
         }
 
         private void FixedUpdate()
         {
             // velocity 已是每秒速度，不再乘 fixedDeltaTime；碰撞交由 Physics2D 解算。
-            _body.velocity = _moveIntent * _moveSpeed;
+            _body.velocity = _moveIntent * EffectiveMoveSpeed;
         }
 
         private void OnDisable()

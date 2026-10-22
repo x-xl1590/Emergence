@@ -1,5 +1,9 @@
 # 《感知 / Perception》项目规范
 
+- 第一关 CG 可视编排编辑器（2026-10-18用户最新要求）：菜单 `Perception/第一关 CG 编辑器`，真实来源为 `Assets/Data/Level01/Level01CgTimeline.asset`，由原 Level01VisionCgSequence._timeline 引用。图片、整句字幕、顺序、启用状态、分格/平移/两图渐变/黑场/揭幕及时间共同编辑；预览与游戏共用 Level01CgLayout。旧拾取黑场默认不播放、旧后置旁白已纳入可删除列表；地图 DialogueTrigger 在窗口单独逐项编辑/关闭并保存场景。Play时锁定编辑；Undo和资产/场景保存独立。Level01CgTimelinePlayback只是临时画布表现，由原Flow/Presentation持有暂停与感官提交，无第二套音频/移动/存档；配置无效回滚待拾取物。完整职责、生命周期、实际类图见Docs/Level01CgEditor.md，不恢复分散硬编码字幕为权威配置。
+
+- 2026-10-18 最新试玩修订以本「分支FX」为唯一工作基准，后续不再同步 XX。序章及第一大关全程静音（包括打开听觉后）；光点前独白触发和文本删除；首次视觉 CG 为彩色触光图→两页逐格漫画→第三页上至下平移→原手图，三页新字幕分别按最新映射整句显示。所有原 ScreenTextPresenter 旁白/开场/结束/诗歌整句出现；NPC 对话保留原输入与逐字逻辑。雪鸮介绍原句同步两声叫声，狐狸诗仅在雪地转角触发、淡金带双引号、会话每次仅一次声音。职责、生命周期、Inspector 和当前类图见 Docs/PresentationReview20261018.md；首关静音见 Docs/Chapter01Silence.md。现有 Docs/CurrentArchitecture.md 是误放场景 YAML 与残留合并内容，保留原文件，不在该损坏文件里追加或全量重写。
+
 - hecai3 已按用户选择接入美术、标题/NPC 外观、首次视觉 CG 和音频；保留本地字体、菱形颜色、移动/机关/存档、第五关及结局玩法，不接星野原型、移动端或结局按钮动效。视觉 CG 由 Level01VisionCgSequence 经原 SenseUnlockPresentation/Flow 驱动，替代第一关旧拾取文字与重复 Gain vision 对话；其他感官沿用原流程。RegionalVisionMask **仅挂第四关 L04_浅色地面**，Local Area 按实际铺地矩形设置，不使用带空白的 Tilemap 包围盒，不挂第三关。死亡只播短碎裂，不播死亡 BGM；备用音频入口不自动触发。具体类职责、区域、接线与验证入口见 Docs/CurrentArchitecture.md 的“hecai3 选择性接入”。
 
 - 第一、二关机关采用“逻辑根＋Visual 子对象”：PressurePlate/Door 保留原逻辑根、碰撞与存档身份，图片和 CartoonCourtyardMechanismVisual 收回对应机关，不再集中到 Integrated Presentation。表现只换图/显隐，不逐帧改 Transform；偏移、旋转、缩放由子层级继承。Integrated Presentation 保留地形、灯光和纯装饰。模板见 Assets/Prefabs/World/Mechanisms；使用与接线见 Docs/MechanismEditing.md。不要恢复先前集中机关美术的方案。
@@ -150,10 +154,38 @@
 - 构建验证以最终目标平台的实际运行结果为准，不能用编辑器正常运行代替。无法访问 Unity 或构建环境时明确说明，并提供最短手动验证步骤。
 - 提交版本控制时只包含源资产、`.meta`、`Packages/`、`ProjectSettings/` 与必要文档，不提交缓存、日志、IDE 生成文件和构建产物。
 
-- 暗视觉怪物已实现：固定矩形内关闭视觉激活追逐，开启视觉不解除激活，离区立即停止；激活后无视觉接触致死，有视觉进入玩家 VisionSensor.Range 致死并忽略墙体遮挡。未激活安全。两套图片与循环音频，红色声纹受听觉开关控制；死亡复位，预制体由用户摆放，见 Docs/DarknessWatcher.md。
+- 暗视觉怪物已实现：固定矩形内关闭视觉激活追逐，开启视觉不解除激活，离区立即停止；激活后只有与玩家发生实体碰撞才致死，开启/关闭视觉一致；不再使用 VisionSensor.Range 远距伤害，不隔墙伤害。未激活、离区、暂停安全，并尊重 Health 受伤保护。两套图片与循环音频，红色声纹受听觉开关控制；死亡复位，预制体由用户摆放，见 Docs/DarknessWatcher.md。
 
 - 密码门已实现：终端无感官交互要求，无视觉隐藏图片但保留提示；E 打开四位滚动数字槽，初始 0000，只有确认/关闭按钮，支持拖拽/滚轮和 Enter/Esc。面板期间世界、怪物、玩家和音频暂停；错误及退出保留输入，正确后永久开门，死亡保留、新游戏重置、继续游戏从存档恢复开门结果。见 Docs/PasswordDoor.md。
 
 - 双压力板触觉蓄力装置已实现：两个原压力板同时按下才激活/显示进度；激活且玩家在区域内开启触觉才增长，关闭触觉或离区渐退，与视觉无关。任一板失活立即停用、清零并隐藏进度；未完成死亡清零，满后本局永久开门。两板自身 Door 应留空，由装置控制目标门。第五关原对象上 ChargeAreaVisual 读取 BoxCollider2D 的 Size/Offset 绘制淡金线，激活出现、随进度变亮/回退变暗、失活隐藏；与进度条一样无视觉仍可见，不登记到普通世界视觉隐藏列表，不改变碰撞或蓄力规则。见 Docs/DualPlateCharge.md。
 
 - 结局使用独立 EndingScene，GameScenes 仅留第五关入口/检查点，要求四感官已解锁。有槽位时进入前保存，结局状态不覆盖关卡存档。固定矩形场地生存180秒、三个60秒阶段；死亡重试当前阶段、满血回中心、当前计时清零，完成阶段不清屏。EndingBattle 管计时/三结局，EndingBarrage/EndingProjectile 管四感官编排/共享材质粒子，EndingView 使用常驻 UGUI 和可配置文案/空 CG。放弃仅死亡选择可做、本局不可逆，原符号 PlayReverse 倒放后关闭；完整四感官五次坚持或完成180秒都是真结局，部分保留完成为普通结局，全放弃短暂过渡后行至无我。不得恢复按Y通关或四类共用固定安全走廊。普通关卡重生与触觉弹幕规则保持原样，实际类图与配置见 Docs/CurrentArchitecture.md 的独立结局章节。
+
+- 2026-10-18 字体按用户最终范围：仅 NPC 对话正文和人名用纯黑得意黑、无描边；主标题按最新要求恢复合并前 hecai/01a3c48 的四枚原手绘 PNG 深灰字、停用旧 TMP，制作名单左下图标与长文恢复并补飞机美术，见 Docs/TitleCredits.md。其他文本沿用原样。结局“继续感受”为原生黑金框＋固定金字（用户2026-10-18最新要求，已取消七色循环），“放弃一种感官”仅外围流血，中心无血色填充；新要求替代此前不接结局按钮动效的限制。GameTypography 只对两个 NPC TMP 引用使用，不得全局套用 NPC 字体或颜色。资源/类职责/接线见 Docs/Typography.md。
+
+- 获得感官音效（2026-10-18）：正向符号开始充能、实际绘制满时叮一次，现2.8秒；四感官共用原SfxManager及音效滑条，作为演出反馈可在未有听觉/Listener暂停时播放。SenseUnlockAudioFeedback只管owner声部，取消/禁用停声；结局倒放、静态预览、开场飞行不触发。Director仅消费本次已接管的旧获得音，普通切换和失败回退保留。资源、CC0来源和接线见Docs/SenseAcquireAudio.md。
+
+- 疾跑与手机输入（2026-10-18）：按用户新要求接入移动端最小摇杆与交互/疾跑复用键，替代此前不接移动端的范围限制。左右Shift或无目标时按住手机动作键使用玩家1.6倍速度；原ActorMotor旧调用/怪物/开场仍倍率1。共享InteractionController候选，跑进交互范围只停跑，松开再按才交互；暂停/对话/死亡/失焦/禁用清持有。新手机层在原Game HUD下，复用PNG/非NPC字体与原EventSystem，不搬动旧感官行或桌面UI。详见Docs/PlayerSprint.md。
+
+- 星天气中央引导（2026-10-18）：原双板天气真正切星星后0.4秒、玩家可操作且字幕空闲时，StarWeatherCenterHint通过原淡金无框ScreenTextPresenter显示“星光亮了。走进中央光框，开启触觉。”，本次场景一次；已有中央蓄力/完成跳过，不增加暂停、对话或玩法。用户口头第四关按此实际阶段接入，现有层级名L05；详见Docs/StarCenterHint.md。
+
+- 最新手机试玩补齐（2026-10-18）：手机开场按住/松开屏幕复用原 W 四次挣脱，不跳过演出；EndingScene 原 Canvas 复用同款移动/疾跑控件并绑定结局玩家，冻结/失焦沿用现有门控。电脑原操作与所有既有美术、关卡、存档保持不变，见 Docs/PlayerSprint.md。
+
+- 工厂至星野衔接（2026-10-18用户再次确认）：原排污管道/黑海原文后，原EndingScene Intro播放星夜，两段诗真实起句时各一次鼓声，随后独立淡金“星野”标题整图淡入。标题按用户要求改为程序化轮廓/星轨艺术字PNG，Image保留比例；Graphic字段仍兼容旧TMP，生成脚本和OFL保留Tools/Art/StarfieldTitle。通关离场专用遮幕纯黑，标题不再用普通打字机或敲鼓；保留原玩法提示到黑幕淡开后，不改资格/存档/传送/战斗规则。参数、原文与范围见Docs/StarNightArrival.md。
+
+- 结局先文字后 CG（2026-10-18最新要求）：EndingView 在黑场完整等待原出生旁白与对应结局原文的打字/停留/淡出后，才创建分层 CG 或启动视频；普通和无我分支同序。长文按原空行分段，CG不交错字幕、不挪动或改色原旁白。结果页不重复同一结局已播原文，直接结果/字幕不可用仍保留正文回退；取消阻止旧CG继续。用户已要求暂停打包，未经后续指令不恢复构建。见 Docs/GoodEndingCG.md。
+
+- 感官诗与精神力最后选择（2026-10-18最新用户确认）：诗句按实际确认放弃的感官对应，随玩家选择顺序播放，不再按死亡数轮播。四感官全失后原3秒无害行走只到最后二选一，必须额外确认“放弃精神力”才播精神诗并进入已有夜海BE；继续不恢复感官或累计HE。保留四感官五次坚持/180秒HE、部分放弃原180秒BE，以及先完整文字再CG。None枚举保留兼容，实际结果归Partial；不改存档或其他死因链路。见Docs/StarNightArrival.md。
+
+- 第四章工厂入口（2026-10-18用户最终要求）：两张最新JPG原样逐格，不重画/换字/重做气泡；每行RTL，包括两页下方行。第三关正确出口→漫画→工厂显露→原主角对话框三句→恢复移动→走到上方宽阔主厂区→顶部76号得意体金色“雨幕如帘，檐下幽暗”。FactoryArrivalStory实现原ICheckpointTransferStory，只在成功落地后接原DialogueFlow，不接管传送或第二套暂停；完成令牌碰撞关闭，标题不阻挡移动。原PlayerRespawn/会话/音乐/机关/存档保持。旧拆字/新气泡/补画方案未接入。见Docs/Chapter04EntranceComic.md。
+
+- 剧情双引号（2026-10-18最新用户要求）：NarrativeQuotation给旁白、诗句及章节/结局标题外包一对中文“……”，原有引号不重复、原文/换行保留；作者显式标记的内心独白（……）不外套引号。内心独白按实际文案补括号，不按Player或region会话一刀切；工厂“有人吗”和狐狸面对面对白保持。星野保留原PNG，只叠加同淡入淡出的引号。机器诊断、按钮、HUD、主菜单手绘Logo和原漫画内字不全局改。FactoryArrivalStory在三句原会话结束后等待玩家走进主厂区Rect，再出现原76号得意体金字，不改走廊/碰撞/暂停。见Docs/NarrativeQuotation.md。
+
+- 夜海BE动态CG（2026-10-18）：EndingView的Partial先完整原四段黑场文字，再播放BadEndingCG.prefab；BadEndingCgSequence只管原PSD分层的昼夜/山体左上视差/静止人物，BadEndingRainGraphic只画动态装饰雨丝。三张PNG约273KiB，不带PSD/文字/气泡/静态雨合并层；取消代次与销毁检查防止旧协程访问已销毁对象。HE、实际感官丢失诗/精神力额外确认、180秒玩法、原音频/暂停/存档保持。见Docs/BadEndingCG.md；用户暂停打包仍有效。
+
+- 坏结局恢复程序雨（2026-10-18最新用户要求）：撤回局部放大/大幅跟拍，恢复原整幅构图和轻微环境视差（far -90/65、near -28/20）；人物固定。BadEndingRainGraphic恢复170条程序生成雨丝，随原演出时钟和昼夜变化，不再滚动黑雨PNG。原14秒/原文先CG后结果顺序、HE和玩法/暂停/存档不变。用户已再次明确要求Windows与APK打包，替代此前暂停构建。见Docs/BadEndingCG.md。
+
+- 二至三入口狐狸过场移除（2026-10-18最新用户要求）：删除GameScenes中专用Chapter03Entrance UI整段18对象层级及风声/吟唱声部，目标RespawnTransition清Chapter03Entrance引用、空Messages、HoldSeconds=0；仍用原0.8秒渐黑/渐出与CommitTransfer，保留检查点/存档。第三关实际狐狸剧情/吟唱、假路坠落漫画、第一至第二雪行CG不动；不要重新接回旧狐狸诗过场。见Docs/Chapter03Entrance.md。
+
+- 首次雨伤反馈（2026-10-18最新试玩要求）：原FirstRainHitHint收到真实非致死雨伤后先等待0.5秒，再申请原DialogueFlow；命中当帧/暂停不计等待，重复雨伤不重置，死亡/复活/禁用取消待播，实际开对白才消费原一次性令牌。原ProjectileHitPresenter显式引用主角Renderer做0.22秒红闪并恢复原色；原GameplayAudioDirector选择专用RAIN_PLAYER_HIT短音（原素材+8dB，无削波），仍遵守听觉/音效滑条，不改全局音量或伤害。现有「（好烫！这雨为什么是热的？）」半身提示与死亡黑场独立。见Docs/FirstRainHit.md。
