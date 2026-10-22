@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.IO;
 using System.Reflection;
 using Perception.World;
 using TMPro;
@@ -15,6 +17,68 @@ namespace Perception.EditorTests
         private static double _start;
         private static bool _sawBlocked;
         private static double _quietSince;
+        private static bool _hintBatchStarted;
+
+        public static void RunHintsBatch()
+        {
+            if (!Application.isBatchMode || !Application.dataPath.Replace('\\', '/').Contains("/Logs/"))
+                throw new InvalidOperationException("仅允许在隔离工程运行。");
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EditorSettings.enterPlayModeOptionsEnabled = true;
+            EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
+            _hintBatchStarted = false; _start = EditorApplication.timeSinceStartup;
+            EditorApplication.update += HintBatchTick;
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void HintBatchTick()
+        {
+            if (EditorApplication.timeSinceStartup - _start > 30d) { FinishHintBatch(new TimeoutException()); return; }
+            if (!EditorApplication.isPlaying || _hintBatchStarted) return;
+            _hintBatchStarted = true;
+            try
+            {
+                var root = new GameObject("按键提示验证"); root.SetActive(false);
+                var player = root.AddComponent<Perception.Player.PlayerController>();
+                var senses = root.GetComponent<Perception.Senses.SenseController>();
+                var label = new GameObject("提示", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+                label.font = TMP_Settings.defaultFontAsset;
+                var screen = root.AddComponent<Perception.UI.ScreenTextPresenter>();
+                var prelude = root.AddComponent<OpeningPrelude>();
+                var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(OpeningPrelude).GetField("_player", flags).SetValue(prelude, player);
+                typeof(OpeningPrelude).GetField("_senses", flags).SetValue(prelude, senses);
+                typeof(OpeningPrelude).GetField("_movementHint", flags).SetValue(prelude, label);
+                typeof(OpeningPrelude).GetField("_screenText", flags).SetValue(prelude, screen);
+                var subtitle = new GameObject("字幕", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+                subtitle.font = TMP_Settings.defaultFontAsset;
+                typeof(Perception.UI.ScreenTextPresenter).GetField("_label", flags).SetValue(screen, subtitle);
+                root.SetActive(true);
+                prelude.StartCoroutine(HintBatchChecks(prelude, label, screen));
+            }
+            catch (Exception error) { FinishHintBatch(error); }
+        }
+
+        private static IEnumerator HintBatchChecks(OpeningPrelude prelude, TMP_Text hint, Perception.UI.ScreenTextPresenter text)
+        {
+            yield return null;
+            try
+            {
+                CheckVisionHints(prelude, hint, text, false);
+                FinishHintBatch(null);
+            }
+            catch (Exception error) { FinishHintBatch(error); }
+        }
+
+        private static void FinishHintBatch(Exception error)
+        {
+            EditorApplication.update -= HintBatchTick;
+            Time.timeScale = 1f;
+            string report = error == null ? "SENSE_HINTS_PASS：四感官开关提示、字幕等待、暂停隐藏、超时不重复、完成后隐藏通过。" : error.ToString();
+            Directory.CreateDirectory("Logs/SenseHints"); File.WriteAllText("Logs/SenseHints/checks.txt", report);
+            if (error == null) Debug.Log(report); else Debug.LogException(error);
+            EditorApplication.Exit(error == null ? 0 : 1);
+        }
         [MenuItem("Perception/屏幕文字/验证前置文字流程")]
         private static void Run()
         {
@@ -81,7 +145,7 @@ namespace Perception.EditorTests
             }
             catch (Exception ex) { Debug.LogException(ex); Finish(); }
         }
-        private static void CheckVisionHints(OpeningPrelude prelude, TMP_Text hint, Perception.UI.ScreenTextPresenter text)
+        private static void CheckVisionHints(OpeningPrelude prelude, TMP_Text hint, Perception.UI.ScreenTextPresenter text, bool visionOnly = true)
         {
             var flags = BindingFlags.Instance | BindingFlags.NonPublic;
             var data = new SerializedObject(prelude);
@@ -107,6 +171,32 @@ namespace Perception.EditorTests
             if (!hint.gameObject.activeSelf || hint.text != "按 1 开启视觉") throw new Exception("开启视觉提示缺失。");
             senses.TrySetEnabled(Perception.Senses.SenseKind.Vision, true); showAfterDelay();
             if (hint.gameObject.activeSelf) throw new Exception("视觉教学重复出现。");
+            if (visionOnly) return;
+            var kinds = new[] { Perception.Senses.SenseKind.Hearing, Perception.Senses.SenseKind.Touch, Perception.Senses.SenseKind.Smell };
+            var names = new[] { "听觉", "触觉", "嗅觉" };
+            var visibleTimes = (float[])typeof(OpeningPrelude).GetField("_hintVisibleSeconds", flags).GetValue(prelude);
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                senses.Unlock(kinds[i]); senses.TrySetEnabled(kinds[i], true);
+                tick.Invoke(prelude, null);
+                if (hint.gameObject.activeSelf) throw new Exception("解锁后没有等待延迟。");
+                showAfterDelay();
+                if (!hint.gameObject.activeSelf || hint.text != $"按 {i + 2} 关闭{names[i]}") throw new Exception("关闭提示缺失：" + names[i]);
+                float elapsed = visibleTimes[(i + 1) * 2];
+                Time.timeScale = 0; tick.Invoke(prelude, null); Time.timeScale = 1;
+                if (hint.gameObject.activeSelf || visibleTimes[(i + 1) * 2] != elapsed) throw new Exception("暂停仍计时/显示。");
+                // 将已显示时间推到边界，验证超时标记不会被 HideHint 清掉。
+                visibleTimes[(i + 1) * 2] = 6f;
+                showAfterDelay(); showAfterDelay();
+                if (hint.gameObject.activeSelf) throw new Exception("超时后重复显示：" + names[i]);
+                senses.TrySetEnabled(kinds[i], false); showAfterDelay();
+                if (!hint.gameObject.activeSelf || hint.text != $"按 {i + 2} 开启{names[i]}") throw new Exception("开启提示缺失：" + names[i]);
+                visibleTimes[(i + 1) * 2 + 1] = 6f;
+                showAfterDelay(); showAfterDelay();
+                if (hint.gameObject.activeSelf) throw new Exception("开启提示超时后未隐藏。");
+                senses.TrySetEnabled(kinds[i], true); showAfterDelay();
+                if (hint.gameObject.activeSelf) throw new Exception("教学完成后再次显示。");
+            }
         }
         private static void Finish()
         {

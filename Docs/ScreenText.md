@@ -1,4 +1,6 @@
-﻿# 屏幕字幕
+> 2026-10-22 主工程已按用户选择接入HECAI-FINAL，但怪物与教学/计时例外以 [当前架构](CurrentArchitecture.md) 和 [接入说明](HecaiFinalIntegration.md) 为准。下文源分支历史验证不等于本次验收；CurrentArchitecture已整理，旧损坏说明仅指源快照。
+
+# 屏幕字幕
 
 ## 已实现规则
 

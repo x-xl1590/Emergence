@@ -1,0 +1,47 @@
+classDiagram
+    class LevelProjectileActivation {
+        -PlayerRespawn _respawn
+        -LevelGroup[] _levels
+        +ActiveLevelIndex int
+    }
+    class PressurePlateWeather {
+        -DualPlateCharge _source
+        -GameObject _rain
+        -GameObject _snow
+        -GameObject _petals
+        +CurrentWeather int
+    }
+    class AmbientProjectileEmitter {
+        -AmbientProjectile _prefab
+        -WorldVisualGroup _worldVisuals
+        -int _maxAlive
+        +AliveCount int
+        +Emitted Action
+        +Emit() AmbientProjectile
+    }
+    class AmbientProjectile {
+        -Vector2 _velocity
+        -float _remaining
+        +IsFlying bool
+        +IsRain bool
+        +Velocity Vector2
+        +Launch(...)
+        +SetFlightBounds(Rect)
+    }
+    class AmbientProjectileVisual {
+        +Begin(...)
+        +BreakApart() float
+        +Finish(bool)
+    }
+    class ProjectileEnvironmentCollision {
+        +EnvironmentBlocksProjectiles bool
+    }
+    LevelProjectileActivation --> PlayerRespawn : CheckpointChanged
+    LevelProjectileActivation --> PressurePlateWeather : 启停天气根
+    PressurePlateWeather --> DualPlateCharge : 读取板数量
+    PressurePlateWeather --> AmbientProjectileEmitter : 切三组根对象
+    AmbientProjectileEmitter ..> AmbientProjectile : Instantiate / Launch
+    AmbientProjectile --> AmbientProjectileVisual
+    AmbientProjectile --> ProjectileEnvironmentCollision : 命中时读当前开关
+    AmbientProjectile --> TouchDamageReceiver : 实体玩家接受命中
+    AmbientProjectileVisual --> WorldVisualGroup : 动态注册

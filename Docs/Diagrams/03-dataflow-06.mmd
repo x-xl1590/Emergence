@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant Danger as 怪物/弹丸/区域
+    participant H as Health
+    participant P as PlayerRespawn
+    participant D as DeathTextRelay
+    participant S as SenseController
+    participant C as PlayerCameraFollow
+    participant Feedback as 伤害表现监听器
+    Danger->>H: TryApplyDamage(amount, protection, source)
+    H->>H: 检查暂停、无敌、重复死亡，实际扣血
+    H-->>Feedback: Damaged(actualDamage, source)
+    H-->>P: Died
+    P->>P: IsRespawning=true，关闭玩家控制/刚体模拟
+    P->>S: 关闭所有已解锁感官
+    P->>P: 冻结登记的旧版怪物，启动 WaitAndRespawn
+    H-->>D: 同一 Died 事件
+    opt 指定死因且黑场 UI 可用
+        D->>D: 持有暂停，BlocksRespawn=true，播放黑场文字
+        D->>D: 文字完整结束，BlocksRespawn=false
+    end
+    P->>P: 死亡延迟结束且不被文字阻挡
+    P->>P: Teleport 到检查点，PositionRevision++
+    P->>P: 回置缓存怪物，断开嗅觉采样
+    P->>H: Revive(protectionSeconds)
+    P->>C: SnapToTarget()
+    P->>P: 恢复模拟、控制，IsRespawning=false
+    opt 黑场演出仍持有画面
+        D->>D: 显露场景并恢复进入前时间/音频状态
+    end

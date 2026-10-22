@@ -44,7 +44,7 @@ namespace Perception.EditorTests
             if (sensor == null) sensor = player.gameObject.AddComponent<VisionSensor>();
             Set(sensor, "_senses", player.GetComponent<SenseController>());
             var sensorData = new SerializedObject(sensor);
-            sensorData.FindProperty("_blockerMask").intValue = 1 << blockerLayer;
+            sensorData.FindProperty("_viewCamera").objectReferenceValue = Camera.main;
             sensorData.ApplyModifiedPropertiesWithoutUndo();
             var flowData = new SerializedObject(flow);
             flowData.FindProperty("_skipOpening").boolValue = true;

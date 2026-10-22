@@ -2,6 +2,8 @@
 
 同一 Unity 场景中的关卡切换继续复用 `PlayerRespawn`，不加载其他 `.unity` 场景。现在可在**目标重生点**配置黑幕、背景图片和金色打字机演出。
 
+第一关至第二关的专项排列见 [雪行 CG 接线](Level02SnowEntrance.md)：通关诗完整结束后播放向上取景原画和风声，再回黑场播放冬天旁白，原渐出完成才恢复操作。该段复用目标点已有 `CheckpointTransferSequence` 接点，不另建传送或暂停流程。
+
 ## 配置入口
 
 - `Level Flow` 上的 `PlayerRespawn` 仍统一管理玩家重生与传送。通过出口或区域组件的 **Respawn** 引用可以定位它。

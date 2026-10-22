@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant Exit as LevelEnd
+    participant Respawn as PlayerRespawn
+    participant Presenter as CheckpointTransitionPresenter
+    participant Seq as CheckpointTransferSequence
+    participant Story as ICheckpointTransferStory
+    Exit->>Respawn: TryTransfer(player, destination, source)
+    Respawn->>Seq: CanPlay(source)
+    Respawn->>Respawn: IsTransitioning=true，暂停世界 / 音频
+    Respawn->>Seq: OnStarted(source)
+    Respawn->>Presenter: Cover(settings)
+    Respawn->>Seq: PlayBeforeCommit(source)
+    alt 序列正常且源 / 目标 / 玩家仍有效
+        Respawn->>Respawn: CommitTransfer(destination)
+        Note over Respawn: 新检查点、传送、清交互、断嗅觉线、镜头同步
+        Respawn->>Seq: OnCommitted(source)
+        Seq->>Story: OnTransferCommitted(source)
+        Respawn->>Seq: ResolveMessages(source, settings.Messages)
+        Seq->>Story: GetTransferMessages(source, fallback)
+        Story-->>Respawn: 当次文案快照
+        Respawn->>Presenter: ShowMessages(settings, messages)
+        Respawn->>Presenter: Reveal(settings)
+    else 取消 / 中途失效 / 死亡
+        Note over Respawn: 不传送，不计剧情完成
+    end
+    Respawn->>Respawn: EndCheckpointTransition()
+    Respawn->>Seq: Clear()
+    Respawn->>Respawn: 恢复此前Time.timeScale和AudioListener.pause

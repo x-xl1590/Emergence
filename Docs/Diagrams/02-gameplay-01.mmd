@@ -1,0 +1,54 @@
+classDiagram
+    class PlayerInputReader {
+        +HasApplicationFocus bool
+        +ReadFrame() PlayerInputFrame
+        +SetVirtualMove(Vector2)
+        +SetVirtualSprint(bool)
+        +QueueInteract()
+        +ClearVirtualInput()
+    }
+    class PlayerInputFrame {
+        <<readonly struct>>
+        +Move Vector2
+        +ToggleSenses SenseKind
+        +InteractPressed bool
+        +CancelPressed bool
+        +SprintHeld bool
+    }
+    class PlayerController {
+        -PlayerInputReader _input
+        -ActorMotor2D _motor
+        -SenseController _senses
+        -InteractionController _interaction
+        +CanReceiveMovementInput bool
+        +CanToggleSenses bool
+        +SprintMultiplier float
+        +IsSprinting bool
+        +TryToggleSense(SenseKind) bool
+    }
+    class ActorMotor2D {
+        -Rigidbody2D _body
+        +MoveIntent Vector2
+        +FacingDirection Vector2
+        +MoveSpeed float
+        +SpeedMultiplier float
+        +EffectiveMoveSpeed float
+        +SetMoveIntent(Vector2)
+        +SetMoveIntent(Vector2,float)
+        +BeginMoving(Vector2)
+        +Face(Vector2)
+        +Stop()
+    }
+    class InteractionController {
+        +HasAvailableInteraction bool
+        +IsTalking bool
+        +RefreshAvailableInteraction() bool
+        +HandleInput(bool,bool)
+        +EndConversation()
+    }
+    PlayerController --> PlayerInputReader : Update 调用一次
+    PlayerInputReader ..> PlayerInputFrame : 返回本帧快照
+    PlayerController --> ActorMotor2D : 设置移动意图
+    ActorMotor2D --> Rigidbody2D : FixedUpdate 写 velocity
+    PlayerController --> SenseController : TryToggleSense
+    PlayerController --> InteractionController : 交互和对话门控

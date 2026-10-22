@@ -207,7 +207,7 @@ namespace Perception.Ending
             if (pattern.WarningClip != null && _warningAudio != null)
             {
                 _warningAudio.panStereo = _side * .8f;
-                _warningAudio.volume = .35f * AudioPreferences.Effects;
+                _warningAudio.volume = AudioPreferences.EffectsVolume(.35f);
                 _warningAudio.pitch = firstBeat ? 1f : 1.12f;
                 _warningAudio.PlayOneShot(pattern.WarningClip);
             }

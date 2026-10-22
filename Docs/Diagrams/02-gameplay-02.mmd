@@ -1,0 +1,39 @@
+classDiagram
+    class SenseKind {
+        <<flags enum>>
+        None
+        Vision
+        Hearing
+        Touch
+        Smell
+        All
+    }
+    class SenseState {
+        +Unlocked SenseKind
+        +Enabled SenseKind
+        +IsUnlocked(SenseKind) bool
+        +IsEnabled(SenseKind) bool
+        ~Unlock(SenseKind) bool
+        ~TrySetEnabled(SenseKind,bool) bool
+    }
+    class SenseController {
+        -SenseKind _initialUnlocked
+        -SenseKind _initialEnabled
+        -SenseState _state
+        +Changed Action~SenseChange~
+        +Unlock(SenseKind) bool
+        +TrySetEnabled(SenseKind,bool) bool
+        +TryToggle(SenseKind) bool
+        +RestoreUnlocked(SenseKind)
+    }
+    class SenseChange {
+        <<readonly struct>>
+        +Kind SenseKind
+        +WasUnlocked bool
+        +WasEnabled bool
+        +IsUnlocked bool
+        +IsEnabled bool
+    }
+    SenseController *-- SenseState : 唯一运行时状态
+    SenseState --> SenseKind
+    SenseController ..> SenseChange : 状态先提交再通知

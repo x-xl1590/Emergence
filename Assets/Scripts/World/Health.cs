@@ -7,7 +7,7 @@ namespace Perception.World
     [DisallowMultipleComponent]
     public sealed class Health : MonoBehaviour
     {
-        public enum DamageSource { Other, Projectile }
+        public enum DamageSource { Other, Projectile, StoneAngel, SnowGuard, SnowLost }
         [SerializeField, Min(1)] private int _maxHealth = 1;
         private int _currentHealth;
         private bool _initialized;

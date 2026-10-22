@@ -15,7 +15,7 @@ namespace Perception.UI
         private void OnDisable() => AudioPreferences.Changed -= Apply;
         private void Apply()
         {
-            if (_source != null) _source.volume = _baseVolume * (_channel == Channel.Music ? AudioPreferences.Music : AudioPreferences.Effects);
+            if (_source != null) _source.volume = (_channel == Channel.Music ? AudioPreferences.MusicVolume(_baseVolume) : AudioPreferences.EffectsVolume(_baseVolume));
         }
     }
 }

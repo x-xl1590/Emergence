@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant Battle as EndingBattle
+    participant View as EndingView
+    participant Text as ScreenTextPresenter
+    participant CG as GoodEndingCG 或 BadEndingCG
+    Battle->>View: PlayEnding(outcome, retained)
+    View->>View: 取消旧实例，增加 playbackVersion，淡黑
+    alt 原字幕有效
+        loop 保留感官的 BirthMoment
+            View->>Text: Say(包引号正文)
+            Text-->>View: 打字/停留/淡出/队列完整结束
+        end
+        loop 结局正文按空行分段
+            View->>Text: Say(该段)
+            Text-->>View: 自然结束
+        end
+        View->>View: endingNarrativeCompleted=true
+        View->>CG: 此时才 Instantiate 并开始播放
+        CG-->>View: 完成或取消
+    else 字幕不可用或非自然中断
+        Note over View: 不静默跳过文字直接放CG
+    end
+    View->>View: finally清理临时实例
+    Battle->>View: ShowResult(outcome)
+    Note over View: 正文已完整播过则不重复；否则保留正文回退

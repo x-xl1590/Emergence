@@ -1,0 +1,20 @@
+stateDiagram-v2
+    [*] --> Intro
+    Intro --> Fighting: 原黑场介绍和星野标题完成
+    Fighting --> Fighting: 本阶段到时且还有阶段，保留弹幕和生命
+    Fighting --> Death: Health.Died
+    Death --> Choosing: realtime等待deathWait
+    Choosing --> Fighting: 继续且保留至少一种，未达HE条件
+    Choosing --> Ascent: 完整四感官，第5次继续
+    Choosing --> Relinquishing: 确认放弃仍保留的感官
+    Relinquishing --> Fighting: 倒放，关闭该感官，对应诗，仍有保留
+    Relinquishing --> EmptyWalk: 四感官全部失去
+    EmptyWalk --> Choosing: 3秒无害行走结束
+    Choosing --> EmptyWalk: 无感官时选择继续
+    Choosing --> Relinquishing: 无感官时额外确认放弃精神力
+    Relinquishing --> Cinematic: 放弃精神力，精神诗后Partial
+    Fighting --> Ascent: 三阶段完成且四感官全保留
+    Fighting --> Cinematic: 三阶段完成且部分放弃，Partial
+    Ascent --> Cinematic: 5.5秒无害升空后True
+    Cinematic --> Result: 完整结局正文后CG完成或回退
+    Result --> [*]: 返回标题

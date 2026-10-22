@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant R as 玩法组件
+    participant S as GameSaveController
+    participant SS as SaveSession
+    participant J as SaveRepository
+    participant FS as 本地文件
+    R->>S: CheckpointChanged / PermanentlyUnlocked / Completed / Changed
+    S->>S: MarkDirty()
+    Note over S: LateUpdate 且 ready、dirty、Slot 不为 0
+    S->>SS: 读取当前 Slot
+    S->>S: SaveToSlot：采样检查点、解锁与 true 结果
+    S->>J: TryWrite(SaveData)
+    J->>FS: 写 slot-N.json.tmp
+    J->>FS: 重新读取并校验临时文件
+    alt 已有正式档
+        J->>FS: File.Replace 并保留 .bak
+    else 首次写入
+        J->>FS: File.Move 成为正式档
+    end
+    J-->>S: bool + message
+    opt 保存成功
+        S->>SS: SelectSlot(N)
+    end
+    S-->>R: StatusChanged(message)

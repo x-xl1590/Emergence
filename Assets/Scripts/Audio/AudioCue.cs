@@ -9,6 +9,7 @@ namespace Perception.Audio
     {
         [SerializeField, Tooltip("供玩法脚本引用的稳定编号。替换 Clip 时保留编号即可。")] private string _id;
         [SerializeField, Tooltip("可直接在 Inspector 中换挂音乐或音效。")] private AudioClip _clip;
+        [SerializeField, Tooltip("可选手机响度版本；空时沿用原素材，不改变声音事件或播放时长。")] private AudioClip _mobileClip;
         [SerializeField, Range(0f, 1f), Tooltip("该素材的局部音量，再乘以对应管理器音量。")] private float _volume = 1f;
         [SerializeField, Tooltip("仅勾选的素材允许循环；死亡文字等短提示不要勾选。")] private bool _loop;
         [SerializeField, Min(0f), Tooltip("可选播放片段起点，单位秒；0 表示音频开头。")] private float _startSeconds;
@@ -17,11 +18,11 @@ namespace Perception.Audio
         [SerializeField, Range(0, 256), Tooltip("与 Unity 一致：0 最重要、256 最低。音效声部满时只替换同等或更低优先级的旧声音。")] private int _priority = 128;
 
         public string Id => _id;
-        public AudioClip Clip => _clip;
+        public AudioClip Clip => Perception.UI.AudioPreferences.UsesMobileMix && _mobileClip != null ? _mobileClip : _clip;
         public float Volume => Mathf.Clamp01(_volume);
         public bool Loop => _loop;
-        public float StartSeconds => _clip == null ? 0f : Mathf.Clamp(_startSeconds, 0f, Mathf.Max(0f, _clip.length - 1f / _clip.frequency));
-        public float EndSeconds => _clip == null ? 0f : (_endSeconds <= StartSeconds ? _clip.length : Mathf.Min(_endSeconds, _clip.length));
+        public float StartSeconds => Clip == null ? 0f : Mathf.Clamp(_startSeconds, 0f, Mathf.Max(0f, Clip.length - 1f / Clip.frequency));
+        public float EndSeconds => Clip == null ? 0f : (_endSeconds <= StartSeconds ? Clip.length : Mathf.Min(_endSeconds, Clip.length));
         public float MinimumInterval => Mathf.Max(0f, _minimumInterval);
         public int Priority => Mathf.Clamp(_priority, 0, 256);
 

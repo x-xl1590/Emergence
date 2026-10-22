@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-22",
+  "method": "Local file:// Playwright Chromium, external network blocked",
+  "checks": [
+    "导航包含全部41张图",
+    "文件协议直接打开后显示首张内嵌SVG",
+    "按源码关键字搜索可过滤图",
+    "点击导航切换到结局UML",
+    "URL锚点记录当前图",
+    "放大按钮改变SVG实际显示尺寸",
+    "原尺寸按钮恢复100%",
+    "下一张切换到结局状态机",
+    "源码面板显示对应Mermaid内容",
+    "上一张返回UML",
+    "页面未请求任何HTTP/HTTPS资源",
+    "无浏览器脚本错误",
+    "41份mmd与当前Markdown图块逐字一致"
+  ],
+  "externalRequests": 0,
+  "browserErrors": [],
+  "passed": true
+}

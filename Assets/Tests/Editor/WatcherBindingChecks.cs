@@ -86,10 +86,11 @@ namespace Perception.EditorTests
                     _links = Object.FindObjectsOfType<VisionLink>();
                     Check(_links.Length > 0, "主场景有注视者");
                     Move(player.GetComponent<Rigidbody2D>(), new Vector2(1000, 1000));
+                    Camera.main.transform.position = new Vector3(1000, 1000, Camera.main.transform.position.z);
                     foreach (var link in _links)
                     {
                         Check(new SerializedObject(link).FindProperty("_observer").objectReferenceValue == sensor, "每个实例都绑定正式玩家");
-                        Move(link.GetComponent<Rigidbody2D>(), new Vector2(1000 + Mathf.Min(1.5f, sensor.Range * 0.75f), 1000));
+                        Move(link.GetComponent<Rigidbody2D>(), new Vector2(1000 + Mathf.Min(1.5f, Camera.main.orthographicSize * Camera.main.aspect * 0.75f), 1000));
                         if (link.TryGetComponent(out ContactAttack attack)) attack.enabled = false;
                     }
                     senses.TrySetEnabled(SenseKind.Vision, false);

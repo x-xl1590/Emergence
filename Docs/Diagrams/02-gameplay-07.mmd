@@ -1,0 +1,52 @@
+classDiagram
+    class ActorOverlapArea {
+        -BoxCollider2D _area
+        +HasActor() bool
+    }
+    class PressurePlate {
+        -ActorOverlapArea _area
+        -Door _door
+        +IsPressed bool
+        +PressedChanged Action~bool~
+    }
+    class Door {
+        -Collider2D _blocker
+        -ActorOverlapArea _clearance
+        -HashSet~PressurePlate~ _sources
+        +IsOpen bool
+        +IsPermanentlyUnlocked bool
+        +OpenChanged Action~bool~
+        +PermanentlyUnlocked Action
+        +SetSignal(PressurePlate,bool)
+        +UnlockPermanently()
+    }
+    class DualPlateCharge {
+        -PressurePlate _plateA
+        -PressurePlate _plateB
+        -PlayerController _player
+        -Door _door
+        +PressedPlateCount int
+        +IsActivated bool
+        +IsCharging bool
+        +IsCompleted bool
+        +Progress float
+        +Completed Action
+        +RestoreCompleted()
+    }
+    class PasswordTerminal {
+        -Door _door
+        -string _password
+        -int[] _digits
+        +EnteredCode string
+        +IsUnlocked bool
+        +IsReady bool
+        +StepDigit(int,int)
+        +TryUnlock() bool
+    }
+    PressurePlate --> ActorOverlapArea
+    PressurePlate --> Door : 可选，多个源为 OR
+    Door --> ActorOverlapArea : 独立防夹区域
+    DualPlateCharge --> PressurePlate : 两个不同输入
+    DualPlateCharge --> SenseController : 区内 Touch 蓄力
+    DualPlateCharge --> Door : 完成永久开门
+    PasswordTerminal --> Door : 正确密码永久开门

@@ -1,0 +1,48 @@
+classDiagram
+    class VisionSensor {
+        -SenseController _senses
+        -float _range
+        -LayerMask _blockerMask
+        +HasVision bool
+        +Range float
+        +Invalidated Action
+        +VisionStateChanged Action~bool~
+        +CanSee(Transform,bool) bool
+    }
+    class VisionLink {
+        -VisionSensor _observer
+        +Broken Action
+        +Bind(VisionSensor)
+        +TryGetTarget(out Vector2) bool
+    }
+    class VisionPresenter {
+        -WorldVisualGroup[] _worldGroups
+        -WallContactPresenter[] _wallFeedback
+        +Refresh()
+    }
+    class WorldVisualGroup {
+        -Renderer[] _renderers
+        +IsVisible bool
+        +Register(Renderer)
+        +Unregister(Renderer)
+        +SetVisible(bool)
+    }
+    class WallContactProbe {
+        +Contact Action
+    }
+    class WallContactPresenter {
+        +SetFeedbackAllowed(bool)
+        +ReportContact(Vector2)
+        +ClearContact()
+    }
+    class WallOutline {
+        +RequiredPointCapacity int
+        +WriteContactSpan(Vector2,float,Vector3[]) int
+    }
+    VisionSensor --> SenseController
+    VisionLink --> VisionSensor : 玩家观察怪物
+    VisionPresenter --> SenseController : Changed
+    VisionPresenter --> WorldVisualGroup : forceRenderingOff
+    VisionPresenter --> WallContactPresenter : 闭眼才允许
+    WallContactProbe ..> WallContactPresenter : Contact 事件
+    WallContactPresenter --> WallOutline : 沿真实墙边取片段

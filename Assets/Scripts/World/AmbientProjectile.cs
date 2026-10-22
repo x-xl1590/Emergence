@@ -21,6 +21,8 @@ namespace Perception.World
         private Vector2 _velocity;
         private float _remaining;
         private bool _initialized;
+        private bool _isRain;
+        public bool IsRain => _isRain;
         private bool _hasFlightBounds;
         private Rect _flightBounds;
         public bool IsFlying { get; private set; }
@@ -29,12 +31,13 @@ namespace Perception.World
         public void SetFlightBounds(Rect bounds) { _flightBounds = bounds; _hasFlightBounds = true; }
 
         public void Launch(Vector2 velocity, float lifetime, WorldVisualGroup group, Sprite sprite,
-            Color tint, float scale, float spin)
+            Color tint, float scale, float spin, bool isRain = false)
         {
             _visual = GetComponent<AmbientProjectileVisual>();
             // 生成时只取一次引用；碰撞时读取开关当前值，因此在场弹丸也能立即响应。
             _environmentCollision = group != null ? group.GetComponent<ProjectileEnvironmentCollision>() : null;
             _velocity = velocity;
+            _isRain = isRain;
             _remaining = Mathf.Max(0.02f, lifetime);
             _initialized = true;
             IsFlying = true;
@@ -84,7 +87,7 @@ namespace Perception.World
             if (player != null)
             {
                 var receiver = player.GetComponent<TouchDamageReceiver>();
-                if (receiver == null || !receiver.ReceiveProjectile(_damage)) return false;
+                if (receiver == null || !receiver.ReceiveProjectile(_damage, _isRain)) return false;
             }
             // 跳过玩家后仍继续查询同一段路径，箱子、墙和关闭的门依旧能挡住。
             transform.position = new Vector3(center.x, center.y, transform.position.z);

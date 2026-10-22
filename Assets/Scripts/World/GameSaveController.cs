@@ -19,6 +19,8 @@ namespace Perception.World
         private DualPlateCharge[] _charges;
         private DialogueTrigger[] _dialogues;
         private bool _dirty, _ready, _valid;
+        private bool _checkpointAutoSavePending;
+        private Transform _lastCheckpoint;
         public string LastMessage { get; private set; }
         public event Action<string> StatusChanged;
 
@@ -39,7 +41,7 @@ namespace Perception.World
         private void OnEnable()
         {
             if (_flow != null) _flow.GameplayStarted += OnGameplayStarted;
-            if (_respawn != null) _respawn.CheckpointChanged += MarkDirty;
+            if (_respawn != null) _respawn.CheckpointChanged += OnCheckpointChanged;
             if (_senses != null) _senses.Changed += OnSenseChanged;
             foreach (var door in _doors) door.PermanentlyUnlocked += MarkDirty;
             foreach (var charge in _charges) charge.Completed += MarkDirty;
@@ -48,7 +50,7 @@ namespace Perception.World
         private void OnDisable()
         {
             if (_flow != null) _flow.GameplayStarted -= OnGameplayStarted;
-            if (_respawn != null) _respawn.CheckpointChanged -= MarkDirty;
+            if (_respawn != null) _respawn.CheckpointChanged -= OnCheckpointChanged;
             if (_senses != null) _senses.Changed -= OnSenseChanged;
             foreach (var door in _doors) if (door != null) door.PermanentlyUnlocked -= MarkDirty;
             foreach (var charge in _charges) if (charge != null) charge.Completed -= MarkDirty;
@@ -56,6 +58,14 @@ namespace Perception.World
         }
         private void OnSenseChanged(SenseChange change) { if (change.WasUnlocked != change.IsUnlocked) MarkDirty(); }
         private void MarkDirty() => _dirty = true;
+        private void OnCheckpointChanged()
+        {
+            MarkDirty();
+            // 读档恢复时尚未 ready；死亡/重试不发此事件。只比较实际提交的新落点。
+            if (!_ready || _respawn.CurrentRespawnPoint == null || _respawn.CurrentRespawnPoint == _lastCheckpoint) return;
+            _lastCheckpoint = _respawn.CurrentRespawnPoint;
+            _checkpointAutoSavePending = true;
+        }
         private void OnGameplayStarted()
         {
             var data = SaveSession.PendingLoad;
@@ -68,18 +78,39 @@ namespace Perception.World
             _ready = true;
             SaveSession.FinishLaunch();
             _dirty = false;
+            _lastCheckpoint = _respawn.CurrentRespawnPoint;
+            _checkpointAutoSavePending = false;
         }
         private void LateUpdate()
         {
-            if (!_ready || !_dirty || SaveSession.Slot == 0) return;
-            _dirty = false;
-            SaveToSlot(SaveSession.Slot);
+            if (!_ready) return;
+            bool savedToFirstSlot = false;
+            if (_dirty && SaveSession.Slot > 0)
+            {
+                _dirty = false;
+                int slot = SaveSession.Slot;
+                savedToFirstSlot = SaveToSlot(slot) && slot == 1;
+            }
+            FlushCheckpointAutoSave(savedToFirstSlot);
         }
         private void OnApplicationQuit()
         {
-            if (_ready && SaveSession.Slot > 0) SaveToSlot(SaveSession.Slot);
+            if (!_ready) return;
+            int slot = SaveSession.Slot;
+            bool savedToFirstSlot = slot > 0 && SaveToSlot(slot) && slot == 1;
+            FlushCheckpointAutoSave(savedToFirstSlot);
         }
-        public bool SaveToSlot(int slot)
+        private void FlushCheckpointAutoSave(bool savedToFirstSlot)
+        {
+            if (!_checkpointAutoSavePending) return;
+            _checkpointAutoSavePending = false;
+            // 原规则照常保存当前槽；若它正好是槽 1，就不重复写盘/覆盖备份。
+            if (!savedToFirstSlot) WriteSnapshot(1, false);
+        }
+
+        public bool SaveToSlot(int slot) => WriteSnapshot(slot, true);
+
+        private bool WriteSnapshot(int slot, bool selectSlot)
         {
             if (!_valid || _respawn.CurrentRespawnPoint == null ||
                 !_respawn.CurrentRespawnPoint.TryGetComponent(out SaveIdentity checkpoint))
@@ -105,7 +136,13 @@ namespace Perception.World
                 Objects = states.ToArray()
             };
             bool saved = SaveRepository.Local.TryWrite(data, out string message);
-            if (saved) { SaveSession.SelectSlot(slot); _dirty = false; }
+            if (saved)
+            {
+                // 新增检查点快照不抢占手动保存/继续游戏选中的槽位。
+                if (selectSlot) SaveSession.SelectSlot(slot);
+                _dirty = false;
+                if (!selectSlot) message = "已自动保存到存档 " + slot;
+            }
             Report(message);
             return saved;
         }

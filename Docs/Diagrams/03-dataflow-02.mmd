@@ -1,0 +1,76 @@
+classDiagram
+    class SaveMenuController {
+        -bool _isTitle
+        -bool _busy
+        +NewGame()
+        +ContinueGame()
+        +SaveGame()
+        +ConfirmOverwrite()
+        +ReturnToTitle()
+        +HandleBack() bool
+    }
+    class SaveSession {
+        <<static>>
+        +int Slot
+        +bool HasLaunchRequest
+        +SaveData PendingLoad
+        +string Notice
+        +Launch(slot, data, scenePath) AsyncOperation
+        +SelectSlot(slot)
+        +FinishLaunch()
+        +ReturnToTitle(scenePath)
+    }
+    class SaveRepository {
+        +int SlotCount = 3
+        +Local SaveRepository
+        +Exists(slot) bool
+        +TryRead(slot, out data, out message) bool
+        +TryWrite(data, out message) bool
+    }
+    class GameSaveController {
+        -bool _dirty
+        -bool _ready
+        -bool _valid
+        -Dictionary _identities
+        +string LastMessage
+        +StatusChanged
+        +SaveToSlot(slot) bool
+        -OnGameplayStarted()
+        -Restore(data, out error) bool
+    }
+    class SaveData {
+        +int Version
+        +int Slot
+        +string ScenePath
+        +string CheckpointId
+        +int UnlockedSenses
+        +SavedWorldObject[] Objects
+    }
+    class SaveIdentity {
+        -string _id
+        +string Id
+    }
+    class LevelFlow {
+        +Phase CurrentPhase
+        +GameplayStarted
+    }
+    class PlayerRespawn {
+        +Transform CurrentRespawnPoint
+        +CheckpointChanged
+        +RestoreCheckpoint(destination) bool
+    }
+    class SenseController {
+        +SenseKind Unlocked
+        +Changed
+        +RestoreUnlocked(unlocked)
+    }
+    SaveMenuController --> SaveRepository : 读槽位摘要
+    SaveMenuController --> SaveSession : 启动与返回标题
+    SaveMenuController --> GameSaveController : 手动保存
+    SaveSession o-- SaveData : PendingLoad
+    SaveRepository ..> SaveData : JsonUtility 读写
+    GameSaveController ..> SaveRepository : 写完整快照
+    GameSaveController --> SaveIdentity : 场景身份字典
+    GameSaveController --> LevelFlow : 订阅 GameplayStarted
+    GameSaveController --> PlayerRespawn : 检查点及恢复
+    GameSaveController --> SenseController : 解锁结果

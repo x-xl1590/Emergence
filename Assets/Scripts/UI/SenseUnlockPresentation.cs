@@ -46,10 +46,15 @@ namespace Perception.UI
         private float _elapsed;
         private int _index;
         private bool _reverse;
+        private bool _symbolDrawCompleted;
         public Step CurrentStep { get; private set; }
         public bool IsPlaying { get; private set; }
         public bool FinishedNormally { get; private set; }
         public event System.Action RevealWorld;
+        /// <summary>仅正向首次获得：真正进入符号绘制后通知，不包含黑幕、文字和结局倒放。</summary>
+        public event System.Action<int, float> SymbolDrawingStarted;
+        /// <summary>符号第一次绘制完整时通知；停留、淡出和后续 CG 不重复触发。</summary>
+        public event System.Action<int> SymbolDrawingCompleted;
         public UnityEvent Started => _started;
         public UnityEvent Completed => _completed;
         private float FadeIn => _backdropMaterial != null ? _backdropFadeIn : 0f;
@@ -60,8 +65,10 @@ namespace Perception.UI
             if (!isActiveAndEnabled || IsPlaying || _viewCamera == null || _symbols == null || index < 0 || index >= _symbols.Length || _symbols[index] == null) return false;
             _index = index;
             _reverse = false;
+            _symbolDrawCompleted = false;
             _cgRevealed = false;
-            _messages = messages;
+            // 可视编排默认只播放列表里的字幕，避免旧拾取黑场在 CG 之前再插一句。
+            _messages = index == 0 && _visionCg != null && !_visionCg.PlayPickupPrelude ? null : messages;
             FinishedNormally = false;
             IsPlaying = true;
             ChangeStep(Step.Blackout);
@@ -100,7 +107,12 @@ namespace Perception.UI
         }
 
         private void Awake() => HideAll();
-        private void ChangeStep(Step step) { CurrentStep = step; _elapsed = 0f; }
+        private void ChangeStep(Step step)
+        {
+            CurrentStep = step;
+            _elapsed = 0f;
+            if (step == Step.Symbol && !_reverse) SymbolDrawingStarted?.Invoke(_index, _drawDuration);
+        }
         private void Update()
         {
             if (!IsPlaying) return;
@@ -121,28 +133,41 @@ namespace Perception.UI
                     SetBackdrop(Mathf.SmoothStep(0f, 1f, _elapsed / Mathf.Max(.001f, FadeIn)));
                     if (_elapsed < FadeIn) return;
                     SetBackdrop(1f);
-                    if (_index == 0 && _visionCg != null && _visionCg.isActiveAndEnabled)
-                    {
-                        ChangeStep(Step.Symbol);
-                        break;
-                    }
+                    // 视觉拾取也先显示该拾取物的触光旁白，再进入既有符号与漫画 CG。
                     ChangeStep(Step.Text);
                     if (_textPresenter != null && _messages != null)
-                        foreach (string message in _messages) _textPresenter.Show(message);
+                        foreach (string message in _messages) _textPresenter.Show(NarrativeQuotation.Wrap(message));
                     break;
                 case Step.Text:
                     // 等待打字、停留、淡出和队列全部结束，绝不按估计字数抢播符号。
                     if (_textPresenter != null && _textPresenter.HasPendingMessages) return;
+                    if (_index == 0 && _visionCg != null && _visionCg.UsesEditableTimeline && !_visionCg.PlayVisionSymbol)
+                    {
+                        if (_visionCg.Begin()) ChangeStep(Step.VisionCg);
+                        else Finish(false);
+                        return;
+                    }
                     ChangeStep(Step.Symbol);
                     break;
                 case Step.Symbol:
                     DrawSymbol(_index, _elapsed);
+                    if (!_symbolDrawCompleted && _elapsed >= _drawDuration)
+                    {
+                        _symbolDrawCompleted = true;
+                        SymbolDrawingCompleted?.Invoke(_index);
+                    }
                     if (_elapsed < SymbolDuration) return;
                     HideAll();
                     if (_index == 0 && _visionCg != null && _visionCg.Begin())
                     {
                         ChangeStep(Step.VisionCg);
                         break;
+                    }
+                    if (_index == 0 && _visionCg != null && _visionCg.UsesEditableTimeline)
+                    {
+                        // 配置无效时回滚本次拾取，避免看不到 CG 却永久消耗视觉拾取物。
+                        Finish(false);
+                        return;
                     }
                     ChangeStep(Step.Awakening);
                     if (_index == 1 && _hearing != null) _hearing.SetUnlockProgress(0f);
@@ -158,7 +183,7 @@ namespace Perception.UI
                         _cgRevealed = true;
                         RevealWorld?.Invoke();
                     }
-                    SetBackdrop(_visionCg.RevealWorldBehind ? 0f : 1f);
+                    SetBackdrop(_visionCg.BackdropOpacity);
                     if (_visionCg.IsComplete) Finish(_visionCg.FinishedNormally);
                     break;
                 case Step.Awakening:

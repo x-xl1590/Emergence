@@ -36,6 +36,7 @@ namespace Perception.Audio
             string cue = null; bool ignorePause = false;
             switch (phase)
             {
+                case EndingBattle.Phase.Intro: cue = _battleMusic; ignorePause = true; break;
                 case EndingBattle.Phase.Fighting: cue = hearing ? _battleMusic : null; break;
                 case EndingBattle.Phase.Death:
                 case EndingBattle.Phase.Choosing:

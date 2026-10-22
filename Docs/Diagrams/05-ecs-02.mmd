@@ -1,0 +1,17 @@
+flowchart TD
+  U["PlayerController.Update"] --> I["PlayerInputReader.ReadFrame：读轴/按键/触屏队列"]
+  I --> F["ActorMotor2D.Face：本帧方向先更新"]
+  F --> T["感官切换 → SenseController.Changed"]
+  T --> Pair["TouchInteractor / 各表现订阅者更新对应规则"]
+  T --> Interact["InteractionController.HandleInput"]
+  Interact --> Gate{"仍允许移动？"}
+  Gate -->|否| Stop["Stop + 清虚拟输入"]
+  Gate -->|是| Intent["SetMoveIntent：方向与疾跑倍率"]
+  Intent --> Fixed["ActorMotor2D.FixedUpdate：写 Rigidbody2D.velocity"]
+  Fixed --> Physics["Physics2D：移动/重叠/碰撞回调"]
+  Physics --> Hit["触觉弹丸或接触攻击请求 Health"]
+  Hit --> D["Damaged / Died 事件 → 重生或结局选择"]
+  Physics --> Plate["压板/区域组件派生状态"]
+  Plate --> Door["门/Charge/Weather响应"]
+  Door --> Dirty["永久结果事件 → GameSaveController标脏"]
+  Dirty --> Late["GameSaveController.LateUpdate：合并本帧保存"]

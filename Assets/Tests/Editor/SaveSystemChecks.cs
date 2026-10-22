@@ -25,6 +25,75 @@ namespace Perception.EditorTests
         private static float _musicBefore, _effectsBefore;
         private static bool _capturedPreferences;
 
+        // 独立检查提示生命周期，不读写任何真实存档。
+        public static void RunStatusBatch()
+        {
+            if (!Application.isBatchMode || !Application.dataPath.Replace('\\', '/').Contains("/Logs/"))
+                throw new InvalidOperationException("仅允许在隔离工程检查存档提示。");
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            float previousScale = Time.timeScale;
+            GameObject root = null;
+            int exit = 0;
+            var results = new System.Collections.Generic.List<string>();
+            try
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                root = new GameObject("Save Status Checks", typeof(RectTransform), typeof(Canvas));
+                var label = new GameObject("Status", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI)).GetComponent<TMPro.TextMeshProUGUI>();
+                label.transform.SetParent(root.transform, false);
+                var menu = root.AddComponent<SaveMenuController>();
+                var pause = root.AddComponent<PauseMenuController>();
+                var type = typeof(SaveMenuController);
+                type.GetField("_status", flags).SetValue(menu, label);
+                type.GetField("_statusSeconds", flags).SetValue(menu, .1f);
+                typeof(PauseMenuController).GetField("_saveMenu", flags).SetValue(pause, menu);
+                var show = type.GetMethod("ShowStatus", flags);
+                var update = type.GetMethod("Update", flags);
+                Time.timeScale = 0f;
+                show.Invoke(menu, new object[] { "已保存到存档 2" });
+                update.Invoke(menu, null);
+                Check(label.text == "已保存到存档 2", "成功提示出现后保留阅读时间");
+                System.Threading.Thread.Sleep(160);
+                update.Invoke(menu, null);
+                Check(label.text == "" && Time.timeScale == 0f, "暂停期间提示自动消失，且不恢复世界时间");
+                results.Add("PASS 暂停中使用真实时间到期清除");
+
+                type.GetField("_statusExpiresAt", flags).SetValue(menu, Time.realtimeSinceStartupAsDouble - 1d);
+                show.Invoke(menu, new object[] { "已保存到存档 3" });
+                update.Invoke(menu, null);
+                Check(label.text == "已保存到存档 3", "新提示重新计时，不被旧到期状态清除");
+                menu.ClosePanels();
+                Check(label.text != "", "保存后关闭选槽面板不会立即吞掉成功反馈");
+                pause.Resume();
+                Check(label.text == "", "点击继续立即清除提示");
+                results.Add("PASS 新提示续期、关闭选槽保留反馈、继续时清除");
+
+                type.GetField("_busy", flags).SetValue(menu, true);
+                show.Invoke(menu, new object[] { "正在载入游戏…" });
+                type.GetField("_statusExpiresAt", flags).SetValue(menu, Time.realtimeSinceStartupAsDouble - 1d);
+                update.Invoke(menu, null);
+                Check(label.text != "", "加载中不会被提示超时清除");
+                type.GetField("_busy", flags).SetValue(menu, false);
+                show.Invoke(menu, new object[] { "载入失败，请重试。" });
+                update.Invoke(menu, null);
+                Check(label.text == "载入失败，请重试。", "加载失败反馈获得新的显示时间");
+                type.GetMethod("OnDisable", flags).Invoke(menu, null);
+                Check(label.text == "" && (double)type.GetField("_statusExpiresAt", flags).GetValue(menu) == 0d,
+                    "禁用控制器清除文字和到期状态");
+                results.Add("PASS 加载进度保留、失败反馈续期、禁用清理");
+            }
+            catch (Exception error) { exit = 1; results.Add(error.ToString()); Debug.LogException(error); }
+            finally
+            {
+                if (root != null) Object.DestroyImmediate(root);
+                Time.timeScale = previousScale;
+            }
+            Directory.CreateDirectory("Logs/SaveStatus");
+            File.WriteAllLines("Logs/SaveStatus/results.txt", results);
+            Debug.Log(exit == 0 ? "SAVE_STATUS_PASS" : "SAVE_STATUS_FAIL");
+            EditorApplication.Exit(exit);
+        }
+
         [MenuItem("Perception/UI/验证未存档返回标题")]
         public static void RunReturnToTitle()
         {

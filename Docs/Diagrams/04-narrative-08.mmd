@@ -1,0 +1,62 @@
+classDiagram
+    class EndingBattle {
+        +CurrentPhase Phase
+        +Result Outcome
+        +Segment int
+        +ContinueCount int
+        +DeathCount int
+        +Retained SenseKind
+        +CanTakeHits bool
+        +ContinueAfterDeath()
+        +ChooseAbandon()
+        +Abandon(kind)
+        +CompleteCourse()
+        +ReturnToTitle()
+    }
+    class EndingBarrage {
+        -List~EndingProjectile~ _active
+        +ResetSegment(grace)
+        +AdvanceStage()
+        +ShatterSense(kind)
+        +AscendAll()
+        +Clear()
+    }
+    class EndingProjectile {
+        +Kind SenseKind
+        +IsHarmless bool
+        +Launch(battle, kind, velocity, diameter, hitRatio, warning, lifetime, color, spin)
+        +ConfigureRandomFlight(interval, turnDegrees)
+        +Ascend()
+        +Shatter()
+    }
+    class EndingView {
+        +Introduction() IEnumerator
+        +ShowDeath(count, retained)
+        +ShowSenses(retained)
+        +ShowSpiritConfirm()
+        +SenseLossNarration(kind) IEnumerator
+        +PlayEnding(outcome, retained) IEnumerator
+        +ShowResult(result)
+    }
+    class Health {
+        +Died event
+        +TryApplyDamage(amount, protection, source) bool
+        +Revive(protection)
+    }
+    class SenseController
+    class PlayerController
+    class ActorMotor2D
+    class GoodEndingCgSequence
+    class BadEndingCgSequence
+    EndingBattle --> Health : 订阅Died与复活
+    EndingBattle --> SenseController : 只开启保留通道
+    EndingBattle --> PlayerController : 控制器启停
+    EndingBattle --> ActorMotor2D : Stop与速度
+    EndingBattle --> EndingView : 状态驱动画面
+    EndingView --> EndingBattle : 原UGUI点击回调
+    EndingBattle --> EndingBarrage : 调度命令
+    EndingBarrage o-- EndingProjectile : 运行时实例列表
+    EndingProjectile --> EndingBattle : 尺寸与伤害门控
+    EndingProjectile --> Health : 经battle引用结算1点伤害
+    EndingView *-- GoodEndingCgSequence : 运行时实例
+    EndingView *-- BadEndingCgSequence : 运行时实例

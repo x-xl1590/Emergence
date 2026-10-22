@@ -61,6 +61,7 @@ namespace Perception.World
         private readonly GradientColorKey[] _threadColorKeys = new GradientColorKey[3];
         private readonly GradientAlphaKey[] _threadAlphaKeys = new GradientAlphaKey[4];
         private Mesh _backgroundMesh;
+        private readonly Vector3[] _backgroundPoints = new Vector3[4];
         private float _elapsed;
         private float _designHeight;
         private float _designWidth;
@@ -169,6 +170,39 @@ namespace Perception.World
             UpdateLayoutDimensions();
             CreateVisuals();
             RenderFrame(0f, Application.isPlaying ? 0f : 1f);
+            RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+        }
+
+        private void OnBeginCameraRendering(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != _viewCamera || !isActiveAndEnabled) return;
+            // 跟随和 Timeline 都可能在本组件的 LateUpdate 之后移动镜头。
+            // 渲染前只同步屏幕背景与填充 UV，不重复推进悬线模拟或开场计时。
+            SyncCameraBackground();
+            SyncDiamondFillUvs();
+        }
+
+        private void SyncCameraBackground()
+        {
+            if (_backdrop == null || _backgroundMesh == null || _viewCamera == null) return;
+            // 使用最终视口四角，兼容变焦、窗口比例以及宿主的缩放/旋转。
+            for (int i = 0; i < 4; i++)
+            {
+                float x = i >= 2 ? 1f : 0f;
+                float y = i == 1 || i == 2 ? 1f : 0f;
+                Vector3 world = _viewCamera.ViewportToWorldPoint(new Vector3(x, y, 10.1f));
+                _backgroundPoints[i] = _backdrop.InverseTransformPoint(world);
+            }
+            _backgroundMesh.vertices = _backgroundPoints;
+            _backgroundMesh.RecalculateBounds();
+        }
+
+        private void SyncDiamondFillUvs()
+        {
+            if (_diamondFillMesh == null || _viewCamera == null || _visualRoot == null) return;
+            for (int i = 0; i < 4; i++)
+                _diamondFillUvs[i] = _viewCamera.WorldToViewportPoint(_visualRoot.TransformPoint(_diamondPoints[i]));
+            _diamondFillMesh.uv = _diamondFillUvs;
         }
 
         private void LateUpdate()
@@ -286,8 +320,7 @@ namespace Perception.World
             float width = _designWidth;
             float unit = height / 10f;
             float cameraHeight = _viewCamera.orthographicSize * 2f;
-            _backdrop.localScale = new Vector3(cameraHeight * _viewCamera.aspect, cameraHeight, 1f);
-            _backdrop.position = _viewCamera.transform.position + _viewCamera.transform.forward * 10.1f;
+            SyncCameraBackground();
 
             float breath = Mathf.Sin(time * Mathf.PI * 2f / Mathf.Max(0.1f, _breathPeriod));
             float radius = _diamondRadius * unit * (1f + breath * _breathAmount);
@@ -307,10 +340,8 @@ namespace Perception.World
             if (_diamondFillMesh != null)
             {
                 // 使用屏幕位置对应的背景 UV，连暗角颜色也一致，避免出现一块异色菱形。
-                for (int i = 0; i < 4; i++)
-                    _diamondFillUvs[i] = _viewCamera.WorldToViewportPoint(_visualRoot.TransformPoint(_diamondPoints[i]));
                 _diamondFillMesh.vertices = _diamondPoints;
-                _diamondFillMesh.uv = _diamondFillUvs;
+                SyncDiamondFillUvs();
                 _diamondFillMesh.RecalculateBounds();
             }
             SetAppearance(_diamond, diamondWidth, _diamondColor, fade * (0.88f + breath * 0.12f));
@@ -410,6 +441,7 @@ namespace Perception.World
 
         private void OnDisable()
         {
+            RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
             // 临时对象不写入场景；退出播放、脚本重载或重复开关时回收。
             if (_visualRoot != null)
             {

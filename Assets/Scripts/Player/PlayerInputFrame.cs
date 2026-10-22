@@ -10,13 +10,16 @@ namespace Perception.Player
         public SenseKind ToggleSenses { get; }
         public bool InteractPressed { get; }
         public bool CancelPressed { get; }
+        public bool SprintHeld { get; }
 
-        public PlayerInputFrame(Vector2 move, SenseKind toggleSenses, bool interactPressed = false, bool cancelPressed = false)
+        public PlayerInputFrame(Vector2 move, SenseKind toggleSenses, bool interactPressed = false, bool cancelPressed = false,
+            bool sprintHeld = false)
         {
             Move = Vector2.ClampMagnitude(move, 1f);
             ToggleSenses = toggleSenses & SenseKind.All;
             InteractPressed = interactPressed;
             CancelPressed = cancelPressed;
+            SprintHeld = sprintHeld;
         }
     }
 }

@@ -1,0 +1,14 @@
+flowchart LR
+    Keys[Input Manager / WASD / Shift / E] --> Reader[PlayerInputReader.ReadFrame]
+    Joy[MobileJoystick] -->|SetVirtualMove| Reader
+    Action[MobileContextActionButton] -->|QueueInteract / SetVirtualSprint| Reader
+    Reader --> Controller[PlayerController.Update]
+    HUD[SenseToggleButton.Toggle] -->|TryToggleSense| Controller
+    Controller -->|CanToggleSenses| Senses[SenseController.TryToggle]
+    Controller -->|HandleInput| Interaction[InteractionController]
+    Controller -->|CanReceiveMovementInput| Motor[ActorMotor2D]
+    Motor --> Physics[Rigidbody2D / FixedUpdate]
+    Interaction --> Dialogue[DialogueFlow]
+    Interaction --> Password[PasswordPanel]
+    MobileView[MobileControlsView] -->|焦点/暂停/安全区/释放手势| Joy
+    MobileView --> Action

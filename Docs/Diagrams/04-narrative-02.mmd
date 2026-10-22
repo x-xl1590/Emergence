@@ -1,0 +1,52 @@
+erDiagram
+    LEVEL01_VISION_SEQUENCE }o--o| LEVEL01_CG_TIMELINE : references
+    LEVEL01_CG_TIMELINE ||--o{ SHOT : ordered_shots
+    SHOT }o--o| TEXTURE2D : primary_image
+    SHOT }o--o| TEXTURE2D : secondary_image
+    SHOT ||--o{ NORMALIZED_RECT : custom_panels
+    ENDING_BARRAGE ||--o{ PATTERN : ordered_channels
+    ENDING_VIEW ||--o{ BIRTH_MOMENT : ordered_birth_narration
+    BIRTH_MOMENT }o--o| VIDEO_CLIP : optional_media
+    ENDING_VIEW }o--o| GOOD_ENDING_PREFAB : references
+    ENDING_VIEW }o--o| BAD_ENDING_PREFAB : references
+    GOOD_ENDING_PREFAB ||--o{ LAYER_ENTRY : configured_layers
+    CHAPTER04_SEQUENCE ||--|{ COMIC_PANEL : requires_nine
+    COMIC_PANEL }o--|| TEXTURE2D : original_panel
+    FOX_STORY }o--o{ DIALOGUE_TRIGGER : completion_tokens
+    SNOWMAN_DIALOGUE }o--o{ DIALOGUE_TRIGGER : completion_tokens
+    FACTORY_STORY }o--o| DIALOGUE_TRIGGER : completion_token
+    DIALOGUE_TRIGGER ||--o| SAVE_IDENTITY : stable_identity
+    SAVE_IDENTITY ||--o{ SAVED_WORLD_OBJECT : captured_state
+    SHOT {
+        bool Enabled
+        string Name
+        enum Effect
+        string Subtitle
+        bool Quotes
+        float Duration
+        bool CommitVision
+    }
+    PATTERN {
+        flags Sense
+        float Interval
+        float SpeedRatio
+        float DiameterRatio
+        float HitRatio
+        float WarningSeconds
+    }
+    BIRTH_MOMENT {
+        flags Sense
+        string Text
+    }
+    COMIC_PANEL {
+        int Page
+        Rect Bounds
+        float RevealAt
+    }
+    LAYER_ENTRY {
+        flags Sense
+        bool BaseLayer
+        bool RevealAfterSenses
+        float Delay
+        float FloatAmplitude
+    }

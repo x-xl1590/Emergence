@@ -53,10 +53,9 @@ namespace Perception.EditorTests
                         var player = Object.FindObjectOfType<PlayerController>();
                         player.GetComponent<PlayerInputReader>().enabled = false;
                         _senses = player.GetComponent<SenseController>();
-                        // 只在测试运行中固定距离，不覆盖用户场景里的视觉范围。
-                        var visionData = new SerializedObject(player.GetComponent<VisionSensor>());
-                        visionData.FindProperty("_range").floatValue = 6f;
-                        visionData.ApplyModifiedPropertiesWithoutUndo();
+                        // 只在测试运行中固定镜头尺寸，不覆盖用户场景里的镜头配置。
+                        Camera.main.orthographicSize = 6f;
+                        Camera.main.aspect = 1f;
                         _player = player.GetComponent<Rigidbody2D>();
                         _route = Object.FindObjectOfType<PatrolRoute>();
                         _brain = _route.GetComponent<EnemyBrain>();
@@ -108,7 +107,7 @@ namespace Perception.EditorTests
                         break;
                     case 5:
                         if (!Ready()) return;
-                        Check(_brain.CurrentState == EnemyBrain.State.Patrol, "墙体遮挡后巡逻");
+                        Check(_brain.CurrentState == EnemyBrain.State.Chase, "墙体不再阻断视觉追逐");
                         Object.DestroyImmediate(_wall);
                         Move(_player, new Vector2(1020, 1000));
                         Wait(0.15f);

@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Respawn as PlayerRespawn
+    participant Comic as Chapter04EntranceComicSequence
+    participant Story as FactoryArrivalStory
+    participant Dialogue as DialogueFlow
+    participant Player as 玩家
+    Respawn->>Comic: OnStarted / PlayBeforeCommit
+    Comic-->>Respawn: 两页漫画正常结束
+    Respawn->>Respawn: CommitTransfer 到工厂入口
+    Respawn->>Comic: OnCommitted(source)
+    Comic->>Story: OnTransferCommitted(source)
+    Story->>Story: 未完成 completion 时挂起 arrival
+    Comic->>Story: GetTransferMessages
+    Story-->>Comic: 此出口返回空列表
+    Respawn->>Respawn: 原黑幕揭开，结束过渡
+    Story->>Dialogue: TryBeginRegion(completion, 三句主角台词)
+    Dialogue-->>Story: 完整完成，令牌 IsCompleted
+    Story->>Story: 等待进入 titleArea
+    Player->>Story: 实际走入主厂区局部矩形
+    Story->>Story: 显示章节标题，移动继续

@@ -15,715 +15,733 @@ MonoBehaviour:
   _cues:
   - _id: DEATH_TEXT_APPEAR
     _clip: {fileID: 8300000, guid: b2ee06f3ec5c43e4e876f7f6fc61053b, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 48
   - _id: DEATH_FRACTURE_ONESHOT
     _clip: {fileID: 8300000, guid: bf8df771021a54269efe1c1a30b0ab23, type: 3}
     _volume: 0.65
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 24
+  - _id: RAIN_PLAYER_HIT
+    _clip: {fileID: 8300000, guid: 71ca40cf819e44fc9dbc915690a59a9a, type: 3}
+    _volume: 1
+    _loop: 0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 40
   - _id: BULLET_HIT
     _clip: {fileID: 8300000, guid: 5cd2becc2ea953d391289d5bbe8bda54, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 48
   - _id: FAIL_BULLET
     _clip: {fileID: 8300000, guid: a26a5237123351c9ae4d3595743714ef, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 48
   - _id: UI_SENSE_SELECT
     _clip: {fileID: 8300000, guid: 8dbf364f79625547ad28cd125d7a4b83, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: NPC_TEXT_ENTRANCE_A
     _clip: {fileID: 8300000, guid: 0a489bd9711f3bf4eb98d38842a2cba8, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
     _minimumInterval: 0.12
     _priority: 128
   - _id: NPC_TEXT_ENTRANCE_B
     _clip: {fileID: 8300000, guid: 93a6ab0267bff1748ad18425c0f736f6, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
     _minimumInterval: 0.12
     _priority: 128
   - _id: NPC_TEXT_CORRIDOR_A
     _clip: {fileID: 8300000, guid: 7915faf2d9595d318cb7a06bbd228bd1, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
     _minimumInterval: 0.12
     _priority: 128
   - _id: NPC_TEXT_CORRIDOR_B
     _clip: {fileID: 8300000, guid: 705712da4ce75f47bdbc5c9249e2cddc, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
     _minimumInterval: 0.12
     _priority: 128
   - _id: CHARGE_START
     _clip: {fileID: 8300000, guid: 0f1b989836e07c8458255959db6e5b8b, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: CHARGE_ACTIVE_LOOP
     _clip: {fileID: 8300000, guid: 940391948eb247345a24f1617674bcc3, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: CHARGE_RELEASE
     _clip: {fileID: 8300000, guid: 2296877a5f83d934280973a5e930e33c, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: CHARGE_COMPLETE
     _clip: {fileID: 8300000, guid: c9083542076dc8441bdb9a3dcde5b214, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: WEATHER_SHIFT_SNOW
     _clip: {fileID: 8300000, guid: 6bbf7ed4a5a35676a707f99dd2485189, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: WEATHER_SHIFT_PETALS
     _clip: {fileID: 8300000, guid: 0df319103a5557b290ecc54a3bee52eb, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: PIPE_KNOCK_A
     _clip: {fileID: 8300000, guid: 11e8985781d35b96bca28bed4ddf6e2c, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: PIPE_KNOCK_B
     _clip: {fileID: 8300000, guid: ac42ce0dfd405cbead9ea5d710820fd6, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: PIPE_KNOCK_C
     _clip: {fileID: 8300000, guid: 2f5970c78c685752b311583dbd361488, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: RADIO_ON
     _clip: {fileID: 8300000, guid: 0edf229355485d378b9f79aab2d8d307, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: RADIO_OFF
     _clip: {fileID: 8300000, guid: 3919791e776954d59c3b0fd29c9ea15a, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: RADIO_STATIC_LOOP
     _clip: {fileID: 8300000, guid: 8c24a9a782a35cca9061b9fcd86e8fa9, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 200
   - _id: SEA_ROOM_AIR_LOOP
     _clip: {fileID: 8300000, guid: 33cfc0266c1d5101ae236bbb665f85db, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 200
   - _id: SEA_OUTSIDE_WATER_LOOP
     _clip: {fileID: 8300000, guid: 48a1c6bdf03b5dada65aa6f397358bd8, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 200
   - _id: WORLD_WIND_LOOP
     _clip: {fileID: 8300000, guid: 10512c8d090d56ab83de6a7017062943, type: 3}
     _volume: 0.35
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 200
   - _id: WORLD_CHIME_TICK
     _clip: {fileID: 8300000, guid: dcf0ebbc6ec35d0b9c331a7c88a625e1, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: WORLD_DOOR_RATTLE
     _clip: {fileID: 8300000, guid: ad0c234419ba58fab78e97b74abd5f1a, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: SHADOW_ROAR_NOTICE
     _clip: {fileID: 8300000, guid: 66336c73c48e9ba419e5254bef978f1f, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: SHADOW_STEP_A
     _clip: {fileID: 8300000, guid: c3cef7ba6ebaeee4597285600db1f33f, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: SHADOW_STEP_B
     _clip: {fileID: 8300000, guid: 50a6b66bea867ad44949a5a14cf8a09f, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: SHADOW_STEP_C
     _clip: {fileID: 8300000, guid: 79fe790fdd4e79c4fa66690d5bb74d5a, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: SHADOW_SNORT
     _clip: {fileID: 8300000, guid: 550b232033b75411a1abb0ae6f181012, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: FAINT_FLICKER
     _clip: {fileID: 8300000, guid: 8d708de7045759b4aa66c7dff6beb0e8, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: FAINT_FLICKER_B
     _clip: {fileID: 8300000, guid: be6cde746e8a5d01bb954791fd61bcd0, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: LIE_VEIL_A
     _clip: {fileID: 8300000, guid: 104d0b7e497357ad902c37b48b8ee55f, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: LIE_VEIL_B
     _clip: {fileID: 8300000, guid: b4e73d4c33ab5617a154efc098ec692e, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: NPC_ENTRANCE_CUE
     _clip: {fileID: 8300000, guid: 38cc88f168f55bf39719c63d419c1c3d, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: NPC_CORRIDOR_CUE
     _clip: {fileID: 8300000, guid: 0a077d3b1239599c9c09407bf3b16400, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: ATTACK_PREPARE
     _clip: {fileID: 8300000, guid: af0cd01524da56fca5227d72b3968588, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 48
   - _id: ATTACK_STRIKE
     _clip: {fileID: 8300000, guid: e69c09ef8fe45918aa0d0bd2b998fae8, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 48
   - _id: ATTACK_WARNING
     _clip: {fileID: 8300000, guid: 2f8898be03c35d03a1624dd88c7e14ff, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 48
   - _id: DIRECTION_BEACON_MONO
     _clip: {fileID: 8300000, guid: 609f4be9426d5c5aa841c995036105a0, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: DIRECTION_DROP_MONO
     _clip: {fileID: 8300000, guid: 81ee2a364d6c5b78b8bd34d6cab6651c, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: BULLET_CANCEL
     _clip: {fileID: 8300000, guid: 866fa09994d1514e9d685c755284dad1, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: BULLET_LOCK
     _clip: {fileID: 8300000, guid: 091f6d5c42a8529f8dc40dce900a0a7e, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: BULLET_PREVIEW_TICK
     _clip: {fileID: 8300000, guid: 0d7abdced1949224eb3042127bd405c8, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: SENSE_UNLOCK_HEARING
     _clip: {fileID: 8300000, guid: 6a2dd9c684a5ebf4d91c912a18d8bdfd, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: SENSE_UNLOCK_SMELL
     _clip: {fileID: 8300000, guid: 3111a20a9d535bd4907a4deb54a94d3f, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: SENSE_UNLOCK_SPIRIT
     _clip: {fileID: 8300000, guid: 9561d5478e705d41b9d14d2bd66dfa4b, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: SENSE_UNLOCK_TOUCH
     _clip: {fileID: 8300000, guid: 3d3d3667bf525cc5bebad118982d8208, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: SENSE_UNLOCK_VISION
     _clip: {fileID: 8300000, guid: 816894869ace5215bf1e260895da0541, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: SENSE_OFF
     _clip: {fileID: 8300000, guid: 964b691f502056b198701d7603871781, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: SENSE_ON
     _clip: {fileID: 8300000, guid: 2c256a475e3656b98e0ef0d081a2ceac, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: RAIN_HEAVY_LOOP
     _clip: {fileID: 8300000, guid: dfe9d037435a5ac79c1fd17023449561, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 200
   - _id: RAIN_HIT
     _clip: {fileID: 8300000, guid: f57fe13804ff59b6abcce7ebcac5efe2, type: 3}
     _volume: 0.32
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: RAIN_VEIL_LOOP
     _clip: {fileID: 8300000, guid: dfe9d037435a5ac79c1fd17023449561, type: 3}
     _volume: 0.16
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 200
   - _id: SHADOW_CHASE_LOOP
     _clip: {fileID: 8300000, guid: 4837f462489856f49e278630202bb5c5, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: SHADOW_LAST_POSITION
     _clip: {fileID: 8300000, guid: b639b6ed4346545e84b1009f00f8abc5, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: SHADOW_NOTICE
     _clip: {fileID: 8300000, guid: 1dfa4a7aeedf5811bce7a51be3a42c39, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: PLATE_CONNECT
     _clip: {fileID: 8300000, guid: ada5fa62b30fc5b43919126ac2225d9e, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: EXIT_DOOR_OPEN
     _clip: {fileID: 8300000, guid: c8295b6cdff30bb4581d65fbbca23547, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: BOX_MOVE_LOOP
     _clip: {fileID: 8300000, guid: e3beb04f3d7095f469e87fddc2f1a4ee, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: BOX_MOVE_START
     _clip: {fileID: 8300000, guid: 858d0883dfef64142917f007f5340ce4, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: BOX_MOVE_STOP
     _clip: {fileID: 8300000, guid: 3a92ee9789f399a44b2dec9623f1117a, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: FAIL_RAIN
     _clip: {fileID: 8300000, guid: 4a3a02f572d758bea285369856062c93, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 48
   - _id: FAIL_SHADOW
     _clip: {fileID: 8300000, guid: 37c9e288476554b5bd731d5dc123a480, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 48
   - _id: RETRY_RESET
     _clip: {fileID: 8300000, guid: 19d352c2a2e25aa7bf26aa2ef3f80090, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: INNERWORLD_FALL
     _clip: {fileID: 8300000, guid: 92663dbbce78511590ba588f3512a6f5, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: INNERWORLD_RETURN
     _clip: {fileID: 8300000, guid: 719378044c7d5a75af566264f1957b6e, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: UI_TAP_01
     _clip: {fileID: 8300000, guid: f43e7598d0ae57d43bf8ca96a3490d31, type: 3}
-    _volume: 1.0
+    _mobileClip: {fileID: 8300000, guid: 2ad6496c20324f0eb174d0c1458144ce, type: 3}
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_TAP_02
     _clip: {fileID: 8300000, guid: 3ee20b7c5429508884c9fafda723a26c, type: 3}
-    _volume: 1.0
+    _mobileClip: {fileID: 8300000, guid: cb2e5d22cab64063bd2f208bb858f4a9, type: 3}
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_TAP_03
     _clip: {fileID: 8300000, guid: 4c3d679898bb5847bb64f529668623e9, type: 3}
-    _volume: 1.0
+    _mobileClip: {fileID: 8300000, guid: 0302da8db47c4dd3a5016492382bfa56, type: 3}
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_CONFIRM
     _clip: {fileID: 8300000, guid: 587498dc378cc3943bbb7c408a7f19af, type: 3}
-    _volume: 1.0
+    _mobileClip: {fileID: 8300000, guid: 286ca00cdb2243d097fac79b5004c486, type: 3}
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_BACK
     _clip: {fileID: 8300000, guid: f2a6f26098f583343b24e7c24ad403f9, type: 3}
-    _volume: 1.0
+    _mobileClip: {fileID: 8300000, guid: 5981e934ec3d49abb4c07bfb73009639, type: 3}
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_DOCK_OPEN
     _clip: {fileID: 8300000, guid: f38038ba5622e1249a353464371c2280, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_DOCK_CLOSE
     _clip: {fileID: 8300000, guid: a54bbf2cdfdd5942bf73306fa0145c8f, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_SENSE_ON
     _clip: {fileID: 8300000, guid: 67e3d7375e330fb43bc6402ab64385c1, type: 3}
-    _volume: 1.0
+    _mobileClip: {fileID: 8300000, guid: a6d2ab17f5424fd8b495d2c0f34f25ef, type: 3}
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_SENSE_OFF
     _clip: {fileID: 8300000, guid: 55c327a195237b547aaf13b89a8afd1a, type: 3}
-    _volume: 1.0
+    _mobileClip: {fileID: 8300000, guid: 29e8f6b26bf54075bf9b2d9e114c9d09, type: 3}
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_UNAVAILABLE
     _clip: {fileID: 8300000, guid: 6a276205ad0374c4e8cb77db2bf58d9b, type: 3}
-    _volume: 1.0
+    _mobileClip: {fileID: 8300000, guid: 03fad1b0e6e044bb968388c2aa7bca80, type: 3}
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_UNLOCK
     _clip: {fileID: 8300000, guid: b68c22525fc652e093e3d0ddf656f670, type: 3}
-    _volume: 1.0
+    _mobileClip: {fileID: 8300000, guid: c33ad7afde1740a889e0a883c882bf24, type: 3}
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: UI_RETRY
     _clip: {fileID: 8300000, guid: 2a4c826ca2fe57b6b354fb4743eece88, type: 3}
-    _volume: 1.0
+    _mobileClip: {fileID: 8300000, guid: 1bfe51d3ac9d4d638230a1075db65cda, type: 3}
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 160
   - _id: EXISTING_NPC_SONG
     _clip: {fileID: 8300000, guid: 04bec9d21ec8fc240929d23bd67a0f95, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: EXISTING_PLATE
     _clip: {fileID: 8300000, guid: ada5fa62b30fc5b43919126ac2225d9e, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: EXISTING_DOOR
     _clip: {fileID: 8300000, guid: c8295b6cdff30bb4581d65fbbca23547, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: EXISTING_HEARING_NOISE
     _clip: {fileID: 8300000, guid: cceb44df622654268b430e7b8e9e4b7b, type: 3}
-    _volume: 1.0
+    _volume: 1
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 128
   - _id: HEARING_DANGER_WARNING
     _clip: {fileID: 8300000, guid: 6ad93a7d6683eec479a6ae6b52177427, type: 3}
     _volume: 0.58
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 1.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 1
     _priority: 32
   - _id: HEARING_RECOVERY
     _clip: {fileID: 8300000, guid: ef4d93f51fa06f64c84f71844d727dee, type: 3}
     _volume: 0.28
     _loop: 0
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 1.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 1
     _priority: 120
   - _id: SNOW_AIR_LOOP
     _clip: {fileID: 8300000, guid: 10512c8d090d56ab83de6a7017062943, type: 3}
     _volume: 0.16
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 210
   - _id: INNERWORLD_AMBIENCE_LOOP
     _clip: {fileID: 8300000, guid: 0674527ed2e04e445b774996fc259154, type: 3}
     _volume: 0.32
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 215
   - _id: STAR_NIGHT_AIR_LOOP
     _clip: {fileID: 8300000, guid: 1465783aacc4a654c96898d2a0143c64, type: 3}
     _volume: 0.3
     _loop: 1
-    _startSeconds: 0.0
-    _endSeconds: 0.0
-    _minimumInterval: 0.0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
     _priority: 220
   - _id: LIGHT_TOUCH
     _clip: {fileID: 8300000, guid: c58057b269785e21a0340493bdd0522e, type: 3}
@@ -798,7 +816,7 @@ MonoBehaviour:
     _minimumInterval: 0.12
     _priority: 128
   - _id: ICE_CAVE_COLLAPSE
-    _clip: {fileID: 8300000, guid: 6df8f1b5ea085e8699626cfeece9999d, type: 3}
+    _clip: {fileID: 8300000, guid: 3417d4fe649843ed953a188de89a3bd2, type: 3}
     _volume: 0.6
     _loop: 0
     _startSeconds: 0
@@ -1045,3 +1063,43 @@ MonoBehaviour:
     _endSeconds: 0
     _minimumInterval: 0.12
     _priority: 100
+  - _id: FOX_DIALOGUE_LAUGH_LOOP
+    _clip: {fileID: 8300000, guid: 4ad8d2b93bc4456c964b2937923c9815, type: 3}
+    _volume: 0.6
+    _loop: 1
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 100
+  - _id: SENSE_ACQUIRE_CHARGE
+    _clip: {fileID: 8300000, guid: 63b7a60ac48a02147b1a2f7ea003d0cb, type: 3}
+    _volume: 0.55
+    _loop: 0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 32
+  - _id: SENSE_ACQUIRE_COMPLETE
+    _clip: {fileID: 8300000, guid: f40cfae43dfe7674a81677dd339f78ff, type: 3}
+    _volume: 0.65
+    _loop: 0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 24
+  - _id: L03_FOX_CHANT
+    _clip: {fileID: 8300000, guid: 9b5300d6f71a5bd0a6181dd2f2ef27ca, type: 3}
+    _volume: 0.22
+    _loop: 1
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0
+    _priority: 100
+  - _id: SNOW_BURY
+    _clip: {fileID: 8300000, guid: 8729ecab24154f79acc4d29343968e81, type: 3}
+    _volume: 0.6
+    _loop: 0
+    _startSeconds: 0
+    _endSeconds: 0
+    _minimumInterval: 0.1
+    _priority: 24

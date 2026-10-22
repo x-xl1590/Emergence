@@ -1,0 +1,6 @@
+Audio sources are offered under CC0 1.0 Universal.
+Chosen license: https://creativecommons.org/publicdomain/zero/1.0/
+Legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+Credits and exact source URLs: Sources.json
+Overloading Sound — jwiese; Pleasing Bell Sound Effect — Julie Damsgaard / Spring Spring / Spring Enterprises.
+The game uses edited versions. Source attribution is retained voluntarily.
