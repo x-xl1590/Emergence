@@ -1,0 +1,289 @@
+[
+  {
+    "name": "01-readme-01.mmd",
+    "file": "README.md",
+    "line": 120,
+    "heading": "全游戏架构总览",
+    "type": "flowchart TB"
+  },
+  {
+    "name": "01-readme-02.mmd",
+    "file": "README.md",
+    "line": 148,
+    "heading": "核心 UML 导读",
+    "type": "classDiagram"
+  },
+  {
+    "name": "01-readme-03.mmd",
+    "file": "README.md",
+    "line": 204,
+    "heading": "ER：游戏状态与存档的实体关系",
+    "type": "erDiagram"
+  },
+  {
+    "name": "02-gameplay-01.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 14,
+    "heading": "1. 玩家输入和物理移动",
+    "type": "classDiagram"
+  },
+  {
+    "name": "02-gameplay-02.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 96,
+    "heading": "2. 感官状态：已获得与已开启是两条轴",
+    "type": "classDiagram"
+  },
+  {
+    "name": "02-gameplay-03.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 148,
+    "heading": "首次拾取的事务与回滚",
+    "type": "sequenceDiagram"
+  },
+  {
+    "name": "02-gameplay-04.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 183,
+    "heading": "3. 视觉：判定、普通世界显隐和撞墙反馈分开",
+    "type": "classDiagram"
+  },
+  {
+    "name": "02-gameplay-05.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 248,
+    "heading": "4. AI：共同移动，不同追踪来源",
+    "type": "classDiagram"
+  },
+  {
+    "name": "02-gameplay-06.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 311,
+    "heading": "5. 触觉与生命：碰撞许可和伤害许可分开",
+    "type": "classDiagram"
+  },
+  {
+    "name": "02-gameplay-07.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 381,
+    "heading": "6. 压力板、门、密码与双板蓄力",
+    "type": "classDiagram"
+  },
+  {
+    "name": "02-gameplay-08.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 454,
+    "heading": "7. 天气弹丸：实际命中核心与无碰撞外观",
+    "type": "classDiagram"
+  },
+  {
+    "name": "02-gameplay-09.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 522,
+    "heading": "8. 听觉：世界声场、接收、播放、风险各有一层",
+    "type": "classDiagram"
+  },
+  {
+    "name": "02-gameplay-10.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 596,
+    "heading": "9. 嗅觉：历史数据一直生成，显示随感官变化",
+    "type": "classDiagram"
+  },
+  {
+    "name": "02-gameplay-11.mmd",
+    "file": "Docs/Architecture-Gameplay.md",
+    "line": 652,
+    "heading": "10. 死亡、检查点、传送和区域循环",
+    "type": "classDiagram"
+  },
+  {
+    "name": "03-dataflow-01.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 17,
+    "heading": "2. 存档 ER 图与字段字典",
+    "type": "erDiagram"
+  },
+  {
+    "name": "03-dataflow-02.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 131,
+    "heading": "3. 存档 UML：谁拥有数据，谁执行场景恢复",
+    "type": "classDiagram"
+  },
+  {
+    "name": "03-dataflow-03.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 223,
+    "heading": "3.1 新游戏、继续、另存与自动保存",
+    "type": "sequenceDiagram"
+  },
+  {
+    "name": "03-dataflow-04.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 252,
+    "heading": "3.1 新游戏、继续、另存与自动保存",
+    "type": "sequenceDiagram"
+  },
+  {
+    "name": "03-dataflow-05.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 320,
+    "heading": "5. 重生、检查点与关卡传送",
+    "type": "classDiagram"
+  },
+  {
+    "name": "03-dataflow-06.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 397,
+    "heading": "5.1 一次真正死亡的时序",
+    "type": "sequenceDiagram"
+  },
+  {
+    "name": "03-dataflow-07.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 435,
+    "heading": "5.2 有章节演出的传送时序",
+    "type": "sequenceDiagram"
+  },
+  {
+    "name": "03-dataflow-08.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 497,
+    "heading": "6.2 键盘、HUD 与手机最终走同一玩家规则",
+    "type": "flowchart LR"
+  },
+  {
+    "name": "03-dataflow-09.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 540,
+    "heading": "7.2 首次解锁 UML 与提交时机",
+    "type": "classDiagram"
+  },
+  {
+    "name": "03-dataflow-10.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 592,
+    "heading": "8. 开场体系与真正的玩法交接",
+    "type": "stateDiagram-v2"
+  },
+  {
+    "name": "03-dataflow-11.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 609,
+    "heading": "8. 开场体系与真正的玩法交接",
+    "type": "flowchart TD"
+  },
+  {
+    "name": "03-dataflow-12.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 639,
+    "heading": "9. 音频体系：世界发声、玩家听见与非空间反馈",
+    "type": "classDiagram"
+  },
+  {
+    "name": "03-dataflow-13.mmd",
+    "file": "Docs/Architecture-DataFlow.md",
+    "line": 720,
+    "heading": "9.1 音量和平台偏好 ER",
+    "type": "erDiagram"
+  },
+  {
+    "name": "04-narrative-01.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 27,
+    "heading": "总体 UML",
+    "type": "classDiagram"
+  },
+  {
+    "name": "04-narrative-02.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 120,
+    "heading": "2. 剧情数据 ER：配置资产、引用和完成记录",
+    "type": "erDiagram"
+  },
+  {
+    "name": "04-narrative-03.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 187,
+    "heading": "3.1 谁驱动谁",
+    "type": "sequenceDiagram"
+  },
+  {
+    "name": "04-narrative-04.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 260,
+    "heading": "3.4 旧播放器仍在代码中",
+    "type": "stateDiagram-v2"
+  },
+  {
+    "name": "04-narrative-05.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 300,
+    "heading": "4. 检查点漫画扩展：先完成演出，再成功落地",
+    "type": "sequenceDiagram"
+  },
+  {
+    "name": "04-narrative-06.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 361,
+    "heading": "5.1 状态数据与实际推进",
+    "type": "flowchart TD"
+  },
+  {
+    "name": "04-narrative-07.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 422,
+    "heading": "6. 第三关真正出口 → 工厂",
+    "type": "sequenceDiagram"
+  },
+  {
+    "name": "04-narrative-08.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 466,
+    "heading": "8. 结局 UML 与状态机",
+    "type": "classDiagram"
+  },
+  {
+    "name": "04-narrative-09.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 533,
+    "heading": "8.1 当前真实分支",
+    "type": "stateDiagram-v2"
+  },
+  {
+    "name": "04-narrative-10.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 603,
+    "heading": "9. 四感官弹幕：调度与伤害是两个组件",
+    "type": "flowchart LR"
+  },
+  {
+    "name": "04-narrative-11.mmd",
+    "file": "Docs/Architecture-Narrative.md",
+    "line": 637,
+    "heading": "10.2 结局正文 → 媒体 → 结果",
+    "type": "sequenceDiagram"
+  },
+  {
+    "name": "05-ecs-01.mmd",
+    "file": "Docs/Architecture-ECS.md",
+    "line": 18,
+    "heading": "2. 全游戏实体—组件—职责图",
+    "type": "flowchart LR"
+  },
+  {
+    "name": "05-ecs-02.mmd",
+    "file": "Docs/Architecture-ECS.md",
+    "line": 89,
+    "heading": "4. 一帧中真实发生什么",
+    "type": "flowchart TD"
+  },
+  {
+    "name": "06-config-01.mmd",
+    "file": "Docs/DesignerConfig.md",
+    "line": 111,
+    "heading": "5. 校验、保存与恢复",
+    "type": "flowchart TD"
+  }
+]

@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> PortraitFadeIn
+    PortraitFadeIn --> BurstText
+    BurstText --> ComicIntro: 漫画可开始
+    BurstText --> HandsFadeIn: 无漫画或Begin失败
+    ComicIntro --> ComicToPortrait: 第三页及字幕完成
+    ComicToPortrait --> HandsHold
+    HandsFadeIn --> HandsHold
+    HandsHold --> HandsLight: 请求提交视觉
+    HandsLight --> GardenReveal: 手图与字幕完成
+    GardenReveal --> Completed: 无后置旁白
+    GardenReveal --> AfterVisionBlackout: 有后置旁白
+    AfterVisionBlackout --> AfterVisionText
+    AfterVisionText --> AfterVisionReveal
+    AfterVisionReveal --> Completed
+    PortraitFadeIn --> Cancelled: 引用失效或字幕中断
+    ComicIntro --> Cancelled: 子漫画取消

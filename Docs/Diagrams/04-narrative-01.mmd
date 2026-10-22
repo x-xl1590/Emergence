@@ -1,0 +1,69 @@
+classDiagram
+    class SenseUnlockFlow {
+        -SensePickup _pending
+        -bool _committed
+        +TryBegin(pickup, kind, enableOnPickup) bool
+        -Commit()
+        -RollBack()
+    }
+    class SenseUnlockPresentation {
+        +Play(index, messages) bool
+        +PlayReverse(index) bool
+        +RevealWorld event
+        +Completed UnityEvent
+    }
+    class Level01VisionCgSequence {
+        +Begin() bool
+        +Tick(deltaTime)
+        +Cancel()
+        +RevealRequested bool
+        +FinishedNormally bool
+    }
+    class Level01CgTimelinePlayback {
+        +Tick(delta)
+        +Dispose()
+        +CommitRequested bool
+    }
+    class Level01CgTimeline
+    class Level01CgLayout {
+        <<static>>
+        +Build(timeline, index, time, screen, frames)
+    }
+    class PlayerRespawn {
+        +TryTransfer(player, destination, source) bool
+        -CommitTransfer(destination)
+        -EndCheckpointTransition()
+    }
+    class CheckpointTransferSequence {
+        <<abstract>>
+        +CanPlay(source) bool
+        +OnStarted(source)
+        +PlayBeforeCommit(source) IEnumerator
+        +OnCommitted(source)
+        +ResolveMessages(source, fallback)
+        +Clear()
+    }
+    class ICheckpointTransferStory {
+        <<interface>>
+        +OnTransferCommitted(source)
+        +GetTransferMessages(source, fallback)
+    }
+    class Level02SnowEntranceSequence
+    class Level03FallComicSequence
+    class Chapter04EntranceComicSequence
+    class Level03FoxStory
+    class FactoryArrivalStory
+    SenseUnlockFlow --> SenseUnlockPresentation : 订阅提交与完成
+    SenseUnlockPresentation --> Level01VisionCgSequence : Begin / Tick
+    Level01VisionCgSequence *-- Level01CgTimelinePlayback : 临时播放器
+    Level01VisionCgSequence --> Level01CgTimeline : 序列化资产
+    Level01CgTimelinePlayback --> Level01CgLayout : 共享计算
+    Level01CgTimelinePlayback --> Level01CgTimeline : 只读配置
+    PlayerRespawn --> CheckpointTransferSequence : 目标点组件
+    CheckpointTransferSequence --> ICheckpointTransferStory : _story
+    CheckpointTransferSequence <|-- Level02SnowEntranceSequence
+    CheckpointTransferSequence <|-- Level03FallComicSequence
+    CheckpointTransferSequence <|-- Chapter04EntranceComicSequence
+    ICheckpointTransferStory <|.. Level02SnowEntranceSequence
+    ICheckpointTransferStory <|.. Level03FoxStory
+    ICheckpointTransferStory <|.. FactoryArrivalStory

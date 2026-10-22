@@ -1,0 +1,46 @@
+classDiagram
+    class IChaseTarget {
+        <<interface>>
+        +TryGetTarget(out Vector2) bool
+    }
+    class EnemyBrain {
+        -ActorMotor2D _motor
+        -VisionLink _vision
+        -MonoBehaviour _targetSource
+        -PatrolRoute _patrol
+        -float _stopDistance
+        +CurrentState State
+    }
+    class PatrolRoute {
+        -Transform[] _points
+        +TargetIndex int
+        +CurrentTarget Transform
+        +ResetProgress()
+        +TryGetOffset(Vector2,out Vector2) bool
+    }
+    class DarknessWatcher {
+        -BoxCollider2D _activityArea
+        -VisionSensor _observer
+        +IsActivated bool
+        +ActivationChanged Action~bool~
+        +TryGetTarget(out Vector2) bool
+    }
+    class ContactAttack {
+        -int _damage
+        -bool _instantKill
+        -DamageSource _damageSource
+    }
+    class DarknessWatcherPresenter {
+        -SpriteRenderer _image
+        -SoundEmitter _sound
+    }
+    IChaseTarget <|.. VisionLink
+    IChaseTarget <|.. DarknessWatcher
+    EnemyBrain --> IChaseTarget : 每物理步查询
+    EnemyBrain --> ActorMotor2D : 共同运动规则
+    EnemyBrain --> PatrolRoute : 失联时可选巡逻
+    ContactAttack --> Health : 实体接触伤害
+    DarknessWatcher --> Health : 激活后的接触致死
+    DarknessWatcher --> VisionSensor : 读取开眼状态
+    DarknessWatcherPresenter --> DarknessWatcher : ActivationChanged
+    DarknessWatcherPresenter --> SoundEmitter : 状态循环声

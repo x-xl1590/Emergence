@@ -1,0 +1,27 @@
+sequenceDiagram
+    actor User as 玩家
+    participant M as SaveMenuController
+    participant R as SaveRepository
+    participant S as SaveSession
+    participant F as LevelFlow
+    participant G as GameSaveController
+    participant P as PlayerRespawn
+    User->>M: 继续 → 选择槽位
+    M->>R: TryRead(slot)
+    R-->>M: SaveData 或错误
+    M->>S: Launch(slot, data, gameScene)
+    S->>S: Time.timeScale=1，AudioListener.pause=false
+    Note over S,F: LoadSceneAsync，新场景实例初始化
+    F->>S: 读取 HasLaunchRequest / PendingLoad
+    F->>F: 跳过前置文字和开场，启用 World / Player
+    F-->>G: GameplayStarted
+    G->>G: 校验 ScenePath、检查点和全部记录组件
+    alt 配置有效
+        G->>G: RestoreUnlocked，恢复五种永久结果
+        G->>P: RestoreCheckpoint(checkpoint)
+        P->>P: 满血、全感官关闭、定位、镜头 Snap
+        G->>G: ready=true，dirty=false
+        G->>S: FinishLaunch()
+    else 配置已变化或身份无效
+        G->>S: Notice=错误并 ReturnToTitle
+    end

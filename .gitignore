@@ -39,3 +39,8 @@ mono_crash.*
 /Assets/AddressableAssetsData/*/*.bin*
 /Assets/StreamingAssets/aa.meta
 /Assets/StreamingAssets/aa/
+
+# 策划配置导入的本地恢复文件与表格生成预览
+/DesignerConfig/Backups/
+/outputs/designer-handoff-20261022/preview-*.png
+/outputs/designer-handoff-20261022/*.inspect.ndjson

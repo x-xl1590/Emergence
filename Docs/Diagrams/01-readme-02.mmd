@@ -1,0 +1,45 @@
+classDiagram
+  class PlayerInputReader {
+    +ReadFrame() PlayerInputFrame
+    +SetVirtualMove(move)
+    +ClearVirtualInput()
+  }
+  class PlayerController {
+    +CanToggleSenses bool
+    +TryToggleSense(kind) bool
+    -Update()
+  }
+  class ActorMotor2D {
+    +MoveSpeed float
+    +SetMoveIntent(direction, speedMultiplier)
+    +Stop()
+    -FixedUpdate()
+  }
+  class SenseController {
+    +Unlocked SenseKind
+    +Enabled SenseKind
+    +Changed
+    +TryToggle(kind) bool
+    +RestoreUnlocked(unlocked)
+  }
+  class SenseState {
+    +IsUnlocked(kind) bool
+    +IsEnabled(kind) bool
+  }
+  class InteractionController
+  class Health {
+    +TryApplyDamage(amount, protectionSeconds, source) bool
+    +Died
+    +Revived
+    +Damaged
+  }
+  class PlayerRespawn
+  class GameSaveController
+  PlayerController --> PlayerInputReader : ReadFrame
+  PlayerController --> ActorMotor2D : movement intent
+  PlayerController --> SenseController : toggle
+  PlayerController --> InteractionController : HandleInput
+  SenseController *-- SenseState : owns runtime state
+  PlayerRespawn --> Health : subscribes Died
+  GameSaveController --> PlayerRespawn : checkpoint
+  GameSaveController --> SenseController : unlocked progress

@@ -1,0 +1,55 @@
+erDiagram
+    SAVE_DATA {
+        int Version "当前只接受 1"
+        int Slot PK "1 到 3"
+        string ScenePath FK "Unity 场景资源路径"
+        string CheckpointId FK "目标 SaveIdentity.Id"
+        string CheckpointName "仅给选槽界面显示"
+        string SavedUtc "UTC ISO 8601 字符串"
+        int UnlockedSenses "四感官位掩码 0 到 15"
+    }
+    SAVED_WORLD_OBJECT {
+        string Id FK "所在存档中的场景身份"
+        bool DoorUnlocked
+        bool ChargeCompleted
+        bool PickupCollected
+        bool CheckpointActivated
+        bool DialogueCompleted
+    }
+    SCENE_ASSET {
+        string path PK "场景配置，不在 JSON 内展开"
+    }
+    SAVE_IDENTITY {
+        string Id PK "场景内唯一且非空"
+    }
+    CHECKPOINT_TRANSFORM {
+        Vector3 position "读取场景当前配置"
+        Quaternion rotation "定位只使用 Z 轴旋转"
+    }
+    DOOR {
+        bool IsPermanentlyUnlocked
+    }
+    DUAL_PLATE_CHARGE {
+        bool IsCompleted
+    }
+    SENSE_PICKUP {
+        SenseKind Sense
+        bool IsCollected
+    }
+    RESPAWN_POINT_TRIGGER {
+        bool IsActivated
+    }
+    DIALOGUE_TRIGGER {
+        bool IsCompleted
+    }
+    SCENE_ASSET ||--o{ SAVE_DATA : "由 ScenePath 引用"
+    SCENE_ASSET ||--o{ SAVE_IDENTITY : "场景中承载"
+    SAVE_DATA ||--o{ SAVED_WORLD_OBJECT : "Objects 数组"
+    SAVE_IDENTITY ||--o{ SAVE_DATA : "被选为 CheckpointId"
+    SAVE_IDENTITY ||--o{ SAVED_WORLD_OBJECT : "由 Id 解析"
+    SAVE_IDENTITY ||--o| CHECKPOINT_TRANSFORM : "可作为重生目标"
+    SAVE_IDENTITY ||--o| DOOR : "同 GameObject 可选组件"
+    SAVE_IDENTITY ||--o| DUAL_PLATE_CHARGE : "同 GameObject 可选组件"
+    SAVE_IDENTITY ||--o| SENSE_PICKUP : "同 GameObject 可选组件"
+    SAVE_IDENTITY ||--o| RESPAWN_POINT_TRIGGER : "同 GameObject 可选组件"
+    SAVE_IDENTITY ||--o| DIALOGUE_TRIGGER : "同 GameObject 可选组件"

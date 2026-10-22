@@ -1,0 +1,15 @@
+flowchart TD
+    Launch[新游戏或继续意图] --> LF[LevelFlow.Awake]
+    LF -->|新游戏| Prelude[OpeningPrelude.Prepare true]
+    Prelude --> Diagnostic[诊断文字 → 独白 → 黑幕淡出]
+    Diagnostic --> Opening[解除 PreludeBlocked]
+    Opening --> State[OpeningSequenceController / 四次挣脱]
+    State --> Flight[参考飞行或旧路径]
+    Flight --> Ready[IsReadyForHandoff]
+    LF -->|继续存档 / Skip Opening| Skip[SkipToGameplay]
+    Ready --> Handoff[ReleaseTo / 启用 World 与 Player / 镜头跟随]
+    Handoff --> Wall[自动 ApproachWall]
+    Wall --> Contact[ContactPause 或 6 秒超时]
+    Contact --> Play[Playing / 启用 PlayerController]
+    Skip --> Play
+    Play --> Event[GameplayStarted / GameSaveController 恢复]

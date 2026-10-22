@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant P as Player Collider
+    participant K as SensePickup
+    participant F as SenseUnlockFlow
+    participant V as SenseUnlockPresentation
+    participant S as SenseController
+    P->>K: OnTriggerEnter / Stay
+    K->>F: TryBegin(this, sense, enableOnPickup)
+    F->>F: 保存 timeScale / AudioListener.pause
+    F->>F: Motor.Stop，暂停世界和 Listener
+    F->>V: Play(index, UnlockMessages)
+    alt 演出接受
+        F-->>K: true
+        K->>K: IsCollected=true，SetActive(false)
+        V-->>F: RevealWorld
+        F->>S: Unlock；按配置 TrySetEnabled
+        V-->>F: Completed
+        F->>F: 恢复此前暂停状态
+    else 未开始 / 未提交前取消
+        F->>K: 必要时 RestoreAfterCanceledUnlock
+        F->>F: 恢复此前暂停状态
+    end

@@ -1,0 +1,24 @@
+﻿{
+    "passed": true,
+    "temporaryAssetRoot": "Assets/__DesignerConfigVerification_e33330f3de4f4d1cb996e2607257cbe8",
+    "error": "",
+    "checks": [
+        "无修改 Apply 为零且文件字节不变",
+        "真实 Min 不可被表格放宽，合法加非法混合批次均未落盘",
+        "重复 Key 整批拒绝且字节不变",
+        "旧值过期拒绝",
+        "脏场景保护拒绝操作，原场景未保存或覆盖",
+        "第二目标只读时第一目标也未落盘",
+        "第一资产保存后第二资产故障，磁盘备份恢复两文件且重载值正确",
+        "合法数值/布尔/多行/Flags/数组/单轴/音频引用批次保存成功，备份为原字节",
+        "仍加载 ScriptableObject 的 Undo 恢复原配置",
+        "卸载并强制重载资产后配置/另一向量轴/音频均正确",
+        "AudioClip 资产引用可明确清为 null"
+    ],
+    "backupDirectories": [
+        "C:\\Users\\hecai65647\\Desktop\\5人聚光灯\\分支FX\\DesignerConfig\\Backups\\20261022-055407-867",
+        "C:\\Users\\hecai65647\\Desktop\\5人聚光灯\\分支FX\\DesignerConfig\\Backups\\20261022-055408-167",
+        "C:\\Users\\hecai65647\\Desktop\\5人聚光灯\\分支FX\\DesignerConfig\\Backups\\20261022-055408-275",
+        "C:\\Users\\hecai65647\\Desktop\\5人聚光灯\\分支FX\\DesignerConfig\\Backups\\20261022-055408-346"
+    ]
+}

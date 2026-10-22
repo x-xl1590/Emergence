@@ -1,0 +1,57 @@
+classDiagram
+    class SoundEmitter {
+        +SourceId int
+        +IsLooping bool
+        +EmitOnce()
+        +StartLoop()
+        +SetLoopClip(AudioClip,float)
+        +Stop()
+    }
+    class SoundField {
+        +Events IReadOnlyList
+        +Emit(...)
+        +MoveSource(int,Vector2) bool
+        +Stop(int)
+    }
+    class SoundEvent {
+        <<readonly struct>>
+        +SourceId int
+        +Sequence long
+        +Position Vector2
+        +Radius float
+        +Loudness float
+        +StartedAt float
+        +Duration float
+        +Loop bool
+        +Clip AudioClip
+    }
+    class HearingSensor {
+        +IsListening bool
+        +Invalidated Action
+        +Collect(List~HeardSound~)
+    }
+    class HearingPresenter {
+        +Clear()
+        +SetUnlockProgress(float)
+    }
+    class HearingNoiseLoad {
+        +Load float
+        +CurrentArea HearingNoiseArea
+        +IsExposed bool
+        +IsCritical bool
+    }
+    class HearingNoiseArea {
+        +Active IReadOnlyList
+        +LoadPerSecond float
+        +Overlaps(Collider2D[]) bool
+        +GetCallGap(float) float
+    }
+    SoundEmitter --> SoundField
+    SoundField *-- SoundEvent : 容量默认 64
+    HearingSensor --> SoundField : 只读收集
+    HearingSensor --> SenseController
+    HearingPresenter --> HearingSensor : 最强六路
+    HearingPresenter --> HearingNoiseLoad : 音量压低
+    HearingNoiseLoad --> HearingNoiseArea : 重叠取最强
+    HearingNoiseLoad --> Health : 负荷满请求致死
+    HearingNoisePresenter --> HearingNoiseLoad : 只表现

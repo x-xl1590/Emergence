@@ -1,0 +1,72 @@
+classDiagram
+    class PlayerRespawn {
+        +bool IsRespawning
+        +bool IsTransitioning
+        +bool IsRetrying
+        +int PositionRevision
+        +CheckpointChanged
+        +TryRetry() bool
+        +TryTransfer(player, destination, source) bool
+        +TryActivateCheckpoint(player, destination, committed) bool
+        +TryRelocate(player, destination) bool
+        +RestoreCheckpoint(destination) bool
+        -CommitCheckpoint(destination, committed)
+        -CommitTransfer(destination)
+        -CompleteRespawn()
+    }
+    class Health {
+        +int CurrentHealth
+        +bool IsDead
+        +DamageSource LastDamageSource
+        +Damaged
+        +Died
+        +Revived
+        +TryApplyDamage(amount, protectionSeconds, source) bool
+        +TryEndLife() bool
+        +Revive(protectionSeconds)
+    }
+    class LevelEnd
+    class RespawnPointTrigger {
+        +bool IsActivated
+        +RestoreActivated()
+    }
+    class RespawnTransition {
+        +bool PlayTransition
+        +string[] Messages
+        +Sprite Background
+    }
+    class CheckpointTransitionPresenter {
+        +bool IsReady
+        +Cover(config) IEnumerator
+        +ShowMessages(config, messages) IEnumerator
+        +Reveal(config) IEnumerator
+        +Clear()
+    }
+    class CheckpointTransferSequence {
+        <<abstract>>
+        +CanPlay(source) bool
+        +bool FinishedNormally
+        +OnStarted(source)
+        +PlayBeforeCommit(source) IEnumerator
+        +OnCommitted(source)
+        +ResolveMessages(source, fallback)
+        +Clear()
+    }
+    class ICheckpointTransferStory {
+        <<interface>>
+        +OnTransferCommitted(source)
+        +GetTransferMessages(source, fallback)
+    }
+    class DeathTextRelay {
+        +bool BlocksRespawn
+        +bool IsBlackScreenActive
+    }
+    LevelEnd --> PlayerRespawn : TryTransfer
+    RespawnPointTrigger --> PlayerRespawn : TryActivateCheckpoint
+    PlayerRespawn --> Health : Died / Revive
+    PlayerRespawn --> RespawnTransition : 目标点配置
+    PlayerRespawn --> CheckpointTransitionPresenter : 过渡表现
+    PlayerRespawn --> CheckpointTransferSequence : 可选前置演出
+    CheckpointTransferSequence --> ICheckpointTransferStory : 仅成功落地通知
+    PlayerRespawn --> DeathTextRelay : 等待 BlocksRespawn
+    DeathTextRelay --> Health : 按真实死因显示

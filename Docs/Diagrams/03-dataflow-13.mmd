@@ -1,0 +1,16 @@
+erDiagram
+    PLAYER_PREFS {
+        float Perception_Audio_Music "实际 key 为 Perception.Audio.Music"
+        float Perception_Audio_Effects "实际 key 为 Perception.Audio.Effects"
+    }
+    AUDIO_PREFERENCES {
+        float Music "0 到 1，默认 0.5"
+        float Effects "0 到 1，默认 0.5"
+        bool UsesMobileMix
+    }
+    AUDIO_SOURCE {
+        float volume "最终播放增益"
+        bool ignoreListenerPause
+    }
+    PLAYER_PREFS ||--|| AUDIO_PREFERENCES : "Load / Set / Flush"
+    AUDIO_PREFERENCES ||--o{ AUDIO_SOURCE : "播放器应用增益"

@@ -1,0 +1,21 @@
+flowchart TB
+  Title["Start Scene / SaveMenuController"] --> Launch["SaveSession.Launch：槽号、PendingLoad、场景路径"]
+  Launch --> Flow["GameScenes / LevelFlow"]
+  Flow --> Opening["OpeningPrelude + OpeningSequenceController"]
+  Opening --> Play["GameplayStarted：允许玩家接管"]
+  Play --> Input["PlayerInputReader → PlayerController"]
+  Input --> Motor["ActorMotor2D → Rigidbody2D"]
+  Input --> Senses["SenseController → SenseState"]
+  Input --> Interaction["InteractionController"]
+  Senses --> Present["视觉 / 听觉 / 触觉 / 嗅觉的表现与规则适配"]
+  Present --> World["门、箱子、压力板、怪物、天气弹丸、声音与气味"]
+  Interaction --> Dialogue["DialogueFlow / PasswordTerminal"]
+  World --> Health["Health：伤害、死亡、复活事件"]
+  Health --> Respawn["PlayerRespawn：重生、检查点、传送"]
+  Respawn --> Save["GameSaveController → SaveRepository JSON"]
+  Senses --> Save
+  World --> Save
+  World --> Entrance["EndingEntrance：资格与离场"]
+  Entrance --> Ending["EndingScene / EndingBattle"]
+  Ending --> EndingRender["EndingBarrage + EndingView + 分层CG"]
+  EndingRender --> Title

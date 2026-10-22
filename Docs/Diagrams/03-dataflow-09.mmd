@@ -1,0 +1,41 @@
+classDiagram
+    class SensePickup {
+        +SenseKind Sense
+        +bool IsCollected
+        +string[] UnlockMessages
+        +RestoreCollected()
+        +RestoreAfterCanceledUnlock()
+    }
+    class SenseUnlockFlow {
+        +bool IsPresenting
+        +TryBegin(pickup, kind, enableOnPickup) bool
+        -Commit()
+        -RollBack()
+        -RestorePause()
+    }
+    class SenseUnlockPresentation {
+        +Step CurrentStep
+        +bool IsPlaying
+        +bool FinishedNormally
+        +RevealWorld
+        +SymbolDrawingStarted
+        +SymbolDrawingCompleted
+        +Started
+        +Completed
+        +Play(index, messages) bool
+        +PlayReverse(index) bool
+        +Cancel()
+        +Evaluate(index, elapsed)
+    }
+    class Level01VisionCgSequence
+    class SymbolStrokeReveal {
+        +SetProgress(progress, opacity)
+    }
+    class SenseController
+    SensePickup --> SenseUnlockFlow : 请求首次拾取
+    SenseUnlockFlow --> SenseUnlockPresentation : 开始与完成
+    SenseUnlockFlow --> SenseController : 唯一提交能力
+    SenseUnlockFlow --> SensePickup : 未提交取消则回滚
+    SenseUnlockPresentation --> SymbolStrokeReveal : 纯笔画表现
+    SenseUnlockPresentation --> Level01VisionCgSequence : 可选视觉 CG
+    SenseUnlockPresentation ..> SenseUnlockFlow : RevealWorld / Completed
