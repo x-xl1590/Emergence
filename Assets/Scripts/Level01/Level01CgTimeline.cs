@@ -53,9 +53,6 @@ namespace Perception.Level01
         [SerializeField, Range(.5f, .9f)] private float _contentFraction = .8f;
         [SerializeField] private Color _subtitleColor = new Color(.86f, .82f, .61f, 1f);
         [SerializeField, Min(12f)] private float _subtitleSize = 32f;
-        [Tooltip("第一关 CG 字幕在画面淡入完成后逐字出现；不改变其他关卡或诊断文本。")]
-        [SerializeField] private bool _typewriterSubtitles = true;
-        [SerializeField, Min(1f)] private float _charactersPerSecond = 12f;
         [Tooltip("默认关闭：直接使用列表中的字幕；打开时才额外播放视觉拾取物的旧黑场文字。")]
         [SerializeField] private bool _playPickupPrelude;
         [Tooltip("关闭后，拾取黑幕直接进入编排列表；不再额外绘制视觉菱形。")]
@@ -64,8 +61,6 @@ namespace Perception.Level01
         public float ContentFraction => Mathf.Clamp(_contentFraction, .5f, .9f);
         public Color SubtitleColor => _subtitleColor;
         public float SubtitleSize => Mathf.Max(12f, _subtitleSize);
-        public bool TypewriterSubtitles => _typewriterSubtitles;
-        public float CharactersPerSecond => Mathf.Max(1f, _charactersPerSecond);
         public bool PlayPickupPrelude => _playPickupPrelude;
         public bool PlayVisionSymbol => _playVisionSymbol;
         public float TotalDuration

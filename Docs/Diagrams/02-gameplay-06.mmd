@@ -1,0 +1,43 @@
+classDiagram
+    class TouchInteractor {
+        -SenseController _senses
+        -Collider2D[] _playerColliders
+        -HashSet~Collider2D~ _deferred
+        -float _pushSpeed
+        -float _pushDistance
+        +Refresh()
+    }
+    class PushableBox {
+        +Active IReadOnlyList
+        +RegistryChanged Action
+        +Colliders Collider2D[]
+        +IsPushing bool
+        +TryPush(Vector2,float,float) bool
+        +TryPushAwayFromObstacles(Vector2,float,float) bool
+    }
+    class TouchDamageReceiver {
+        +IsTangible bool
+        +LastProjectileWasRain bool
+        +ProjectileDamageApplied Action~bool~
+        +RainDamageApplied Action~bool~
+        +ReceiveProjectile(int,bool) bool
+    }
+    class Health {
+        +CurrentHealth int
+        +MaxHealth int
+        +IsDead bool
+        +IsInvulnerable bool
+        +LastDamageSource DamageSource
+        +Damaged Action
+        +Died Action
+        +Revived Action
+        +TryApplyDamage(int,float,DamageSource) bool
+        +TryEndLife() bool
+        +Revive(float)
+    }
+    TouchInteractor --> SenseController : 只看 Touch
+    TouchInteractor --> PushableBox : Active 和 RegistryChanged
+    TouchInteractor ..> Physics2D : IgnoreCollision 逐碰撞对
+    PushableBox --> Rigidbody2D : 受控短推与普通物理
+    TouchDamageReceiver --> SenseController : Touch 伤害门控
+    TouchDamageReceiver --> Health : 统一生命

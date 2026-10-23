@@ -72,3 +72,11 @@ flowchart LR
 - `EndingScene/50_UI 结局界面` 追加原 `Mobile Controls 手机操作` 的完整副本，绑定结局自己的 PlayerController 与 PlayerInputReader。结局没有 InteractionController，动作键显示“疾跑”；移动 2 字、疾跑 2 字，新增功能文字共 4 字。仍由原 View 的暂停/失焦/玩家禁用门控隐藏和清理，死亡选择、诗文与 CG 不叠加控件。
 
 没有新增运行时组件或更改原控件样式。安装脚本逐块核对仅新增 41 个序列化块及结局 Canvas 的一个子引用，原碰撞、阶段、存档与已有 UI 块保留。构建报告与实际 Windows 启动检查存于 `output/APrioriRelease_20261018`；Android/iOS 真机触摸仍需设备验收。
+
+## 2026-10-22 手机界面修复
+
+本节覆盖上文“原感官行不移动”的历史范围。新增 `SafeAreaLayout` 分别挂在标题 UI、主场景 Game HUD、结局 MenuOverlay，指定操作/文字根随安全区调整锚点，原背景与黑幕不缩小。它不挂在会隐藏的手机输入层；暂停打开时菜单仍可用。主场景暂停按钮改为右上固定 96×96，避免宽屏下原拉伸尺寸变成负数。四感官行与摇杆/动作键使用同一安全区，但分别由常驻布局和原 MobileControlsView 管理，避免重复缩进。
+
+Player Settings 仅允许左右横屏，Android 自动旋转行为为 Sensor。手机四感官教学使用“点击对应感官按钮，开启/关闭”，桌面保留数字键提示；六秒上限、暂停/字幕期间停止计时、读档已有感官不补课均保持。实际接线、组件生命周期和类图见 [CurrentArchitecture.md](CurrentArchitecture.md) 的“手机界面修复”。
+
+`MobileUiLayoutChecks.RunBatch` 检查场景接线及布局回归；`PlayerSprintPreview.RunMobileUiBatch` 覆盖1280×720、2340×1080、2400×1080、2048×1536，每种疾跑/交互两种状态，并将暂停按钮和四感官纳入安全区硬性检查。新增测试不代替移动端构建和真机验收。

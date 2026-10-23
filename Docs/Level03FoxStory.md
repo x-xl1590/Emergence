@@ -6,12 +6,13 @@
 
 | 组件 | 职责 | 主要依赖 |
 | --- | --- | --- |
-| `Level03FoxStory` | 选择狐狸台词，记录成功坠落，排队落地独白，触发真气味/最后叫住及告别音乐阶段，兼容旧嗅觉存档 | 原 `SingingNpc`、`DialogueFlow`、`ScentMarker`、七个剧情记录及一个音乐记录、`PlayerRespawn`、`Health`、`LevelFlow` |
+| `Level03FoxStory` | 选择狐狸台词，记录成功坠落，触发真气味独白与最后叫住，兼容旧嗅觉存档 | 原 `SingingNpc`、`DialogueFlow`、`ScentMarker`、七个完成记录、`PlayerRespawn`、`LevelFlow` |
 | `NpcDialogueOverride` | 提供单个 NPC 的可选会话内容 | `SingingNpc.GetConversationLines` |
 | `DialogueFlow` | 会话输入、暂停、逐句推进、镜头与 UI 归还 | 原玩家、感官、生命、`NpcDialogueView` |
-| `Level03FallComicSequence` | 三条假路首次成功坠落前将新 PSD 原画四格依次淡入；后续仍接受原过渡但跳过 CG | `CheckpointTransferSequence`、原 `PlayerRespawn`、原 `Level03FoxStory.FallCount` |
+| `Chapter03EntranceSequence` | 第二关进入第三关的黑场、狐狸诗句与声音表现；雪行原画已移到第一关进入第二关 | 入口 `RespawnTransition`、原音频服务、独立演出 UI |
+| `Level03FallComicSequence` | 三条假路每次坠落时显示完整 `Original_02` 漫画 | `CheckpointTransferSequence`、原 `PlayerRespawn` |
 | `ICheckpointTransferStory` | 将真实传送提交结果交给本关剧情，并读取本次落地文字 | `OnTransferCommitted`、`GetTransferMessages` |
-| `Level03FoxChant` | 第三关地图恢复后先响吟唱，再逐句淡入金字；交互前可近距离续播，正文与演出让位 | 原 `SoundEmitter` / `SfxManager`、感官、检查点、专用 `ScreenTextPresenter` |
+| `Level03FoxChant` | 实际交互前，靠近狐狸时显示独立歌词；其他正文或演出出现时让位 | 原 `SoundEmitter`、感官、距离、专用 `ScreenTextPresenter` |
 | `NpcDialogueAudioFeedback` | 狐狸发言时循环笑声，主角发言或会话结束时停止 | 原对话状态、听觉和音效设置 |
 | `GameSaveController` | 保存、恢复原检查点和永久完成记录 | 原 `SaveIdentity`、`DialogueTrigger.Completed`、`SaveData` |
 
@@ -21,55 +22,52 @@
 
 ```mermaid
 flowchart TD
-    L02[第二关原出口] --> R[原 PlayerRespawn]
-    R --> E[原第三关入口过渡与坐标]
-    E -->|揭幕恢复游玩| Chant[Level03FoxChant 音乐后金字]
-    B[三条原假路 LevelEnd] --> R
+    L02[第二关原出口] --> R[PlayerRespawn]
+    B[第三关三条假路原出口] --> R
+    R --> E[第三关入口目标 RespawnTransition]
+    E --> ES[Chapter03EntranceSequence]
+    ES --> EC[原画取景与狐狸诗句]
+    EC --> ET[提交第三关入口坐标]
     R --> U[雪洞目标 RespawnTransition]
     U --> C[Level03FallComicSequence]
-    C --> Q{原 FallCount 为 0?}
-    Q -->|是| P[新 PSD 原画四格]
-    Q -->|否| CT[原 CommitTransfer]
-    P --> CT
+    C --> P[完整坠落漫画]
+    P --> CT[原 CommitTransfer 提交雪洞坐标]
     CT --> S[Level03FoxStory]
-    S --> F[原七个剧情完成记录]
+    S --> F[七个 DialogueTrigger 完成记录]
     F --> SAVE[原 GameSaveController]
-    S -->|第一次| T[原黑幕字幕]
-    S -->|第二次起揭幕后| Temp[临时 DialogueTrigger 无存档身份]
-    Temp --> FLOW[原 DialogueFlow]
-    S -->|狐狸会话| FLOW
-    FLOW --> UI[原半身立绘与对话框]
+    S --> M[当次坠落独白]
+    M --> T[原 ScreenTextPresenter]
+    S --> D[本狐狸 NpcDialogueOverride]
+    D --> FLOW[原 DialogueFlow]
+    FLOW --> UI[原半身立绘与逐字对白]
+    FLOW --> F
     SC[原真气味 ScentMarker] --> S
-    S -->|最后叫住实际开始| MF[告别音乐 DialogueTrigger 加 SaveIdentity]
-    MF --> SAVE
-    MF --> DIR[原 GameplayAudioDirector]
-    DIR --> MUSIC[原 MusicManager 连续播放]
 ```
 
 ## 入口演出与假路坠落
 
-两个入口共用原 `PlayerRespawn`，目标点和内容独立。
+两个演出共用原 `PlayerRespawn`，但目标点和配置独立。
 
 | 用途 | 原入口 | 目标 | 配置 |
 | --- | --- | --- | --- |
-| 第二关进入第三关 | `LevelEnd 1920853634` | `Transform 521232174`，世界 `(69.48, 55)` | 原 `RespawnTransition 521232177`；`Chapter03Entrance` 为空、Messages 为空、Hold 为 0 |
-| 第三关三条假路坠落 | `639287598`、`1066397534`、`947283458` | `Transform 1557322336`，世界 `(142.8, -2.5)` | `RespawnTransition 1557322339` 与同目标 `Level03FallComicSequence` |
+| 第二关进入第三关 | `LevelEnd 1920853634` | `Transform 521232174`，世界 `(69.48, 55)` | `RespawnTransition 521232177` 的 `_chapter03Entrance` 引用 `Chapter03EntranceSequence` |
+| 第三关三条假路坠落 | `639287598`、`1066397534`、`947283458` | `Transform 1557322336`，世界 `(142.8, -2.5)` | `RespawnTransition 1557322339` 与同目标上的 `Level03FallComicSequence` |
 
-第三关入口旧黑场狐狸对话框及立绘层级已经移除。原过渡提交入口坐标并完全揭幕后，`Level03FoxChant` 先响吟唱 1 秒，再显示金色得意体、无框无描边的四句诗，每句整句淡入/停留/淡出；玩家可正常移动。该流程不计坠落或狐狸交互，详见 [地图内狐狸吟唱](Chapter03Entrance.md)。第一至第二关雪行 CG 保留原流程。
+第三关入口保留原流程：`Begin` 接续上一关配乐，原过渡黑幕盖住世界，`Play` 展示原画并由底部向顶部取景，接着在黑场显示狐狸诗句；只有 `Completed` 成功后才提交入口坐标，随后 `Clear` 并通过原过渡渐出。入口演出不计坠落次数，也不算玩家已经和狐狸交互。
 
-假路首次坠落为：原黑幕 → 新 PSD 四格依次浮现 → 原 `CommitTransfer` → `OnCommitted` 标记成功坠落 → 原第一次黑幕台词 → 原揭幕。漫画按踩裂冰面、跨格坠落、惊叫特写、地下落地顺序叠加，开始时间为 0 / 1.6 / 3.4 / 5.2 秒，各格淡入 .35 秒，完整页停留 2.2 秒；整页等比限制在安全区宽高 80%，共享白纸底，跨格人物完整保留。资源和参数详见 [第三关 PSD 坠落漫画](Level03FallComic.md)。
+假路坠落流程为：原黑幕 → `PlayBeforeCommit` 完整漫画 → `CommitTransfer` → `OnCommitted` 标记本次坠落 → 读取对应阶段的独白 → 原渐出。漫画直接引用 `Level01_ComicOriginal_02.png`，保持完整 UV、原比例和居中位置，最大宽高为安全区的 80%，不分格裁断跨框人物。
 
-保留原首次规则：`FallCount > 0` 后不再播 CG，但 `CanPlay` 仍接受三条原假路及同检查点重复坠落，继续原传送和计数。第二次起 `GetTransferMessages` 返回空，等原黑幕完全揭开、玩家存活且 Flow 空闲后累计 .15 秒，通过原对话框显示本次括号独白；第四次及以后重复第三段。首次 CG 取消、源失效或死亡不提交、不计数；普通死亡/重试/读档不启动本演出。
+`Level03FallComicSequence` 只接受序列化的三个原假路 `LevelEnd`。同一假路再次进入、目标已经是当前检查点时，也可以播放。取消、组件失效或死亡导致演出未完成时，不提交传送、不计数、不播放落地独白。结束与禁用均通过原清理流程解除本次遮幕和暂停。
 
-雪洞目标不复用第三关入口诗句。所有暂停、移动许可和检查点提交仍归原 `PlayerRespawn`；没有新增全局状态或传送管理器。
+入口目标不挂假路漫画，雪洞目标不复用入口演出。入口现有的 `Begin / Play / Completed / Clear` 路径必须保留。
 
 ## 剧情阶段与完整文案
 
-阶段按成功坠落次数计算，不要求三个不同的门，也不强制先走哪一条路。第三次以后次数封顶；只有首次成功坠落前播放 CG。第二次起在落地揭幕后通过原对话框呈现内心独白，不再放进黑幕；第四次起重复第三段。以下“我”为主角，“阿鲁姆”为狐狸的显示名。
+阶段按成功坠落次数计算，不要求三个不同的门，也不强制先走哪一条路。第三次以后次数封顶，但每次假路坠落仍播放 CG。以下“我”为主角，“阿鲁姆”为狐狸的显示名。
 
 ### 引路吟唱
 
-地图恢复后的入场吟唱和交互前歌词使用以下四句原文，显示时各包一对中文双引号：
+入口演出和交互前歌词使用以下四句原文：
 
 > 它落在凶手的手上，和孩子金色的头上
 >
@@ -79,7 +77,7 @@ flowchart TD
 >
 > 用遗忘与睡眠的裹尸布覆盖了整个世界。
 
-入场会先用原 SfxManager 播放同一吟唱素材，进入原狐狸声源范围后交还空间声源。交互后清空歌词并停止本 NPC 的持续吟唱。素材与歌词共同表现，不将其描述为四句文本的逐字录音。
+靠近狐狸时的歌词只在实际交互前显示；交互后清空，并停止本 NPC 的持续吟唱。现有真实雪地吟唱素材与歌词共同表现，不将其描述为四句文本的逐字录音。
 
 ### 初见：0 次坠落
 
@@ -98,18 +96,19 @@ flowchart TD
 
 | 说话人 | 台词 | 主角立绘 |
 | --- | --- | --- |
+| 阿鲁姆 | 哦呀，你怎么还能回来 | — |
 | 我 | 你这个骗子 | 生气 |
 | 阿鲁姆 | 哦呵呵，抱歉抱歉，我刚才记错了，是右边那扇门才对（奸笑） | — |
 
-原来此处过早揭示真气味方向的第四句不再出现。真气味的判断按最新要求在任意阶段踩到正确红色路径即可触发。
+原来此处过早揭示真气味方向的第四句不再出现。真气味的判断在第三次返回并完整听完狐狸最终对话后触发。
 
 ### 第二次坠落与“狐狸2”
 
-落地揭幕后，原对话框按两句依次显示：
+落地独白按两句依次显示：
 
-> （可恶，又掉下来了，那个狐狸精果然在骗我！）
+> 可恶，又掉下来了，那个狐狸精果然在骗我！
 >
-> （不会吧，又要走一次迷宫了吗！）
+> 不会吧，又要走一次迷宫了吗！
 
 | 说话人 | 台词 | 主角立绘 |
 | --- | --- | --- |
@@ -120,15 +119,15 @@ flowchart TD
 
 ### 第三次坠落与“狐狸3”
 
-落地揭幕后，原对话框按四句依次显示：
+落地独白按四句依次显示：
 
-> （呃呃啊啊啊啊！我怎么会在同一个地方摔三次啊！！！）
+> 呃呃啊啊啊啊！我怎么会在同一个地方摔三次啊！！！
 >
-> （这个该死的狐狸我出去扒了他的皮！）
+> 这个该死的狐狸我出去扒了他的皮！
 >
-> （不会吧，又又又要走一遍！）
+> 不会吧，又又又要走一遍！
 >
-> （饶了我吧！）
+> 饶了我吧！
 
 | 说话人 | 台词 | 主角立绘 |
 | --- | --- | --- |
@@ -139,11 +138,11 @@ flowchart TD
 
 ### 真气味线索与最后叫住
 
-玩家在任意坠落阶段开启嗅觉并踩到真实红色气味路径后，主角独白为：
+玩家满足第三阶段条件并踩到真实气味路径后，主角独白为：
 
-> （是和刚才一样的脚印，并且通向了远处的围墙，这只狐狸又在骗我。）
+> 是和刚才一样的脚印，并且通向了远处的围墙，这只狐狸又在骗我。
 
-独白完整结束后，玩家仍在正确路径上且听觉开启，狐狸直接叫住她：
+独白完整结束后，玩家实际离开一小段距离，狐狸再叫住她：
 
 | 说话人 | 台词 | 主角立绘 |
 | --- | --- | --- |
@@ -155,7 +154,7 @@ flowchart TD
 
 显式生气立绘只用于表中标为“生气”的主角句。其余主角句继承原默认半身图；狐狸立绘继承 `SingingNpc.Portrait`，不改现有半身布局职责。
 
-## 七个剧情记录与告别音乐记录
+## 七个存档标志
 
 | 记录 | 提交时机 |
 | --- | --- |
@@ -166,11 +165,10 @@ flowchart TD
 | `FoxFinalDialogue` | 第三阶段狐狸对话完整结束，且全过程听觉有效 |
 | `ScentClue` | 真实气味路径上的主角独白完整结束 |
 | `LastWarning` | 最后叫住的混合对话完整结束，且全过程听觉有效 |
-| `DepartureMusicStarted` | 最后叫住的会话实际开始且听觉有效；取消对白不回退 |
 
-原七个剧情记录与新增告别音乐记录均使用原 `DialogueTrigger` 与 `SaveIdentity`：GameObject 和脚本保持启用，`BoxCollider2D` 禁用。关闭整个 `DialogueTrigger` 会让原 `DialogueFlow` 取消区域对白，因此不能这样配置。
+七个记录使用原 `DialogueTrigger` 与 `SaveIdentity`：GameObject 和脚本保持启用，`BoxCollider2D` 禁用。关闭整个 `DialogueTrigger` 会让原 `DialogueFlow` 取消区域对白，因此不能这样配置。
 
-记录在场景中预先序列化，供 `GameSaveController.Awake` 收集。完成时调用 `MarkCompleted`，通过原事件标脏并在帧末保存；读档由原 `RestoreCompleted` 恢复。持久数据仍是 `SaveData.Objects[].DialogueCompleted`，无需新增存档格式、第二份计数文件或全局状态。告别音乐记录的稳定 ID 为 `8328ce63a81b4d81b46c7022d99ef65a`；它只决定曲目阶段，不增加坠落次数。第二次起每次落地对白另用无 SaveIdentity 的临时令牌，不进入这些持久记录。
+记录在场景中预先序列化，供 `GameSaveController.Awake` 收集。完成时调用 `MarkCompleted`，通过原事件标脏并在帧末保存；读档由原 `RestoreCompleted` 恢复。持久数据仍是 `SaveData.Objects[].DialogueCompleted`，无需新增存档格式、第二份计数文件或全局状态。
 
 返回落点 `Transform 334121949` 自身必须带独立 `SaveIdentity`。父对象已有的旧 ID 保留；原保存器要求当前检查点对象直接带 ID。
 
@@ -192,17 +190,15 @@ flowchart TD
 
 `SingingNpc.OnEnable` 先取得原声源并尝试启动；只有此次启动未成功时，才在下一个稳定 Update 补试一次，之后清除待启动标志。开始交互或禁用 NPC 会取消补试，已经被 Story 禁用的声源不会被重新启用。歌词仍要求原声源真实处于循环状态，不通过放宽显示条件掩盖声音未启动。
 
-Story 在 Awake 从已有玩家缓存 Health，OnEnable 订阅会话、感官及死亡/复活事件，OnDisable 解订阅并清理待播落地对白。首次交互标记 `MetFox`，停止并禁用本 NPC 的持续 `SoundEmitter`，后续会话结束不会重新开始吟唱。读档恢复完成记录后也检查该状态，不仅在 Awake 检查一次。无听觉会话可消费 `MetFox`，但不能消费 `FoxFinalDialogue` 或 `LastWarning`；会话中外部关闭听觉也不算完整听过。
+Story 在 OnEnable 订阅会话、感官和线索完成事件，OnDisable 解订阅。首次交互标记 `MetFox`，停止并禁用本 NPC 的持续 `SoundEmitter`，后续会话结束不会重新开始吟唱。读档恢复完成记录后也检查该状态，不仅在 Awake 检查一次。无听觉会话可消费 `MetFox`，但不能消费 `FoxFinalDialogue` 或 `LastWarning`；会话中外部关闭听觉也不算完整听过。
 
-真气味独白只要求嗅觉开启、玩家距原真实路径不超过 `.35`，不要求坠落次数、已认识狐狸或 `FoxFinalDialogue` 完成。通过 `DialogueFlow.TryBeginRegion` 读独白，`requiresVision=false`，关闭视觉仍可阅读。已开始的独白沿用原会话取消语义，不因外部关闭嗅觉新增全局取消规则。
+真气味独白要求同时满足：`FallCount >= 3`、`FoxFinalDialogue` 已完成、嗅觉开启、玩家距原真实路径不超过 `.35`。通过 `DialogueFlow.TryBeginRegion` 读独白，`requiresVision=false`，关闭视觉仍可阅读。已开始的独白沿用原会话取消语义，不因外部关闭嗅觉新增全局取消规则。
 
 一次访问只有成功发起后才锁定。取消后站在路径上不会立即重开；离路径超过 `.45`（含 `.1` 滞后）或 `PositionRevision` 改变后才允许重新访问。普通暂停和关闭感官不清除此锁。
 
-独白完整结束后仍在正确路径内且嗅觉/听觉开启，即发起原叫住对话，不再要求额外移动 `.15` 或距狐狸8格内。警告成功发起也锁定本次访问；取消/中途听觉失效后必须离开 `.45` 再进入才重试，原地不重播。传送、死亡、读档和全局暂停期间禁止启动；`PositionRevision` 改变清本次访问，异地不能叫住。已完整结束的 `LastWarning` 沿用原存档一次性，不因重复踩线刷屏；真出口仍无新增剧情锁。
+独白完成后，玩家实际位移达到 `.15`、距狐狸不超过 `8`、听觉开启，才发起最后叫住的对话。取消或听觉失效后重新记录移动起点，必须再次移动才重试。传送、死亡和读档改变 `PositionRevision` 时，只重设移动基准，不把瞬移算作离开。真出口不加剧情锁，玩家可以不听可选末段而离开。
 
-Chant 在第三关真实入场后，或交互前距狐狸不超过 `8` 且原声源循环时播放四句。听觉有效、游戏正常运行才推进；普通剧情/暂停/关听觉让位并保留当前句序，恢复后重新淡入当前句。交谈、死亡、改去其它检查点或禁用则取消；读档不补播入场。详见 Chapter03Entrance.md。
-
-第二次起的落地对白只由真实 `OnTransferCommitted` 登记，快照检查点、PositionRevision 和本次完整括号文本；等 IsTransitioning/IsRespawning 结束、健康存活、时间和音频恢复且原 Flow 空闲后计 .15 秒。临时 DialogueTrigger 先在 inactive GameObject 上配置 `isTrigger=true` 且 Collider disabled，再加组件并激活，带 DontSave、不带 SaveIdentity；完成即清理。取消/禁用令其失活，由原 Flow 仅取消自己持有的无效 region 并恢复 UI/暂停；死亡、复活/读档、位置版本变化或再度传送清掉待播，绝不从 FallCount 补播。临时令牌完成与否不会改变原坠落次数。
+Chant 只有在未交互、听觉开启、距狐狸不超过 `8`、原声源循环、游戏正常运行时顺序显示四句。普通字幕有待播内容、对话、暂停、开场、过渡或重生均清空歌词并让位。恢复后从第一句重新开始；实际交互后不恢复。
 
 ## Inspector 与地图接线
 
@@ -225,11 +221,9 @@ Chant 在第三关真实入场后，或交互前距狐狸不超过 `8` 且原声
 | `_falseBranches` | `639287598`、`1066397534`、`947283458` |
 | `_falls` | `Fall1`、`Fall2`、`Fall3` 的 `DialogueTrigger`，按次数顺序 |
 | `_metFox` / `_foxFinalDialogue` / `_scentClue` / `_lastWarning` | 对应四个记录组件 |
-| `_departureMusicStarted` | `DialogueTrigger 880310190173`，稳定音乐阶段记录 |
-| `_fallDialogueDelay` | `.15` 秒，原揭幕完成后的游玩时间 |
-| `_scentDistance` | `.35`，原路径距离判定；旧 `_departDistance/_warningHearingDistance` 仅隐藏保留序列化兼容，不参与触发 |
+| `_scentDistance` / `_departDistance` / `_warningHearingDistance` | `.35` / `.15` / `8` |
 
-八个持久记录的 `_flow` 接同一 `DialogueFlow`，`_camera` 留空，`_requiresVision=false`，禁用 Collider。`ScentClue` 可在 Inspector 保留同一条独白作为配置说明；其余记录不需要自动区域台词。
+七个记录的 `_flow` 接同一 `DialogueFlow`，`_camera` 留空，`_requiresVision=false`，禁用 Collider。`ScentClue` 可在 Inspector 保留同一条独白作为配置说明；其余记录不需要自动区域台词。
 
 ### `Level03FoxChant`
 
@@ -237,16 +231,17 @@ Chant 在第三关真实入场后，或交互前距狐狸不超过 `8` 且原声
 | --- | --- |
 | `_story` / `_fox` / `_player` / `_senses` / `_song` / `_flow` | 同一套本章对象 |
 | `_respawn` / `_worldFlow` | `1508458338` / `1508458336` |
-| `_entryCheckpoint` / `_sfx` / `_entryChantCue` | `521232174` / `554293389` / `L03_FOX_CHANT` |
-| `_ordinaryText` / `_lyrics` | 普通字幕 `1414276847` / 独立字幕 `880310190304` |
-| `_hearingDistance` / `_musicLeadSeconds` | `8` / `1` |
-| `_fadeInSeconds` / `_holdSeconds` / `_fadeSeconds` / `_gapSeconds` | `.65` / `4` / `.7` / `.4` |
+| `_ordinaryText` | 普通字幕 `1414276847` |
+| `_lyrics` | 独立字幕 `880310190304`，标签 `880310190313` |
+| `_hearingDistance` | `8` |
+| `_charactersPerSecond` / `_holdSeconds` | `8` / `2` |
+| `_fadeSeconds` / `_gapSeconds` | `.5` / `.8` |
 
-专用标签 `880310190313` 为金色得意体、独立无描边材质，中心在画面高度72%，左右各留8%；不能引用普通、死亡或转场字幕实例。整句淡入不使用打字机。原持续声源通过 `L03_FOX_CHANT` 使用真实雪地吟唱素材；狐狸交谈笑声仍由原 `FOX_DIALOGUE_LAUGH_LOOP` 绑定处理。
+专用标签使用黑色正文、下方留边；不能引用普通、死亡或转场字幕实例。原持续声源通过 `L03_FOX_CHANT` 使用真实雪地吟唱素材。狐狸交谈笑声继续由原 `FOX_DIALOGUE_LAUGH_LOOP` 绑定处理。
 
 ### `Level03FallComicSequence`
 
-挂在雪洞目标，与 `RespawnTransition 1557322339` 同对象。`_story` 引用唯一 Story，`_sources` 只接原三条假路；`_panels` 配置新 PSD 导出的四张同画布透明 Texture2D，`_page` 配完整合成图作为兼容回退。揭示时间0/1.6/3.4/5.2秒，单格淡入.35秒、整页初始淡入.25秒、最终停留2.2秒、淡出.4秒，安全区比例.8、边距24。首次门槛读取原 FallCount；没有单独“CG已播”存档。资源、回退、生命周期与逐格检查接口见 [Level03FallComic.md](Level03FallComic.md)。
+挂在雪洞目标，与 `RespawnTransition 1557322339` 同对象。`_story` 引用唯一 Story；`_sources` 只接原三条假路；`_page` 引用完整 `Original_02` Texture2D。参数为淡入 `.35` 秒、完整停留 `4.5` 秒、淡出 `.35` 秒、`_contentFraction=.8`、`_pageInset=24`。时间参数不影响原世界模拟和物理设置。
 
 ### 原地图关系
 
@@ -264,8 +259,6 @@ Chant 在第三关真实入场后，或交互前距狐狸不超过 `8` 且原声
 
 ## 验证
 
-以下为旧行为的历史验证记录（每次坠落播放 CG 的检查已被 2026-10-18 首次播放规则取代，并非本次验证结果）。
-
 隔离 Unity 2022.3.62f3 实际 Play 专项 v3：328 PASS / 0 FAIL / 0 Error。运行时使用与待合入主工程相同的 17 份候选文件；未保存测试场景、未写正式存档或 PlayerPrefs。
 
 - 三条假路均通过原 Rigidbody2D 实际移动穿过门框，再由后方原裂缝 Trigger 开始过渡。三路目标、触发范围和原重生坐标不变。
@@ -278,36 +271,27 @@ Chant 在第三关真实入场后，或交互前距狐狸不超过 `8` 且原声
 
 早期 v1/v2 的歌词失败已定位为原 NPC 启用阶段持续声源未成功启动。修复只在 OnEnable 的原 StartLoop 未成功时下一帧补一次启动，交谈/禁用取消，未改听觉条件或强制不断重开声源；v3 已通过真实歌词与会话检查。
 
-历史歌词 v4 为 15 PASS / 0 FAIL / 0 Error，当时验证的是下方黑字打字机；该表现已被地图内金字整句淡入替代，不能作为当前金字或本次坠落改动的验收。
+歌词截图的专项短检结果另记：v4 为 15 PASS / 0 FAIL / 0 Error；等待原 8 字/秒实际显现六字后截图，已目视确认下方纯黑歌词可见且不遮挡角色，普通字幕让位及恢复通过。此次只补视觉检查，运行时代码未变。
 
-边界：测试为功能专项，临时关闭了无关敌人、弹幕、听觉噪声和自动区域对白，测试入口用原 TryRelocate 定位。未逐格走完整个迷宫、未进行完整游戏通关或目标平台构建。当前第二关进入第三关已改为揭幕后音乐与金字，配置和独立验收入口见 Chapter03Entrance.md；旧 Chapter03EntranceSequence 黑场对白不再挂场景。现有吟唱音轨配文字并非新增的逐字配音，最终听感仍可在主工程完整试玩中调整。
+边界：测试为功能专项，临时关闭了无关敌人、弹幕、听觉噪声和自动区域对白，测试入口用原 TryRelocate 定位。未逐格走完整个迷宫、未进行完整游戏通关或目标平台构建。第二关入口 Chapter03EntranceSequence 的现有独立验收见 Chapter03Entrance.md；本次保留其 Begin/Play/Completed/Clear 并核对目标互不混用，未再完整重播该入口长演出。现有吟唱音轨配文字并非新增的逐字配音，最终听感仍可在主工程完整试玩中调整。
 
 
 最终结果须分别记录：编译与接线检查；第二关进入第三关入口演出；三条假路实际坠落、同门重复和取消；各阶段全文及立绘；吟唱与歌词让位；气味访问锁与最后叫住；实际死亡与返回；原存档保存/重载；三种旧档最低次数兼容。完整迷宫通关、平台构建和未执行的检查必须明确标为未验证，不把接线等同于通过。
 
 
-## 用户指定的雪地音乐与告别连续配乐（2026-10-18）
+## 用户指定的雪地音乐（2026-10-18）
 
 三份桌面 MP3 与已有 AudioCatalog 文件 SHA256 完全一致，复用原 Clip/GUID，不重复导入。
 
 | 文件 | Cue | 实际时机 |
 | --- | --- | --- |
-| 第二次见狐狸CG.mp3 | `BGM_L03_FOX_REUNION_CG` | 保留首次掉洞返回的原单次会话用途；会话内不逐句重启 |
-| 第二次见狐狸CG.mp3 | `BGM_L03_FOX_DEPARTURE_LOOP` | 最新指定：最后叫住开始循环，取消对白后继续，延续到第四关入场CG与落地后 |
+| 第二次见狐狸CG.mp3 | `BGM_L03_FOX_REUNION_CG` | 首次掉洞返回、`FallCount == 1` 时再次与狐狸交谈；会话内不逐句重启 |
 | 雪地地下.mp3 | `BGM_L03_UNDERGROUND_SNOW` | 洞底迷宫房间的循环 BGM；视觉关闭且嗅觉开启仍使用本曲 |
-| 雪地吟唱.mp3 | `L03_FOX_CHANT` / `NPC_SNOWMAN_CHANT` | 第三关揭幕后诗句及狐狸世界声场；交互后狐狸持续吟唱停止 |
+| 雪地吟唱.mp3 | `L03_FOX_CHANT` / `NPC_SNOWMAN_CHANT` | 沿用原入口诗句及狐狸世界声场；交互后狐狸持续吟唱停止 |
 
 `Level03FoxStory.OnConversationStarted` 仅在 stage 1、能听见且非末段警告时向原 `_reunionMusic` 请求一次。会话正常结束、取消和 Story.OnDisable 都调用 Stop；Endpoint 自身在听觉关闭或禁用时释放。重开听觉不会在同次会话补叠请求。原 `GameplayAudioDirector` 与 `MusicManager` 决定优先级、音乐音量、交叉淡化及房间恢复；狐狸笑声仍走原音效声部，不新增 AudioSource。
 
-地下绑定使用主检查点 `43809565`，实际洞底 `1557322336` 为其子节点；原 `RoomMusicBinding.Matches` 已覆盖，地下继续使用《雪地地下》。第二关和地下房间不因本次告别循环改曲。
-
-最新告别循环复用已导入 Clip（GUID `268cfa7aa0495719a9d657a846babbab`），新 Cue `BGM_L03_FOX_DEPARTURE_LOOP` 为 loop=true、volume=.38；旧 `BGM_L03_FOX_REUNION_CG` 仍为非循环。实际最后叫住开始且 CanHear 时，Story 标记 `_departureMusicStarted`。正常结束、取消、Story禁用不会撤销这一已持久化音乐阶段；声音实际许可仍由原 Director 计算，关闭听觉静音，用户暂停仍暂停。
-
-`GameplayAudioDirector.RoomMusicBinding` 的 `_storyMusicStarted/_storyMusicCue` 在原解锁/听觉门控之后、感官变体之前选择音乐。第三关地上绑定 `_checkpoint=766638035`、附加 `334121949`，告别前保留原 normal 和 `_smellCue`，告别后剧情 Cue 优先；第四关工厂 `_checkpoint=2075100963`、附加 `1973909053` 的 normal 使用同一告别 Cue。两者 `_transferContinuousCue` 均为该 Cue：只有原 IsTransitioning 时临时允许跨 Listener 暂停继续，普通暂停没有该许可。同 ID 的 Play 只更新暂停许可，不重置进度，因此从第三关告别、第四关入场 CG 到工厂揭幕后保持同曲接续。
-
-新音乐记录 `DialogueTrigger 880310190173` 位于原记录父节点，Collider禁用、组件启用、Flow接 `1703722153`、空行、requiresVision=false、无camera；同对象 SaveIdentity 为 `8328ce63a81b4d81b46c7022d99ef65a`。原保存器在 Awake 收集并保存，不新建存档格式。旧档已有 LastWarning 完成时，在读档/游玩稳定后补记音乐阶段，不重播对白。死亡/重生、重新进入地下或离开这些房间仍由原房间与听觉选择接管。
-
-本次无新增 MonoBehaviour、AudioSource 或音乐管理器。未改三条假路、正确出口、碰撞、原脚本/meta GUID 或其它关卡玩法。
+地下绑定使用主检查点 `43809565`，实际洞底 `1557322336` 为其子节点；原 `RoomMusicBinding.Matches` 已覆盖。只改此地下绑定的 normal cue 并清空第二关 smell 覆盖。地上狐狸区域和进入本章的过场仍延续第二关主题，地下则用这次明确指定的曲目。没有修改剧情记录、台词、存档格式、地图或出口条件。
 
 正确出口的隐蔽雪岩/雪松与通行核对见 [雪地隐蔽通路](Level03HiddenPassage.md)。
 
@@ -316,32 +300,8 @@ Chant 在第三关真实入场后，或交互前距狐狸不超过 `8` 且原声
 
 新增原创程序合成 `Assets/Audio/Level03Ice/Level03_IceFracture.wav`，1.45秒、48kHz立体声PCM16，无外部采样；包含主裂、分叉脆响和碎冰尾音，峰值-3.5dBFS且无削波。复用 `ICE_CAVE_COLLAPSE` 和现有 `AudioCueEndpoint 88000000000000214`，音量0.6、非循环、需听觉，勾选Ignore Listener Pause。音效仍由原SfxManager及音效滑条控制。
 
-`CheckpointTransferSequence.OnStarted` 是默认空的可选表现接点。原PlayerRespawn只在入口校验通过、占用IsTransitioning后、Cover前调用一次；拒绝和同帧重复不调用。Level03FallComicSequence的 `_fractureAudio` 显式引用上述Endpoint，起声后仍沿用原遮黑与成功提交；首次显示新PSD逐格CG，后续跳过CG但冰裂仍由同一入口播放。PlayBeforeCommit仅ResetVisual，不截断音效尾部；Clear、OnDisable/OnDestroy、源门失效或取消停掉owner声部；Endpoint在听觉关闭时停声，不补播。
+`CheckpointTransferSequence.OnStarted` 是默认空的可选表现接点。原PlayerRespawn只在入口校验通过、占用IsTransitioning后、Cover前调用一次；拒绝和同帧重复不调用。Level03FallComicSequence的 `_fractureAudio` 显式引用上述Endpoint，起声后仍沿用0.6秒遮黑、原整页CG、传送和剧情计数。PlayBeforeCommit仅ResetVisual，不截断音效尾部；Clear、OnDisable/OnDestroy、源门失效或取消停掉owner声部；Endpoint在听觉关闭时停声，不补播。
 
 仅原三条假路639287598/1066397534/947283458通过白名单触发；不改变门、裂缝、碰撞范围、落点、正确出口、普通死亡或存档。没有新增运行时类、AudioSource或全局管理器。
 
 实际隔离Unity Play专项：145 PASS / 0 FAIL / 0 Error；含三门真实物理触发、同门再次、听觉关闭、六种清理条件、正确出口与实际死亡。没有保存主场景或写正式存档/PlayerPrefs；此结果仅覆盖冰裂音及原坠落衔接，不代表全流程通关或目标平台构建。
-
-## 本次验证边界
-
-新 PSD 逐格 CG 底层隔离 Play 有133项通过。后续专项已实测首落CG门槛、第二/三次揭幕后0.15秒的原框括号独白，以及最后叫住起循环曲、取消后继续、跨第四关完整CG/落地同音源进度连续。普通暂停、听觉开关、循环回环和原记录/检查点恢复通过；首轮两项测试漏开启听觉，修正测试后补测61项全部通过、运行错误0，没有为此改实现。具体证据见工作目录 Validation/Followup 与 FollowupCorrected，不能将历史328/15/145项视为新增功能验收。
-
-独白时 NpcDialogueView 按主角Image实际绘制矩形临时增加正文左margin，避开4:3画面里的立绘；普通NPC会话、隐藏及禁用恢复原margin，窗口变化重新计算，无新Inspector字段，不改字体/字号/场景布局。此项另做真实截图与恢复验证。
-
-测试临时关闭无关危险与自动对白；嗅觉线索用原完成令牌安排状态，读档专项使用原RestoreCompleted/RestoreCheckpoint路径，未执行完整存档菜单/跨进程读档、完整迷宫通关或目标平台构建。
-
-
-## 狐狸笑声不再无限重复（2026-10-18用户确认）
-
-问题是旧_speakingLoopCue在DialogueFlow.IsReading期间一直PlayLoop，文字打完后等待按键仍属于IsReading，因此同一句无限重复。当前唯一狐狸binding（NpcDialogueAudioFeedback906990372，npc88000000000000009）清空_speakingLoopCue与_lineCues，仅_conversationStartCue指向FOX_DIALOGUE_LAUGH_ONCE。新cue复用原笑声Clip GUID4ad8d2b93bc4456c964b2937923c9815，volume .6、loop=false，原音频未重剪。
-
-最新修复改为整段会话第一次狐狸发言只请求一次；后续台词与听觉刷新均不重播，主角说话/取消/结束/关闭听觉/禁用立即StopOwner。完整结束后再次交互才可再响一次。NpcDialogueAudioFeedback移除PlayLoop及逐帧恢复循环分支；旧_speakingLoopCue字段保留序列化兼容，非空时仅作为一次会话引子并抑制后续逐句音。旧FOX_DIALOGUE_LAUGH_LOOP条目保留，但兼容入口也只用PlayOneShot；雪人和其它NPC绑定不改。持续到第四关的BGM_L03_FOX_DEPARTURE_LOOP是独立音乐用途，仍然循环。
-
-
-上一版逐句单次语音与独白布局隔离Play：97 PASS / 0 FAIL / 0运行错误。真实等待原笑声音轨完整播完后再多等1秒，当前句持续等待按键而不重播；换狐狸句只播一次，主角接话/结束/取消/关闭听觉/禁用均清掉owner声部，独立BGM保持循环。16:9与4:3逐一显示二、三次掉落全部6句，括号/正文均可见，避免立绘遮挡，普通会话/隐藏/禁用恢复原margin。测试边界同上。同期新增的26个Inspector剧情字段与场景配置完整保留，编译双目标通过。
-
-
-2026-10-18整段笑声追加隔离Play：45 PASS / 0 FAIL / 0运行错误，含换第二/第三句不重播、听觉刷新不重播、关闭/取消清理、旧loop序列化配置迁移为一次引子，以及BGM独立保持。此结果覆盖语音专项。正确路径追加隔离Play：163 PASS / 0 FAIL / 0运行错误，0/1/2/3次坠落且最终狐狸对白记录始终未完成，使用原Motor从近/中/远端真实走入，原地衔接独白/警告/BGM；完成不重复、取消离开重入可重试、嗅觉/听觉门控、真实死亡与重定位后异地不触发均通过。初轮测试中段准备点未考虑玩家真实碰撞范围，修正测试入口的真实包围盒/扫掠后通过，没有为此修改地图或运行时代码。所有测试零场景保存/正式存档/PlayerPrefs写入；未做完整关卡通关或构建。
-
-
-2026-10-18笑声时长：当前FOX_DIALOGUE_LAUGH_ONCE及旧兼容FOX_DIALOGUE_LAUGH_LOOP均配置_startSeconds=0、_endSeconds=2，复用现有AudioCuePlayback片段结束逻辑，只播放原素材前2秒。原MP3/GUID保留；整段会话一次、后续句子/听觉刷新不重播及BGM持续规则保持。已核对两个Cue与场景首句绑定；本次仅播放区间配置，未重跑完整Play或构建。

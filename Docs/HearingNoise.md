@@ -61,28 +61,3 @@
 本轮真实隔离Play结果与未验证范围见任务交付报告；未操作主编辑器、未写正式存档或PlayerPrefs。
 
 本轮验证：49 PASS / 0 FAIL / 0 Error。仅本次音频/听觉相关专项，未代表全流程通关或最终平台构建。
-
-
-## 守卫引导对白期间的雪鸮叫声（2026-10-19）
-
-原 `DialogueFlow.AcquirePause` 会暂停世界和 AudioListener，原 `HearingNoisePresenter` 随之暂停，因此“那个就是守卫吗，好吵……”引导期间没有叫声。本次仅为该引导增加表现声部；不让所有世界声音绕过暂停。
-
-- `Level02SnowOwlDialogueAudioFeedback` 挂原守卫 `DialogueTrigger` 对象（GameScenes 文件ID1724093286），原触发器组件1724093289、原Flow1703722153、玩家Senses817159307、原SfxManager554293389。没有改变触发条件、原文、镜头或一次性完成记录。
-- 新只读 `DialogueFlow.ConversationRegion` 提供当前原触发器，观察器必须与自身Trigger相等且Flow处于IsReading才发声。只认场景引用，不按文字或世界坐标猜测，因此其他NPC/独白不响。
-- `SfxLibrary` 专用非循环cue `L02_OWL_GUIDE_CALL` 复用 `Assets/Audio/Level02Owl/Level02_OwlCall.wav` 原0.93秒叫声，局部音量0.9、优先级24、pitch=1；完整播放后间隔0.2秒再叫，约1.13秒一声，等待继续按键时也持续。没有变速、变调、叠音或重新剪素材。
-- Awake缓存自身Trigger；OnEnable订阅玩家感官；LateUpdate只读实际阅读状态和未缩放时间，调用原SfxManager.PlayOneShot，由自身组件作为owner、仅其声部ignoreListenerPause。音量仍经原管理器与音效滑条；关闭听觉立即停声，原怪物与负荷仍被冻结。
-- 对白结束/取消、其他触发器开始、Flow/Trigger/组件/Sfx禁用、感官或管理器引用更换时清理自身owner；OnDisable成对退订，OnDestroy兜底停声。只读引用和局部播放时钟不进入存档。
-- 正常游玩继续使用原HearingNoisePresenter、20秒负荷、2.4→0.12秒间隔及原听觉规则。狐狸整段一次笑声、音乐、死亡/重生和其他关卡保持原实现。
-
-Inspector：只调该引导组件的Call Gap Seconds或专用cue局部Volume；不要勾Loop或提高全局音效音量。未解锁/关闭听觉时不播放，音效静音时保持用户选择。
-
-本次隔离GPU Play：71项PASS、0运行错误，观察到16次原叫声、两段狐狸会话各一次笑声。包含真实AudioSource.timeSamples在Time.timeScale=0/AudioListener.pause=true下推进、自然打字结束等待按键仍重复、听觉开关、音效滑条/静音、取消/禁用/其他区域隔离及正常完成。8.43秒实际Listener混音峰值0.629，无丢失音频帧；音量设置已还原、未保存场景或存档。专项测试为音效省略原镜头巡看并隔离AI/伤害，不代表完整关卡通关或重新构建发布包；原镜头/AI/机关文件未改。
-
-
-## 2026-10-19：第二关BGM与雪人吟唱并播
-
-第二关房间原normal误接16秒非循环L02_NORMAL_cue_file，现改已有33.25秒L02_NORMAL_loop_file；不重剪原音轨。房间音乐最终gain=.38，在手机3.5倍校准与用户滑条之后相乘，不依靠改共享cue数值来绕过手机封顶。进入其它房间和明确临时演出owner恢复RoomGain1；原对白MixGain继续另乘，不把BGM静音。
-
-SingingNpc新增KeepSongDuringConversation可选项，默认false，只有原四雪人实例true；其原SoundEmitter循环继续，不新增声源。HearingPresenter显式引用原DialogueFlow与PauseMenu，只放行当前真实对话雪人的原SourceId并且NPC仍IsTalking/Emitter仍IsLooping，其原AudioSource在对白暂停中持续吟唱；其他声源、方向、距离衰减、AI、听觉开关不变。普通用户暂停不豁免；会话结束/取消、离源、死亡、关听觉及禁用恢复原标记并释放声部，不借用或重新启用旧NPC speakingLoop音色字段。狐狸、猫头鹰及其他NPC默认行为保持。
-
-原声比较：BGM loop平均约-32.5dBFS，原吟唱约-18.9dBFS，手机距离衰减曾使约5单位处BGM高于歌声；本次把BGM作为背景层处理，并保持真实距离信息，远处歌声仍自然减弱。最终实际PCM录制与并播/循环/暂停证据见output/OpeningSoundRestore_20261019实际报告；模拟定位不等于完整玩法通关。

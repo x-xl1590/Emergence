@@ -1,0 +1,66 @@
+classDiagram
+    class AudioCue {
+        +string Id
+        +AudioClip Clip
+        +float Volume
+        +bool Loop
+        +float StartSeconds
+        +float EndSeconds
+        +float MinimumInterval
+        +int Priority
+    }
+    class MusicLibrary {
+        <<ScriptableObject>>
+        +Resolve(id) AudioCue
+    }
+    class SfxLibrary {
+        <<ScriptableObject>>
+        +Resolve(id) AudioCue
+    }
+    class MusicManager {
+        +string CurrentCueId
+        +float MixGain
+        +bool PlaybackSuppressed
+        +bool IgnoreListenerPauseForDialogue
+        +Play(id, fadeSeconds, ignoreListenerPause) bool
+        +Stop(fadeSeconds)
+    }
+    class SfxManager {
+        +int ActiveVoiceCount
+        +bool PlaybackSuppressed
+        +PlayOneShot(id, owner, hearingAllowed, ignoreListenerPause) bool
+        +PlayLoop(id, owner, hearingAllowed, ignoreListenerPause) bool
+        +StopOwner(owner)
+        +StopAll()
+    }
+    class GameplayAudioDirector {
+        +bool IsChapterAudioSuppressed
+        +bool CanHear
+        +RequestMusic(owner, cue, priority, requiresHearing, ignorePause) bool
+        +ReleaseMusic(owner)
+    }
+    class WorldAudioRelay
+    class SoundEmitter
+    class SoundField
+    class HearingPresenter
+    class AudioPreferences {
+        <<static>>
+        +float Music
+        +float Effects
+        +Changed
+        +MusicVolume(authoredGain) float
+        +EffectsVolume(authoredGain, mobileCeiling) float
+        +Flush()
+    }
+    MusicLibrary o-- AudioCue
+    SfxLibrary o-- AudioCue
+    MusicManager --> MusicLibrary
+    SfxManager --> SfxLibrary
+    GameplayAudioDirector --> MusicManager : 章节与状态选曲
+    GameplayAudioDirector --> SfxManager : 真实事件短音
+    WorldAudioRelay --> SoundEmitter : 箱子/蓄力/怪物真实状态
+    SoundEmitter --> SoundField : 发布空间声事件
+    HearingPresenter --> SoundField : 读取可听到的声源
+    HearingPresenter --> AudioPreferences : 音效增益
+    MusicManager --> AudioPreferences : 音乐增益
+    SfxManager --> AudioPreferences : 音效增益

@@ -15,10 +15,6 @@ namespace Perception.World
         [SerializeField] private float _fadeStart = 18.5f;
         [SerializeField, Min(0.1f)] private float _fadeDuration = 3f;
 
-        /// <summary>只读原序列的实际显示区间，供外部音频观察；不推进绘制或另设演出时钟。</summary>
-        public bool IsShowingAt(float flightTime) => isActiveAndEnabled && _symbols != null &&
-            _symbols.Length > 0 && flightTime >= _startDelay && flightTime < _fadeStart + _fadeDuration;
-
         public void Evaluate(float flightTime)
         {
             if (_symbols == null) return;

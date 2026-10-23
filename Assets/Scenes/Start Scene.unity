@@ -136,6 +136,7 @@ GameObject:
   - component: {fileID: 4503973}
   - component: {fileID: 4503978}
   - component: {fileID: 4503977}
+  - component: {fileID: 890022100002}
   m_Layer: 5
   m_Name: UI
   m_TagString: Untagged
@@ -176,8 +177,8 @@ MonoBehaviour:
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1920, y: 1080}
-  m_ScreenMatchMode: 1
-  m_MatchWidthOrHeight: 0.5
+  m_ScreenMatchMode: 0
+  m_MatchWidthOrHeight: 1
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
@@ -1325,9 +1326,9 @@ RectTransform:
   - {fileID: 1247345838}
   m_Father: {fileID: 2129814655}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -374, y: -382}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: -374, y: 158}
   m_SizeDelta: {x: 298.7842, y: 86.3}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &289802661
@@ -1916,9 +1917,9 @@ RectTransform:
   - {fileID: 786325815}
   m_Father: {fileID: 2129814655}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -374, y: -284}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: -374, y: 256}
   m_SizeDelta: {x: 298.7842, y: 86.3}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &388818018
@@ -4383,7 +4384,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 5a83b30bc80aaad4d8792df9bec5f2f6, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 8ca58d25b22c42e492a61df39cacbf16, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -4787,9 +4788,9 @@ RectTransform:
   - {fileID: 1881700002}
   m_Father: {fileID: 2129814655}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -374, y: -185}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: -374, y: 355}
   m_SizeDelta: {x: 298.7842, y: 86.3}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1185493980
@@ -6272,9 +6273,9 @@ RectTransform:
   - {fileID: 1917548508}
   m_Father: {fileID: 2129814655}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -374, y: -476}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: -374, y: 64}
   m_SizeDelta: {x: 298.7842, y: 86.3}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1463682015
@@ -7210,7 +7211,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 5a83b30bc80aaad4d8792df9bec5f2f6, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 8ca58d25b22c42e492a61df39cacbf16, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7966,7 +7967,6 @@ GameObject:
   - component: {fileID: 2129814655}
   - component: {fileID: 2129814657}
   - component: {fileID: 2129814656}
-  - component: {fileID: 880319100001}
   m_Layer: 5
   m_Name: Panel
   m_TagString: Untagged
@@ -8044,21 +8044,23 @@ SceneRoots:
   - {fileID: 1371213648}
   - {fileID: 466337118}
   - {fileID: 766813381}
---- !u!114 &880319100001
+
+--- !u!114 &890022100002
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2129814654}
+  m_GameObject: {fileID: 4503972}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3ec84f6c785e42d58b520759a5bc8aba, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  _buttons:
-  - {fileID: 1185493979}
-  - {fileID: 388818017}
-  - {fileID: 289802660}
-  - {fileID: 1463682014}
-  _padding: 16
+  m_Script: {fileID: 11500000, guid: b3f5d92540d84d188d749ae662eb6d52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _targets:
+  - {fileID: 2129814655}
+  - {fileID: 726525012}
+  - {fileID: 365488518}
+  - {fileID: 1234120296}
+  - {fileID: 1587336526}
+  - {fileID: 805808718}

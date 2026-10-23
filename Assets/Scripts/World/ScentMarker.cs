@@ -13,7 +13,7 @@ namespace Perception.World
         [SerializeField] private Shape _shape;
         [Tooltip("相对本对象的局部坐标，可在 Scene 中拖动。按数组顺序表达气味路径方向。")]
         [SerializeField] private Vector2[] _path = { Vector2.zero, Vector2.right * 1.5f, new Vector2(3f, 0.5f) };
-        [SerializeField] private Color _color = new Color(242f / 255f, 163f / 255f, 163f / 255f, 0.3f);
+        [SerializeField] private Color _color = new Color(0.65f, 0.3f, 0.28f, 0.3f);
         [SerializeField, Min(0.1f)] private float _radius = 0.55f;
         [SerializeField, Min(0.05f)] private float _width = 0.35f;
         [SerializeField, Range(0f, 2f)] private float _density = 1f;

@@ -11,7 +11,7 @@ namespace Perception.Level01
     {
         public enum Stage { Idle, PortraitFadeIn, BurstText, HandsFadeIn, HandsHold, HandsLight, GardenReveal, Completed, Cancelled, ComicIntro, ComicToPortrait, AfterVisionBlackout, AfterVisionText, AfterVisionReveal, EditableTimeline }
 
-        [Header("可视编排（使用 Tools/第一关 CG 编辑器）")]
+        [Header("可视编排（使用 Perception/第一关 CG 编辑器）")]
         [Tooltip("有配置时，实际图片顺序和字幕只读取此资产的启用列表；下方旧字段仅用于未接资产的历史场景。")]
         [SerializeField] private Level01CgTimeline _timeline;
         private Level01CgTimelinePlayback _timelinePlayback;
@@ -29,14 +29,18 @@ namespace Perception.Level01
         [SerializeField] private Material _material = null;
         [SerializeField] private Level01ComicSequence _comicIntro;
         [SerializeField] private GameplayAudioDirector _audioDirector;
-        private GameplayAudioDirector _requestedMusicDirector;
-        [Tooltip("音乐库的第一关视觉觉醒循环曲；仅CG配乐忽略听觉门控和演出暂停。")]
-        [SerializeField] private string _musicCue = "L01_VISION_ON_loop_file";
+        [Tooltip("保留旧场景序列化字段；第一大关现按用户要求全程静音。")]
+        [SerializeField] private string _musicCue = "";
         [SerializeField, TextArea(2, 5)] private string[] _burstMessages =
         {
-            "那些暗夜中的某种情愫在翻涌，从那立足的一小片光点开始，光开始撕扯幕帘，一瞬间光斑涌现——",
-            "整个世界螺旋摊开成了一副阳光明媚的庭院。"
+            "她触碰了光点，时间在此刻仿佛停止了。"
         };
+        [Tooltip("漫画左页出现时播放；页末等待字幕自然结束。")]
+        [SerializeField, TextArea(2, 5)] private string _comicLightMessage = "那些暗夜中的某种情愫在翻涌，从那立足的一小片光点开始；";
+        [Tooltip("第二张漫画开始时播放，按最新逐页台词对应。")]
+        [SerializeField, TextArea(1, 3)] private string _comicCourtyardMessage = "整个世界螺旋摊开成了一副阳光明媚的庭院。";
+        [Tooltip("第三张漫画从上至下平移时播放。")]
+        [SerializeField, TextArea(1, 3)] private string _comicShutterMessage = "光开始撕扯幕帘，一瞬间光斑涌现";
         [SerializeField, TextArea(1, 3)] private string _handsMessage = "（这是...我的手。我能看见了！）";
         [Tooltip("视觉 CG 揭幕后追加的黑场旁白。为空时维持原 CG 结束行为。")]
         [SerializeField, TextArea(2, 6)] private string[] _afterVisionMessages = new string[0];
@@ -63,6 +67,7 @@ namespace Perception.Level01
         private float _elapsed;
         private bool _textInterrupted;
         private bool _textSubscribed;
+        private int _lastComicPage;
 
         public Stage CurrentStage { get; private set; } = Stage.Idle;
         public bool IsPlaying { get; private set; }
@@ -91,6 +96,7 @@ namespace Perception.Level01
             ReleaseMaterial();
             _text.Clear();
             _textInterrupted = false;
+            _lastComicPage = 0;
             _text.MessageEnded += OnMessageEnded;
             if (_afterVisionText != null && _afterVisionText != _text)
             {
@@ -114,7 +120,7 @@ namespace Perception.Level01
             IsComplete = false;
             FinishedNormally = false;
             RevealRequested = false;
-            RequestMusic();
+            // 第一大关全程静音；本演出不申请配乐。
             SetStage(Stage.PortraitFadeIn);
             SetVisual(0f, 0f, 0f, 0f);
             UpdateAspect();
@@ -139,7 +145,6 @@ namespace Perception.Level01
             _timelinePlayback?.Dispose();
             _timelinePlayback = new Level01CgTimelinePlayback(_timeline, transform, _text.Label);
             IsPlaying = true; IsComplete = FinishedNormally = RevealRequested = false;
-            RequestMusic();
             SetStage(Stage.EditableTimeline);
             return true;
         }
@@ -170,8 +175,10 @@ namespace Perception.Level01
             switch (CurrentStage)
             {
                 case Stage.ComicIntro:
-                    _comicIntro.Tick(deltaTime);
-                    if (!_comicIntro.IsComplete) return;
+                    _comicIntro.Tick(deltaTime, _text.HasPendingMessages);
+                    if (_comicIntro.IsComplete && !_comicIntro.FinishedNormally) { Cancel(); return; }
+                    if (!ShowComicPageText()) return;
+                    if (!_comicIntro.IsComplete || _text.HasPendingMessages) return;
                     if (!_comicIntro.FinishedNormally) { Cancel(); return; }
                     // 长页末帧淡出到暗手，闪光图不再重复出现。
                     SetVisual(1f, 0f, 1f, 0f);
@@ -189,7 +196,12 @@ namespace Perception.Level01
                     break;
                 case Stage.BurstText:
                     if (_text.HasPendingMessages) return;
-                    SetStage(_comicIntro != null && _comicIntro.Begin() ? Stage.ComicIntro : Stage.HandsFadeIn);
+                    if (_comicIntro != null && _comicIntro.Begin())
+                    {
+                        SetStage(Stage.ComicIntro);
+                        ShowComicPageText();
+                    }
+                    else SetStage(Stage.HandsFadeIn);
                     break;
                 case Stage.HandsFadeIn:
                     _runtimeMaterial.SetFloat(HandsBlend, Ease(Progress(_handsFadeIn)));
@@ -238,26 +250,13 @@ namespace Perception.Level01
             }
         }
 
-        private void RequestMusic()
-        {
-            ReleaseMusic();
-            if (_audioDirector != null && _audioDirector.RequestMusic(this, _musicCue, 100, false, true))
-                _requestedMusicDirector = _audioDirector;
-        }
-
-        private void ReleaseMusic()
-        {
-            if (_requestedMusicDirector != null) _requestedMusicDirector.ReleaseMusic(this);
-            _requestedMusicDirector = null;
-        }
-
         private void CompleteSequence()
         {
             IsPlaying = false;
             IsComplete = true;
             FinishedNormally = true;
             CurrentStage = Stage.Completed;
-            ReleaseMusic();
+            if (_audioDirector != null) _audioDirector.ReleaseMusic(this);
             UnsubscribeText();
             HideVisuals();
             _timelinePlayback?.Dispose();
@@ -268,7 +267,7 @@ namespace Perception.Level01
         {
             _timelinePlayback?.Dispose();
             _timelinePlayback = null;
-            ReleaseMusic();
+            if (_audioDirector != null) _audioDirector.ReleaseMusic(this);
             if (_comicIntro != null) _comicIntro.Cancel();
             bool alreadyCompleted = FinishedNormally && CurrentStage == Stage.Completed;
             IsPlaying = false;
@@ -318,6 +317,17 @@ namespace Perception.Level01
                 Cancel();
                 return;
             }
+        }
+        private bool ShowComicPageText()
+        {
+            if (_lastComicPage == _comicIntro.CurrentPage) return true;
+            _lastComicPage = _comicIntro.CurrentPage;
+            string message = _lastComicPage == 1 ? _comicLightMessage
+                : _lastComicPage == 2 ? _comicCourtyardMessage
+                : _lastComicPage == 3 ? _comicShutterMessage : null;
+            if (string.IsNullOrWhiteSpace(message) || _text.Show(NarrativeQuotation.Wrap(message))) return true;
+            Cancel();
+            return false;
         }
         private void SetStage(Stage stage) { CurrentStage = stage; _elapsed = 0f; }
         private float Progress(float duration) => duration <= 0f ? 1f : Mathf.Clamp01(_elapsed / duration);

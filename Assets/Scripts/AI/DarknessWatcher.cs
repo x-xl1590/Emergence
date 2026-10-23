@@ -14,7 +14,7 @@ namespace Perception.AI
     {
         [Tooltip("固定在场景中的矩形 Trigger，不要放在移动怪物下。以玩家中心是否在矩形内判定。")]
         [SerializeField] private BoxCollider2D _activityArea;
-        [Tooltip("拖入玩家的 VisionSensor，致死范围沿用其 Range，忽略墙体遮挡。")]
+        [Tooltip("拖入玩家的 VisionSensor，致死范围沿用游戏摄像机画面，忽略墙体遮挡。")]
         [SerializeField] private VisionSensor _observer;
         private PlayerController _player;
         private Health _health;
@@ -70,9 +70,9 @@ namespace Perception.AI
                 return;
             }
             if (!_observer.HasVision) SetActivated(true);
-            // 开启视觉不会清除激活状态；只有进入玩家视觉距离才致死，墙体不遮挡。
-            if (IsActivated && _observer.CanSee(transform, true))
-                _health.TryApplyDamage(_health.CurrentHealth, 0f, Health.DamageSource.StoneAngel);
+            // 开启视觉不会清除激活状态；进入摄像机画面才致死，墙体不遮挡。
+            if (IsActivated && _observer.CanSee(transform))
+                _health.TryApplyDamage(_health.CurrentHealth, source: Health.DamageSource.StoneAngel);
         }
 
         private void SetActivated(bool value)
@@ -100,7 +100,7 @@ namespace Perception.AI
             // 每次接触重新检查区域与感官，避免离区后收到旧物理消息仍然致死。
             Evaluate();
             if (IsActivated && !_observer.HasVision && _health != null && !_health.IsDead)
-                _health.TryApplyDamage(_health.CurrentHealth, 0f, Health.DamageSource.StoneAngel);
+                _health.TryApplyDamage(_health.CurrentHealth, source: Health.DamageSource.StoneAngel);
         }
 
         private void ResetAfterDeath()

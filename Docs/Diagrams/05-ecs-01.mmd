@@ -1,0 +1,41 @@
+flowchart LR
+  subgraph Entities["场景实体 / GameObject"]
+    P["Player"]
+    E["Watcher / Patrol / DarknessWatcher"]
+    B["PushableBox"]
+    M["PressurePlate / Door / Charge"]
+    A["Weather / HearingNoiseArea / ScentMarker"]
+    C["Checkpoint / Exit / EndingEntrance"]
+    U["常驻 Canvas / 文本 / 面板"]
+  end
+  subgraph Components["状态与能力组件"]
+    PC["输入帧、ActorMotor2D、Health、SenseController"]
+    EC["VisionLink、PatrolRoute、ContactAttack、碰撞体"]
+    BC["Rigidbody2D、PushableBox、PropAppearance"]
+    MC["PressurePlate、Door、DualPlateCharge、SaveIdentity"]
+    AC["Emitter、SoundEmitter、ScentTrail、区域边界"]
+    CC["RespawnTransition、RespawnPointTrigger、SaveIdentity"]
+    UC["UGUI / TMP / CanvasGroup / 音源"]
+  end
+  subgraph Systems["现有处理职责 / MonoBehaviour callbacks"]
+    PS["采集输入、移动、切感官、交互"]
+    ES["感知、追逐、巡逻、实体接触攻击"]
+    BS["触觉碰撞配对、限距推离、视觉显隐"]
+    MS["压板占用检测、门防夹、双板触觉蓄力"]
+    AS["发射/扫掠、声场采样、负荷积分、轨迹采样"]
+    CS["传送演出、重生、存档恢复、关卡发射组切换"]
+    US["暂停、对话、字幕、感官CG、结局呈现"]
+  end
+  P --> PC --> PS
+  E --> EC --> ES
+  B --> BC --> BS
+  M --> MC --> MS
+  A --> AC --> AS
+  C --> CC --> CS
+  U --> UC --> US
+  PS -->|意图/感官事件| BS
+  PS -->|视觉状态| ES
+  AS -->|伤害许可| PC
+  MS -->|永久结果| CS
+  CS -->|检查点事件| AS
+  US -->|输入与时间门控| PS

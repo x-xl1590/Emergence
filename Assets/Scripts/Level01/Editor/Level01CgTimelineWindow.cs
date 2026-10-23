@@ -38,8 +38,7 @@ namespace Perception.Level01.EditorTools
         private double _lastTick;
         private bool IsReadOnly => EditorApplication.isPlayingOrWillChangePlaymode;
 
-        [MenuItem("Tools/第一关 CG 编辑器")]
-        [MenuItem("Tools/渐生/第一关 CG 编辑器")]
+        [MenuItem("Perception/第一关 CG 编辑器")]
         public static void OpenWindow()
         {
             var window = GetWindow<Level01CgTimelineWindow>("第一关 CG 编辑器");
@@ -365,14 +364,7 @@ namespace Perception.Level01.EditorTools
                 PositiveField(item, "_blendStart", "开始渐变（秒）", 0f);
                 PositiveField(item, "_blendSeconds", "渐变时长（秒）", .01f);
             }
-            if (_timeline.TypewriterSubtitles)
-            {
-                string fullText = CurrentShot.Quotes ? NarrativeQuotation.Wrap(CurrentShot.Subtitle) : CurrentShot.Subtitle;
-                float typingEnd = CurrentShot.FadeIn + Level01CgSubtitleReveal.CharacterCount(fullText) / _timeline.CharactersPerSecond;
-                if (typingEnd > CurrentShot.Duration - CurrentShot.FadeOut)
-                    EditorGUILayout.HelpBox("字幕可能在打完前淡出，请延长本画面总时长或提高打字速度。", MessageType.Warning);
-            }
-            EditorGUILayout.LabelField("本画面字幕（与本图同步，换行保留）");
+            EditorGUILayout.LabelField("本画面字幕（整句出现，换行保留）");
             var subtitle = item.FindPropertyRelative("_subtitle");
             subtitle.stringValue = EditorGUILayout.TextArea(subtitle.stringValue, EditorStyles.textArea, GUILayout.MinHeight(66f));
             EditorGUILayout.PropertyField(item.FindPropertyRelative("_quotes"), new GUIContent("自动加中文双引号"));
@@ -416,9 +408,6 @@ namespace Perception.Level01.EditorTools
             _settings = EditorGUILayout.Foldout(_settings, "整段字幕与旧前奏设置", true);
             if (!_settings) return;
             EditorGUILayout.PropertyField(_assetObject.FindProperty("_contentFraction"), new GUIContent("漫画画面占比"));
-            EditorGUILayout.PropertyField(_assetObject.FindProperty("_typewriterSubtitles"), new GUIContent("CG 字幕逐字出现"));
-            using (new EditorGUI.DisabledScope(!_assetObject.FindProperty("_typewriterSubtitles").boolValue))
-                EditorGUILayout.PropertyField(_assetObject.FindProperty("_charactersPerSecond"), new GUIContent("打字速度（字/秒）"));
             EditorGUILayout.PropertyField(_assetObject.FindProperty("_subtitleColor"), new GUIContent("字幕颜色"));
             EditorGUILayout.PropertyField(_assetObject.FindProperty("_subtitleSize"), new GUIContent("字幕字号（以 1080 高为基准）"));
             EditorGUILayout.PropertyField(_assetObject.FindProperty("_playPickupPrelude"), new GUIContent("额外播放拾取前黑场文字"));
@@ -530,8 +519,7 @@ namespace Perception.Level01.EditorTools
                     alignment = TextAnchor.MiddleCenter,
                     wordWrap = true,
                     fontSize = Mathf.Max(9, Mathf.RoundToInt(timeline.SubtitleSize * stage.height / 1080f)),
-                    fontStyle = FontStyle.Bold,
-                    richText = true
+                    fontStyle = FontStyle.Bold
                 };
                 if (font != null) style.font = font;
                 Color caption = timeline.SubtitleColor;
@@ -540,9 +528,7 @@ namespace Perception.Level01.EditorTools
                 Rect captionRect = shot.Animation == Level01CgTimeline.Effect.Black
                     ? new Rect(stage.x + stage.width * .12f, stage.y + stage.height * .35f, stage.width * .76f, stage.height * .3f)
                     : Level01CgLayout.CaptionRect(stage);
-                string fullText = shot.Quotes ? NarrativeQuotation.Wrap(shot.Subtitle) : shot.Subtitle;
-                int visible = Level01CgSubtitleReveal.VisibleCharacters(timeline, shot, time, Level01CgSubtitleReveal.CharacterCount(fullText));
-                GUI.Label(captionRect, Level01CgSubtitleReveal.PreviewText(fullText, visible), style);
+                GUI.Label(captionRect, shot.Quotes ? NarrativeQuotation.Wrap(shot.Subtitle) : shot.Subtitle, style);
             }
         }
 

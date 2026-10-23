@@ -1,104 +1,65 @@
 using Perception.Audio;
-using Perception.Senses;
 using Perception.World;
 using UnityEngine;
 
 namespace Perception.Level02
 {
-    /// <summary>只在所属守卫引导的实际阅读阶段持续叫声；不修改对白、暂停、怪物或噪声负荷。</summary>
+    /// <summary>雪鸮介绍原句真正显示时播放两声叫声；不控制对话、听觉状态或雪鸮行为。</summary>
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(DialogueTrigger))]
     public sealed class Level02SnowOwlDialogueAudioFeedback : MonoBehaviour
     {
         [SerializeField] private DialogueFlow _flow;
-        [SerializeField] private SenseController _senses;
+        [SerializeField] private GameplayAudioDirector _director;
         [SerializeField] private SfxManager _sfx;
-        [SerializeField] private string _callCue = "L02_OWL_GUIDE_CALL";
-        [SerializeField, Min(0f), Tooltip("完整叫声结束到下一声开始的空隙，使用未缩放时间。")]
-        private float _callGapSeconds = .2f;
-
-        private DialogueTrigger _ownerTrigger;
-        private SenseController _subscribedSenses;
+        [TextArea, SerializeField] private string _line = "（那个就是守卫吗，好吵，这里的噪声就是他发出来的。得想办法绕开他才行）";
+        [SerializeField] private string _firstCue = "SNOW_OWL_DISTORTED_CALL";
+        [SerializeField] private string _secondCue = "SNOW_OWL_DISTORTED_CALL_B";
+        [SerializeField, Min(0f)] private float _callSpacingSeconds = 3.4f;
+        private int _observedRevision = -1;
+        private bool _secondPending;
+        private float _secondAt;
         private SfxManager _playbackSfx;
-        private string _playingCue;
-        private float _nextCallAt;
-        private bool _ownsPlayback;
-
-        private void Awake() => _ownerTrigger = GetComponent<DialogueTrigger>();
-
-        private void OnEnable() => RefreshSenseSubscription();
 
         private void LateUpdate()
         {
-            RefreshSenseSubscription();
-            if (_playbackSfx != _sfx)
+            if (_playbackSfx != _sfx) { StopCalls(); _playbackSfx = _sfx; }
+            bool reading = _flow != null && _flow.isActiveAndEnabled && _flow.IsReading;
+            int revision = reading ? _flow.LineRevision : -1;
+            bool changed = revision != _observedRevision;
+            _observedRevision = revision;
+            bool allowed = reading && _flow.CurrentLineText == _line &&
+                _director != null && _director.isActiveAndEnabled && _director.CanPlayUi && _director.CanHear &&
+                _sfx != null && _sfx.isActiveAndEnabled;
+            if (!allowed) { StopCalls(); return; }
+            if (changed)
             {
                 StopCalls();
-                _playbackSfx = _sfx;
+                // DialogueFlow 暂停了 AudioListener；仅此对白内声部继续，章节静音和听觉开关仍生效。
+                if (_sfx.PlayOneShot(_firstCue, this, _director.CanHear, ignoreListenerPause: true))
+                {
+                    _secondPending = true;
+                    _secondAt = Time.unscaledTime + _callSpacingSeconds;
+                }
             }
-            if (_playingCue != null && _playingCue != _callCue) StopCalls();
-
-            bool allowed = _ownerTrigger != null && _ownerTrigger.isActiveAndEnabled &&
-                _flow != null && _flow.isActiveAndEnabled && _flow.IsReading &&
-                _flow.ConversationRegion == _ownerTrigger &&
-                _senses != null && _senses.isActiveAndEnabled && _senses.IsEnabled(SenseKind.Hearing) &&
-                _sfx != null && _sfx.isActiveAndEnabled && _sfx.Library != null;
-            AudioCue cue = allowed && !string.IsNullOrWhiteSpace(_callCue) ? _sfx.Library.Resolve(_callCue) : null;
-            if (cue == null || cue.Clip == null || cue.Loop || cue.EndSeconds <= cue.StartSeconds)
+            if (_secondPending && Time.unscaledTime >= _secondAt)
             {
-                StopCalls();
-                return;
+                _secondPending = false;
+                _sfx.PlayOneShot(_secondCue, this, _director.CanHear, ignoreListenerPause: true);
             }
-
-            float now = Time.unscaledTime;
-            if (now < _nextCallAt) return;
-            // 仍在实际播放就继续等，不因帧延迟或声部更新顺序叠加第二声。
-            if (_ownsPlayback && _sfx.TryGetPlaybackTime(_playingCue, this, out _)) return;
-
-            // 仅本组件的声部忽略原对白暂停；仍经过原听觉与音效滑条门控。
-            if (_sfx.PlayOneShot(_callCue, this, true, ignoreListenerPause: true))
-            {
-                _ownsPlayback = true;
-                _playingCue = _callCue;
-                _nextCallAt = now + (cue.EndSeconds - cue.StartSeconds) + Mathf.Max(0f, _callGapSeconds);
-            }
-            else _nextCallAt = now + .1f; // 声部暂满或最短间隔拒绝时稍后重试，不逐帧抢声部。
-        }
-
-        private void RefreshSenseSubscription()
-        {
-            if (_subscribedSenses == _senses) return;
-            if (_subscribedSenses != null) _subscribedSenses.Changed -= OnSenseChanged;
-            StopCalls();
-            _subscribedSenses = _senses;
-            if (_subscribedSenses != null) _subscribedSenses.Changed += OnSenseChanged;
-        }
-
-        private void OnSenseChanged(SenseChange change)
-        {
-            if (change.Kind == SenseKind.Hearing && !change.IsEnabled) StopCalls();
         }
 
         private void StopCalls()
         {
-            if (_ownsPlayback)
-            {
-                if (_playbackSfx != null) _playbackSfx.StopOwner(this);
-                if (_sfx != null && _sfx != _playbackSfx) _sfx.StopOwner(this);
-            }
-            _ownsPlayback = false;
-            _playingCue = null;
-            _nextCallAt = 0f;
+            _secondPending = false;
+            if (_playbackSfx != null) _playbackSfx.StopOwner(this);
+            if (_sfx != null && _sfx != _playbackSfx) _sfx.StopOwner(this);
         }
 
         private void OnDisable()
         {
-            if (_subscribedSenses != null) _subscribedSenses.Changed -= OnSenseChanged;
-            _subscribedSenses = null;
             StopCalls();
             _playbackSfx = null;
+            _observedRevision = -1;
         }
-
-        private void OnDestroy() => StopCalls();
     }
 }

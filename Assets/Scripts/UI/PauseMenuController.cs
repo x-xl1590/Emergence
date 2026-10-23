@@ -70,7 +70,11 @@ namespace Perception.UI
 
         public void Resume()
         {
-            if (_saveMenu != null) _saveMenu.ClosePanels();
+            if (_saveMenu != null)
+            {
+                _saveMenu.ClosePanels();
+                _saveMenu.ClearStatus();
+            }
             SetVisible(false);
             if (!IsOpen) return;
             IsOpen = false;

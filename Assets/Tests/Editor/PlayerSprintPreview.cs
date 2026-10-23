@@ -64,6 +64,19 @@ namespace Perception.EditorTests
         private static double _nextPoll;
         private static string RequestPath => Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/PlayerSprint/preview.json"));
 
+        public static void RunMobileUiBatch()
+        {
+            if (!Application.isBatchMode || !Application.dataPath.Replace('\\', '/').Contains("/Logs/"))
+                throw new InvalidOperationException("仅允许在隔离工程生成手机界面预览。");
+            var request = new Request { outputDirectory = Path.GetFullPath("Logs/MobileUiPreview") };
+            Directory.CreateDirectory(request.outputDirectory);
+            var report = new Report();
+            try { Run(request, report); }
+            catch (Exception error) { report.status = "failed"; report.error = error.ToString(); Debug.LogException(error); }
+            File.WriteAllText(Path.Combine(request.outputDirectory, "mobile-preview-report.json"), JsonUtility.ToJson(report, true));
+            EditorApplication.Exit(report.status == "passed" ? 0 : 1);
+        }
+
         static PlayerSprintPreview()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(RequestPath));
@@ -81,7 +94,7 @@ namespace Perception.EditorTests
             var report = new Report
             {
                 status = "running", utc = DateTime.UtcNow.ToString("O"), scene = ScenePath,
-                safetyScope = "新摇杆与动作键硬性检查模拟安全区；原四感官保持原布局，仅硬性检查视口与互不重叠。2340图左右84px、底24px为模拟缺口，不代表真实设备读数。"
+                    safetyScope = "检查摇杆、动作键、四感官和暂停按钮的安全区、触控尺寸及重叠；缺口为模拟值。"
             };
             Request request = null;
             try
@@ -138,17 +151,19 @@ namespace Perception.EditorTests
                 var senseButtons = senseDrivers.Select(b => Read<Button>(b, "_button")).Where(b => b != null).Distinct().ToArray();
                 report.originalSenseButtonCount = senseButtons.Length;
                 if (senseButtons.Length != 4) throw new InvalidOperationException("预期同一原 HUD 的四个感官 Button，实际：" + senseButtons.Length);
-                foreach (int width in new[] { 1280, 2340 })
+                foreach (int width in new[] { 1280, 2340, 2400, 2048 })
                 {
-                    int height = width == 1280 ? 720 : 1080;
-                    Rect safeArea = width == 1280 ? new Rect(0, 0, width, height) : new Rect(84, 24, width - 168, height - 24);
+                    int height = width == 1280 ? 720 : width == 2048 ? 1536 : 1080;
+                    Rect safeArea = width == 1280 ? new Rect(0, 0, width, height) :
+                        new Rect(width == 2400 ? 20 : 100, 24, width - 120, height - 24);
                     using (var preview = new Preview(canvas, width, height))
                     {
                         var branches = new List<Transform> { preview.Copy(mobile), preview.Copy(senseButtons[0].transform.parent) };
                         var pause = All<MonoBehaviour>(source).FirstOrDefault(b => b != null && b.GetType().FullName == "Perception.UI.PauseMenuController");
+                        Button pauseButton = null;
                         if (pause != null)
                         {
-                            var pauseButton = Read<Button>(pause, "_pauseButton");
+                            pauseButton = Read<Button>(pause, "_pauseButton");
                             if (pauseButton != null && pauseButton.transform.IsChildOf(canvas.transform)) branches.Add(preview.Copy(pauseButton.transform));
                         }
                         KeepBranches(preview.Canvas.transform, branches);
@@ -162,6 +177,13 @@ namespace Perception.EditorTests
                         EnablePath(preview.Copy(stickRect), preview.Parent.transform);
                         EnablePath(preview.Copy(actionButton).transform, preview.Parent.transform);
                         preview.Activate();
+                        if (pauseButton != null) EnablePath(preview.Copy(pauseButton).transform, preview.Parent.transform);
+                        var hudSafeArea = preview.Canvas.GetComponent<Perception.UI.SafeAreaLayout>();
+                        if (hudSafeArea == null) throw new InvalidOperationException("常驻 HUD 缺少安全区布局。");
+                        // 只驱动副本的布局函数；所有玩法脚本仍禁用，不触碰玩家或暂停状态。
+                        typeof(Perception.UI.SafeAreaLayout).GetMethod("OnEnable", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(hudSafeArea, null);
+                        typeof(Perception.UI.SafeAreaLayout).GetMethod("ApplySafeArea", BindingFlags.Instance | BindingFlags.NonPublic)
+                            .Invoke(hudSafeArea, new object[] { safeArea, new Vector2(width, height) });
                         report.disabledGameScriptCount = Mathf.Max(report.disabledGameScriptCount, preview.DisabledGameScripts);
                         foreach (string label in new[] { "疾跑", "交互" })
                         {
@@ -170,11 +192,12 @@ namespace Perception.EditorTests
                             frame.controls.Add(RectAudit("joystick", preview.Copy(stickRect), preview, safeArea));
                             frame.controls.Add(RectAudit("contextAction", (RectTransform)preview.Copy(actionButton).transform, preview, safeArea));
                             for (int i = 0; i < senseButtons.Length; i++) frame.controls.Add(RectAudit("existingSense" + i, (RectTransform)preview.Copy(senseButtons[i]).transform, preview, safeArea));
+                            if (pauseButton != null) frame.controls.Add(RectAudit("pause", (RectTransform)preview.Copy(pauseButton).transform, preview, safeArea));
                             frame.noOverlap = true;
                             for (int i = 0; i < frame.controls.Count; i++)
                                 for (int j = i + 1; j < frame.controls.Count; j++) if (frame.controls[i].screenRect.Overlaps(frame.controls[j].screenRect, true)) frame.noOverlap = false;
                             frame.allWithinViewport = frame.controls.All(c => c.viewportContained);
-                            frame.controlsWithinSafeArea = frame.controls.Take(2).All(c => c.safeAreaContained);
+                            frame.controlsWithinSafeArea = frame.controls.All(c => c.safeAreaContained);
                             frame.originalSenseButtonsWithinSimulatedSafeArea = frame.controls.Skip(2).All(c => c.safeAreaContained);
                             foreach (var text in preview.Parent.GetComponentsInChildren<TMP_Text>(true)) if (text.isActiveAndEnabled && !string.IsNullOrWhiteSpace(text.text)) frame.texts.Add(TextAudit(text, preview));
                             frame.textsReadable = frame.texts.All(t => !t.overflow && string.IsNullOrEmpty(t.missingCharacters));
@@ -197,7 +220,7 @@ namespace Perception.EditorTests
                 report.loadedScenesPreserved = SceneManager.sceneCount == loaded.Length && loaded.All(s => s.IsValid() && s.isLoaded);
                 report.dirtyStatesPreserved = loaded.All(s => s.IsValid() && s.isLoaded && s.isDirty == dirty[s.handle]) && (!opened || !report.dirtyAfter);
             }
-            report.status = report.frames.Count == 4 && report.frames.All(f => f.passed) && report.sceneHashPreserved && report.activeScenePreserved && report.loadedScenesPreserved && report.dirtyStatesPreserved ? "passed" : "failed";
+            report.status = report.frames.Count == 8 && report.frames.All(f => f.passed) && report.sceneHashPreserved && report.activeScenePreserved && report.loadedScenesPreserved && report.dirtyStatesPreserved ? "passed" : "failed";
             Debug.Log(report.status == "passed" ? "PLAYER_SPRINT_PREVIEW_PASS" : "PLAYER_SPRINT_PREVIEW_CHECK_FAILED: 见 mobile-preview-report.json");
         }
 
@@ -320,7 +343,7 @@ namespace Perception.EditorTests
                     {
                         file = file, width = Width, height = Height, actionLabel = actionLabel,
                         viewport = new Rect(0, 0, Width, Height), simulatedSafeArea = safeArea,
-                        safeAreaNote = Width == 2340 ? "模拟左右各84px、底部24px安全区；仅适配新手机层，原感官不移动。" : "模拟无缺口的全视口安全区。",
+                        safeAreaNote = "模拟安全区；常驻HUD与触屏层分别适配，同一组控件不重复收缩。",
                         nonBackgroundPixels = visible, distinctColors = colors.Count, nonBlank = visible > 500 && colors.Count > 5, scriptsDisabled = scriptsDisabled
                     };
                 }

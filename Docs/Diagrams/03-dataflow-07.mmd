@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant E as LevelEnd
+    participant P as PlayerRespawn
+    participant U as CheckpointTransitionPresenter
+    participant Q as CheckpointTransferSequence
+    participant Story as ICheckpointTransferStory
+    participant Save as GameSaveController
+    E->>P: TryTransfer(player, destination, this)
+    P->>P: 占入口 IsTransitioning，停止移动，持有暂停
+    P->>Q: OnStarted(source)，仅已接受时
+    P->>U: Cover(settings)
+    P->>Q: PlayBeforeCommit(source)，如配置可用
+    P->>P: 复查对象、存活、FinishedNormally、CanPlay
+    alt 完整成功
+        P->>P: CommitTransfer：检查点、位置、镜头与触觉刷新
+        P-->>Save: CheckpointChanged
+        P->>Q: OnCommitted(source)
+        Q->>Story: OnTransferCommitted(source)
+        P->>Q: ResolveMessages(source, fallback)
+        P->>U: ShowMessages → Reveal
+    else 中途失效或取消
+        Note over P,Story: 不提交传送，不通知成功落地
+    end
+    P->>P: EndCheckpointTransition：Clear 并恢复原暂停状态

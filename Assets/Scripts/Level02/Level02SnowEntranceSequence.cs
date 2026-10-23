@@ -162,7 +162,7 @@ namespace Perception.Level02
             _windEnvelope = 0f;
             if (_wind?.Clip == null) return;
             _windSource.volume = 0f;
-            _windSource.mute = _sfx.Muted;
+            _windSource.mute = _sfx.Muted || _sfx.PlaybackSuppressed;
             AudioCuePlayback.Begin(_windSource, _wind, true, true);
         }
 
@@ -172,7 +172,7 @@ namespace Perception.Level02
             float cover = _transitionCover != null ? Mathf.Clamp01(_transitionCover.alpha) : 0f;
             _windSource.volume = AudioPreferences.EffectsVolume(_sfx.Volume * _wind.Volume) *
                 Mathf.Clamp01(_windGain) * _windEnvelope * cover;
-            _windSource.mute = _sfx.Muted;
+            _windSource.mute = _sfx.Muted || _sfx.PlaybackSuppressed;
             AudioCuePlayback.Tick(_windSource, _wind, true);
         }
 

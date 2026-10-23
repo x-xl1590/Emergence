@@ -1,0 +1,50 @@
+classDiagram
+    class PlayerRespawn {
+        -Health _health
+        -PlayerController _player
+        -Rigidbody2D _body
+        -Transform _respawnPoint
+        +IsRespawning bool
+        +IsTransitioning bool
+        +IsRetrying bool
+        +CurrentRespawnPoint Transform
+        +PositionRevision int
+        +CheckpointChanged Action
+        +TryRetry() bool
+        +TrySetRespawnPoint(PlayerController,Transform) bool
+        +TryActivateCheckpoint(PlayerController,Transform,Action) bool
+        +RestoreCheckpoint(Transform) bool
+        +TryTransfer(PlayerController,Transform,LevelEnd) bool
+        +TryRelocate(PlayerController,Vector2) bool
+    }
+    class LevelEnd {
+        -Transform _destination
+        +Trigger Collider2D
+    }
+    class RespawnPointTrigger {
+        +IsActivated bool
+        +RestoreActivated()
+    }
+    class CheckpointTransferSequence {
+        <<abstract>>
+        +CanPlay(LevelEnd) bool
+        +FinishedNormally bool
+        +OnStarted(LevelEnd)
+        +PlayBeforeCommit(LevelEnd) IEnumerator
+        +OnCommitted(LevelEnd)
+        +ResolveMessages(...) IEnumerable
+        +Clear()
+    }
+    class ICheckpointTransferStory {
+        <<interface>>
+        +OnTransferCommitted(LevelEnd)
+        +GetTransferMessages(...) IEnumerable
+    }
+    LevelEnd --> PlayerRespawn : TryTransfer
+    RespawnPointTrigger --> PlayerRespawn : TryActivateCheckpoint
+    RectangularWrapArea --> PlayerRespawn : TryRelocate
+    PlayerRespawn --> Health : Died / Revive
+    PlayerRespawn --> RespawnTransition : 目标点配置
+    PlayerRespawn --> CheckpointTransferSequence : 演出扩展点
+    CheckpointTransferSequence --> ICheckpointTransferStory : 可选本关故事
+    PlayerRespawn --> PlayerCameraFollow : SnapToTarget

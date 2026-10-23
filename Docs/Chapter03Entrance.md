@@ -1,29 +1,13 @@
-# 第二关至第三关：狐狸吟唱与地图内诗句
+# 第二关进入第三关
 
-2026-10-19按用户最新试玩反馈：恢复顶部浅金字，第三关地表的原吟唱持续循环，四句诗循环显示。此前首轮结束/交谈即停止、按八米距离交接音源的规则不再使用。
+2026-10-18按用户最新要求，删除进入第三关时自动弹出的整段狐狸演出：狐狸立绘、专用对话框、人名、四句红字诗、黑场风声/吟唱及其音乐接管均不再触发。
 
-## 显示与时序
+当前流程：原第二关出口 → 0.8秒渐黑 → 原CommitTransfer提交落点/检查点一次 → 0.8秒渐出 → 第三关正常游玩。目标RespawnTransition保留启用、背景为空、Messages为空；Chapter03Entrance引用已清空，空黑停留HoldSeconds改为0。
 
-原第二关出口经过原PlayerRespawn转场，地图揭开后先响吟唱，1秒后四句原诗依次整句淡入0.65秒、停留4秒、淡出0.7秒、间隔0.4秒，第四句结束继续第一句。原诗及NarrativeQuotation中文双引号保持，不使用打字机、对话框或立绘。
+正式GameScenes已完整移除50_UI下专用“Chapter 03 Entrance 雪中行走与狐狸吟唱”子树：18个GameObject、71个序列化对象。只清理该子树的父级引用及目标检查点两项配置；原出口、目标Transform、地图/碰撞、SaveIdentity、原传送和音乐规则保持。
 
-专用TMP880310190313使用原得意体42号、浅金色#DBD19C；独立Level03FoxChant-Gold材质Face白、Outline透明。文字中心在画面高度72%，左右各留8%，不加面板。只由ScreenTextPresenter改变整句alpha。
+第三关地图内实际狐狸NPC的交互/吟唱/阶段剧情、三条假路坠落漫画和第一关至第二关雪行CG为独立内容，保留其原引用。共享雪行原画、狐狸Prefab、吟唱音频库和普通NPC对话UI仍供这些功能使用。旧Chapter03EntranceSequence脚本保留兼容，但正式场景没有实例或播放入口。
 
-## 职责、依赖与生命周期
+备份与逐对象改动清单：工作材料/20261018_删除二至三狐狸过场。移除前的演出验收记录属于历史版本，不用于当前流程验收。
 
-没有新增MonoBehaviour或全局状态。Level03FoxChant依赖原玩家/Health、SenseController、PlayerRespawn、LevelFlow、狐狸、两个ScreenTextPresenter及原GameplayAudioDirector。Awake取得生命组件，OnEnable订阅原检查点、狐狸交谈、死亡及字幕结束事件；OnDisable退订并Cancel。真实转场通知只登记远距离入场字幕请求，读档不伪造入场事件；近狐狸仍可显示原诗。
-
-地表有效、存活、正常Playing且尚未开始原告别音乐时，Level03FoxChant以自身为owner申请专用L03_FOX_CHANT_BGM（priority20、requiresHearing=true）。MusicLibrary引用原《雪地吟唱.mp3》GUID9b5300d6f71a5bd0a6181dd2f2ef27ca，约142.82秒、Volume0.7、Loop=true。其音量遵守原音乐滑条，原第二关16秒cue和其他房间配置不变。远近不再切换音源，四句播完不释放音乐；首次交谈后仍继续吟唱。
-
-暂停、对话、普通字幕占屏时只Suspend诗句，保留当前句序和音乐申请。原DialogueFlow/MusicManager继续管理Listener暂停与对话压低；听觉关闭由Director已有requiresHearing门控，重开按原管理器恢复。离开原地表检查点、死亡、禁用或原告别音乐令牌已完成时才Cancel并成对释放音乐及声音呈现抑制。
-
-HearingPresenter新增SetSourceAudioSuppressed(owner,sourceId,bool)，仅该owner申请期间静音同一狐狸SoundEmitter的听觉呈现AudioSource，避免空间吟唱与BGM叠音；方向线、HearingSensor/Field事件、NPC/AI、声音半径和世界模拟保持。无登记owner时其余关卡沿原路径；销毁owner清理，重复登记不逐帧分配。原狐狸对话笑声FOX_DIALOGUE_LAUGH_ONCE保持每会话一次，不随诗句循环。
-
-Level03FoxStory仅新增DepartureMusicStarted只读属性，读取既有告别令牌，不新增存档字段。告别时交回原BGM_L03_FOX_DEPARTURE_LOOP并连续进入工厂；地下沿用BGM_L03_UNDERGROUND_SNOW。
-
-## Inspector
-
-原Level03FoxChant880310190002保留Story/Fox/Player/Senses/Song/Flow/Respawn/WorldFlow/OrdinaryText/Lyrics及Entry Checkpoint521232174。新增Music Director指向906990373，Music Cue=L03_FOX_CHANT_BGM，Hearing Presenter指向817159317。Sfx/Entry Chant Cue旧字段仅序列化兼容，不再申请入场SFX循环；Hearing Distance8仅决定未经真实入场触发时的近距离字幕，不控制音乐。
-
-## 验证
-
-使用工作目录output/FoxChantLoop_20261019候选及独立Unity副本验证原2→3转场、五句自然显示、持续原音频、距离边界、让位恢复与离场清理。正式源资产通过验证后窄范围接入，不改原检查点/存档/碰撞或其他关卡。完整平台构建及整关通关不属于本轮验证。
+实际验收：在Unity2022.3.62f3隔离副本真实Play，通过25项检查。原第二关出口请求正常衔接、同帧重复请求被拒绝，CheckpointChanged一次、PositionRevision只增一次，落点(69.48,55)保持；结束后TimeScale/Listener/物理和移动许可恢复，无自动NPC会话、无专用狐狸对话/音源实例。第一至二雪行CanPlay成立，实际狐狸和三假路坠落接线仍在。测试未保存Scene/Asset、无实际存档槽写入，运行时错误0，磁盘场景哈希不变。证据见上述工作目录Validation/remove-chapter03-entrance-report.json。

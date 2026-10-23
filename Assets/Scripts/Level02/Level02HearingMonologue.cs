@@ -13,7 +13,6 @@ namespace Perception.Level02
         [SerializeField] private DialogueFlow _dialogue;
         [SerializeField] private DialogueTrigger _record;
         [SerializeField] private Health _health;
-        [SerializeField, TextArea(2, 6)] private string _line = "“刚才那个，是声音的碎片吧。\n远处\n好像有人在唱歌\n歌声在唱着什么呢？”";
         private bool _pending;
 
         private void OnEnable()
@@ -40,7 +39,7 @@ namespace Perception.Level02
             if (_dialogue.TryBeginRegion(_record, new[]
             {
                 new DialogueLine(DialogueSpeaker.Player,
-                    _line)
+                    "（刚才那个，是声音的碎片吧。\n远处\n好像有人在唱歌\n歌声在唱着什么呢？）")
             }, null, false)) _pending = false;
             // 原会话接纳后只播一次；Esc 取消不会在每帧重新夺取暂停。
         }

@@ -10,6 +10,8 @@ namespace Perception.Player
     public sealed class HearingNoisePresenter : MonoBehaviour
     {
         [SerializeField] private HearingNoiseLoad _load;
+        [Tooltip("第一关仅抑制听到的声音，不改噪声负荷、伤害或红色声纹。")]
+        [SerializeField] private Perception.Audio.GameplayAudioDirector _audioDirector;
         [SerializeField] private Material _lineMaterial;
         [SerializeField, Range(0f, 1f)] private float _maxVolume = 0.35f;
         [SerializeField, Min(0.1f)] private float _radius = 0.82f;
@@ -92,6 +94,7 @@ namespace Perception.Player
         }
         private void UpdateAudio(HearingNoiseArea area, float amount)
         {
+            if (_audioDirector != null && _audioDirector.IsChapterAudioSuppressed) { StopAudio(); return; }
             var clip = area != null && area.isActiveAndEnabled ? area.Clip : null;
             if (clip == null) { StopAudio(); return; }
             bool repeat = area.RepeatCalls;

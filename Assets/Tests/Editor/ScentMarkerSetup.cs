@@ -66,7 +66,7 @@ namespace Perception.EditorTests
                 data.FindProperty("_shape").enumValueIndex = (int)shape;
                 if (shape == ScentMarker.Shape.Path)
                 {
-                    data.FindProperty("_color").colorValue = new Color(242f / 255f, 163f / 255f, 163f / 255f, 0.28f);
+                    data.FindProperty("_color").colorValue = new Color(0.63f, 0.48f, 0.3f, 0.28f);
                     data.FindProperty("_hint").stringValue = "一股淡淡的腥味沿地面延伸。";
                 }
                 data.ApplyModifiedPropertiesWithoutUndo();

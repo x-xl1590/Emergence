@@ -1,0 +1,33 @@
+sequenceDiagram
+    participant Pickup as SensePickup
+    participant Flow as SenseUnlockFlow
+    participant Presentation as SenseUnlockPresentation
+    participant CG as Level01VisionCgSequence
+    participant Playback as Level01CgTimelinePlayback
+    participant Senses as SenseController
+    Pickup->>Flow: TryBegin(pickup, Vision, enableOnPickup)
+    Flow->>Flow: 记录旧暂停状态，暂停世界和音频
+    Flow->>Presentation: Play(0, pickup.UnlockMessages)
+    Presentation->>Presentation: 黑幕，可选前奏，可选符号
+    Presentation->>CG: Begin()
+    CG->>CG: Timeline.Validate(out error)
+    alt 配置有效
+        CG->>Playback: new(timeline, host, text.Label)
+        loop 每个非缩放帧
+            Presentation->>CG: Tick(unscaledDeltaTime)
+            CG->>Playback: Tick(delta)
+            Playback-->>CG: CommitRequested 锁存
+            CG-->>Presentation: RevealRequested
+            opt 首次请求提交
+                Presentation-->>Flow: RevealWorld
+                Flow->>Senses: Unlock + 可选 TrySetEnabled
+            end
+        end
+        CG-->>Presentation: IsComplete + FinishedNormally
+        Presentation-->>Flow: Completed
+        Flow->>Flow: 必要时兜底 Commit，恢复旧暂停状态
+    else 无效或中途取消
+        Presentation-->>Flow: Completed 且 FinishedNormally=false
+        Flow->>Flow: 未提交时 RestoreAfterCanceledUnlock
+        Flow->>Flow: 恢复旧暂停状态
+    end

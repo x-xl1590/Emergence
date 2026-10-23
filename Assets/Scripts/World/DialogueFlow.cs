@@ -41,7 +41,6 @@ namespace Perception.World
         public bool IsPlaying => _phase != Phase.Idle;
         public bool IsReading => _phase == Phase.Reading;
         public SingingNpc ConversationNpc => _npc;
-        public DialogueTrigger ConversationRegion => _region;
         public string CurrentLineText => IsReading ? _lines[_lineIndex].Text : "";
         public bool CurrentSpeakerIsPlayer => _npc == null || (IsReading && _lines[_lineIndex].Speaker == DialogueSpeaker.Player);
         public int LineRevision { get; private set; }

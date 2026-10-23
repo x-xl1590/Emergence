@@ -45,14 +45,6 @@ namespace Perception.World
             return true;
         }
 
-        /// <summary>恢复生命但绝不复活；不会伪造受伤/复活事件或改变伤害保护。</summary>
-        public bool TryHeal(int amount)
-        {
-            if (Time.timeScale <= 0f || !isActiveAndEnabled || amount <= 0 || IsDead || CurrentHealth >= MaxHealth) return false;
-            _currentHealth += Mathf.Min(amount, MaxHealth - _currentHealth);
-            return true;
-        }
-
         public void Revive(float protectionSeconds)
         {
             Initialize();

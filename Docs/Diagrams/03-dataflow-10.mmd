@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> FadeIn
+    FadeIn --> Waiting: 淡入时间结束
+    Waiting --> Rising: 已松开且再次按住 W/屏幕
+    Rising --> Waiting: 未达限高就松开，回到起点
+    Rising --> Recoil: 达限高且少于 4 次
+    Recoil --> Waiting: 弹簧回落收敛
+    Rising --> Breaking: 第 4 次达到限高
+    Breaking --> Ascending: 断线完成
+    Ascending --> Returning: 旧路径飞行后半程
+    Returning --> Settled: 旧路径终点
+    Settled --> [*]

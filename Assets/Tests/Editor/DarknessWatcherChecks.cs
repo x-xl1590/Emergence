@@ -62,9 +62,8 @@ namespace Perception.EditorTests
                         _senses = _player.GetComponent<SenseController>();
                         _health = _player.GetComponent<Health>();
                         _field = Object.FindObjectOfType<SoundField>();
-                        var sensor = new SerializedObject(_player.GetComponent<VisionSensor>());
-                        sensor.FindProperty("_range").floatValue = 1f;
-                        sensor.ApplyModifiedPropertiesWithoutUndo();
+                        Camera.main.orthographicSize = 1f;
+                        Camera.main.aspect = 1f;
                         _senses.Unlock(SenseKind.Vision);
                         _senses.TrySetEnabled(SenseKind.Vision, true);
                         Move(Home + Vector2.right * 3f);
@@ -108,8 +107,7 @@ namespace Perception.EditorTests
                         wall.transform.position = enemyPosition + Vector2.right * 0.4f;
                         wall.GetComponent<BoxCollider2D>().size = new Vector2(0.05f, 2f);
                         Move(enemyPosition + Vector2.right * 0.8f);
-                        Check(!_player.GetComponent<VisionSensor>().CanSee(_watcher.transform), "普通视觉仍被墙遮挡");
-                        Check(_player.GetComponent<VisionSensor>().CanSee(_watcher.transform, true), "特殊检测复用距离并忽略墙体");
+                        Check(_player.GetComponent<VisionSensor>().CanSee(_watcher.transform), "统一摄像机范围检测忽略墙体");
                         break;
                     case 6:
                         Check(_health.IsDead && !_watcher.IsActivated, "已激活怪物在视觉距离内隔墙致死并解除激活");

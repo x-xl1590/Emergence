@@ -22,7 +22,6 @@ namespace Perception.Player
 #if UNITY_EDITOR
         // 无窗口的隔离检查可临时模拟焦点；正式构建只读取 Unity 原生焦点状态。
         private static System.Func<bool> _editorFocusProbe;
-        private static System.Func<KeyCode, bool> _editorKeyDownProbe;
 #endif
         public static bool HasApplicationFocus
         {
@@ -40,39 +39,7 @@ namespace Perception.Player
         {
 #if UNITY_EDITOR
             _editorFocusProbe = null;
-            _editorKeyDownProbe = null;
 #endif
-        }
-
-        /// <summary>按实际配置的数字主键给出字母别名，供输入与 HUD 共用；其它主键不自动添加别名。</summary>
-        public KeyCode GetAlternateSenseKey(SenseKind kind)
-        {
-            KeyCode primary;
-            switch (kind)
-            {
-                case SenseKind.Vision: primary = _visionKey; break;
-                case SenseKind.Hearing: primary = _hearingKey; break;
-                case SenseKind.Touch: primary = _touchKey; break;
-                case SenseKind.Smell: primary = _smellKey; break;
-                default: return KeyCode.None;
-            }
-            switch (primary)
-            {
-                case KeyCode.Alpha1: return KeyCode.Z;
-                case KeyCode.Alpha2: return KeyCode.X;
-                case KeyCode.Alpha3: return KeyCode.C;
-                case KeyCode.Alpha4: return KeyCode.V;
-                default: return KeyCode.None;
-            }
-        }
-
-        private static bool KeyDown(KeyCode key)
-        {
-            if (key == KeyCode.None) return false;
-#if UNITY_EDITOR
-            if (_editorKeyDownProbe != null) return _editorKeyDownProbe(key);
-#endif
-            return Input.GetKeyDown(key);
         }
 
         /// <summary>触屏只提交意图；实际移动仍由 PlayerController 和 ActorMotor2D 执行。</summary>
@@ -111,11 +78,10 @@ namespace Perception.Player
 
             var move = new Vector2(Input.GetAxisRaw(_horizontalAxis), Input.GetAxisRaw(_verticalAxis)) + _virtualMove;
             SenseKind toggles = SenseKind.None;
-            // 数字键与字母别名写入同一感官位，同帧同时按下也只切换一次。
-            if (KeyDown(_visionKey) || KeyDown(GetAlternateSenseKey(SenseKind.Vision))) toggles |= SenseKind.Vision;
-            if (KeyDown(_hearingKey) || KeyDown(GetAlternateSenseKey(SenseKind.Hearing))) toggles |= SenseKind.Hearing;
-            if (KeyDown(_touchKey) || KeyDown(GetAlternateSenseKey(SenseKind.Touch))) toggles |= SenseKind.Touch;
-            if (KeyDown(_smellKey) || KeyDown(GetAlternateSenseKey(SenseKind.Smell))) toggles |= SenseKind.Smell;
+            if (Input.GetKeyDown(_visionKey)) toggles |= SenseKind.Vision;
+            if (Input.GetKeyDown(_hearingKey)) toggles |= SenseKind.Hearing;
+            if (Input.GetKeyDown(_touchKey)) toggles |= SenseKind.Touch;
+            if (Input.GetKeyDown(_smellKey)) toggles |= SenseKind.Smell;
             bool interactPressed = Input.GetKeyDown(_interactKey) || _queuedInteract;
             _queuedInteract = false;
             bool sprintHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || _virtualSprint;

@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using Perception.Senses;
-using Perception.World;
-using Perception.UI;
 using UnityEngine;
 
 namespace Perception.Player
@@ -12,13 +10,9 @@ namespace Perception.Player
     public sealed class HearingPresenter : MonoBehaviour
     {
         [SerializeField] private HearingSensor _sensor;
+        [Tooltip("只控制第一关声音是否输出，声纹与世界声场继续遵循原听觉。")]
+        [SerializeField] private Perception.Audio.GameplayAudioDirector _audioDirector;
         [SerializeField] private HearingNoiseLoad _noiseLoad;
-        [Tooltip("仅放行当前真实会话中、明确保留吟唱的 NPC 原声部；不放行整个声场。 ")]
-        [SerializeField] private DialogueFlow _dialogueFlow;
-        [SerializeField] private PauseMenuController _pause;
-        private SingingNpc _dialogueNpc;
-        private SoundEmitter _dialogueSong;
-        private int _dialogueSourceId;
         [Tooltip("满噪声负荷时保留的普通声音音量比例；不改变声源位置或方向提示。")]
         [SerializeField, Range(0.1f, 1f)] private float _minimumNoiseGain = 0.3f;
         [SerializeField] private Camera _viewCamera;
@@ -28,45 +22,6 @@ namespace Perception.Player
         [SerializeField, Min(0.1f)] private float _indicatorRadius = 0.65f;
         [SerializeField] private Color _color = new Color(0.48f, 0.78f, 0.76f, 0.75f);
         private readonly List<HeardSound> _heard = new List<HeardSound>(64);
-        private sealed class AudioSuppression
-        {
-            public Object Owner;
-            public int SourceId;
-        }
-        private readonly List<AudioSuppression> _audioSuppressions = new List<AudioSuppression>();
-
-        /// <summary>按 owner 暂时去除一个声源的重复音频；不改变声场、方向提示或其他声源。</summary>
-        public void SetSourceAudioSuppressed(Object owner, int sourceId, bool suppressed)
-        {
-            PruneAudioSuppressions();
-            if (owner == null) return;
-            for (int i = 0; i < _audioSuppressions.Count; i++)
-            {
-                var entry = _audioSuppressions[i];
-                if (entry.Owner != owner) continue;
-                if (!suppressed || sourceId == 0) _audioSuppressions.RemoveAt(i);
-                else entry.SourceId = sourceId;
-                return;
-            }
-            if (suppressed && sourceId != 0)
-                _audioSuppressions.Add(new AudioSuppression { Owner = owner, SourceId = sourceId });
-        }
-
-        /// <summary>只读实际去重状态；已销毁 owner 不继续占用声音。</summary>
-        public bool IsSourceAudioSuppressed(int sourceId)
-        {
-            PruneAudioSuppressions();
-            for (int i = 0; i < _audioSuppressions.Count; i++)
-                if (_audioSuppressions[i].SourceId == sourceId) return true;
-            return false;
-        }
-
-        private void PruneAudioSuppressions()
-        {
-            for (int i = _audioSuppressions.Count - 1; i >= 0; i--)
-                if (_audioSuppressions[i].Owner == null) _audioSuppressions.RemoveAt(i);
-        }
-
         private Voice[] _voices;
         private const int VoiceCount = 6;
         private const int ArcPoints = 9;
@@ -78,9 +33,8 @@ namespace Perception.Player
         {
             if (progress < 0f || _unlockProgress < 0f) _unlockClock = 0f;
             _unlockProgress = progress < 0f ? -1f : Mathf.Clamp01(progress);
-            _dialogueSourceId = isActiveAndEnabled ? ResolveDialogueSource() : 0;
             if (_voices != null)
-                foreach (var voice in _voices) ApplyPausePermission(voice, voice.SourceId);
+                foreach (var voice in _voices) voice.Audio.ignoreListenerPause = progress >= 0f;
         }
 
         private sealed class Voice
@@ -125,13 +79,10 @@ namespace Perception.Player
             SetUnlockProgress(-1f);
             if (_sensor != null) _sensor.Invalidated -= Clear;
             Clear();
-            _audioSuppressions.Clear();
         }
 
         private void LateUpdate()
         {
-            PruneAudioSuppressions();
-            _dialogueSourceId = ResolveDialogueSource();
             if (_unlockProgress >= 0f) _unlockClock += Time.unscaledDeltaTime;
             if (_sensor == null) { Clear(); return; }
             _sensor.Collect(_heard);
@@ -152,37 +103,9 @@ namespace Perception.Player
             }
         }
 
-        private int ResolveDialogueSource()
-        {
-            SingingNpc npc = _dialogueFlow != null && _dialogueFlow.isActiveAndEnabled && _dialogueFlow.IsPlaying
-                ? _dialogueFlow.ConversationNpc : null;
-            if ((_pause != null && _pause.IsOpen) || npc == null || !npc.isActiveAndEnabled ||
-                !npc.IsTalking || !npc.KeepSongDuringConversation)
-            {
-                _dialogueNpc = null; _dialogueSong = null;
-                return 0;
-            }
-            // 只在交流者变化或原组件被销毁时取引用，不逐帧 GetComponent。
-            if (_dialogueNpc != npc || _dialogueSong == null)
-            {
-                _dialogueNpc = npc;
-                _dialogueSong = npc.GetComponent<SoundEmitter>();
-            }
-            return _dialogueSong != null && _dialogueSong.isActiveAndEnabled && _dialogueSong.IsLooping
-                ? _dialogueSong.SourceId : 0;
-        }
-
-        private void ApplyPausePermission(Voice voice, int sourceId)
-        {
-            // 听觉觉醒沿用原许可；对白只对同一真实声源生效，普通用户暂停不豁免。
-            voice.Audio.ignoreListenerPause = _unlockProgress >= 0f ||
-                (sourceId != 0 && sourceId == _dialogueSourceId && (_pause == null || !_pause.IsOpen));
-        }
-
         private void Present(Voice voice, HeardSound heard)
         {
             var sound = heard.Sound;
-            ApplyPausePermission(voice, sound.SourceId);
             float age = Mathf.Max(0f, Time.time - sound.StartedAt);
             float envelope = sound.Loop ? 1f : Mathf.Clamp01(1f - age / sound.Duration);
             Vector2 screenRight = _viewCamera != null ? (Vector2)_viewCamera.transform.right : Vector2.right;
@@ -190,8 +113,8 @@ namespace Perception.Player
             float noiseGain = _noiseLoad != null && _noiseLoad.IsExposed ?
                 Mathf.Lerp(1f, _minimumNoiseGain, _noiseLoad.Load) : 1f;
             float reveal = _unlockProgress < 0f ? 1f : Mathf.SmoothStep(0f, 1f, _unlockProgress);
+            voice.Audio.mute = _audioDirector != null && _audioDirector.IsChapterAudioSuppressed;
             voice.Audio.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * sound.PlaybackGain) * heard.Strength * envelope * noiseGain * reveal;
-            if (IsSourceAudioSuppressed(sound.SourceId)) voice.Audio.volume = 0f;
             if (voice.SourceId != sound.SourceId || voice.Sequence != sound.Sequence)
             {
                 voice.Audio.Stop();
@@ -230,13 +153,12 @@ namespace Perception.Player
         public void Clear()
         {
             _heard.Clear();
-            _dialogueNpc = null; _dialogueSong = null; _dialogueSourceId = 0;
             if (_voices != null) foreach (var voice in _voices) Release(voice);
         }
 
         private static void Release(Voice voice)
         {
-            if (voice.Audio != null) { voice.Audio.Stop(); voice.Audio.clip = null; voice.Audio.ignoreListenerPause = false; }
+            if (voice.Audio != null) { voice.Audio.Stop(); voice.Audio.clip = null; }
             if (voice.Line != null) voice.Line.enabled = false;
             voice.SourceId = 0;
             voice.Sequence = -1;

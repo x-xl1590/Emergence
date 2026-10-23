@@ -9,6 +9,7 @@ namespace Perception.Senses
     {
         [Tooltip("指定玩家的 VisionSensor；预制体实例放入场景后接线。")]
         [SerializeField] private VisionSensor _observer;
+        public VisionSensor Observer => _observer;
         public event Action Broken;
         private Renderer[] _renderers;
         private bool[] _originalEnabled;

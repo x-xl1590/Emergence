@@ -45,7 +45,7 @@ namespace Perception.World
             }
         }
 
-        protected bool TryGetStory(out ICheckpointTransferStory story)
+        private bool TryGetStory(out ICheckpointTransferStory story)
         {
             story = _story as ICheckpointTransferStory;
             return _story != null && _story.isActiveAndEnabled && _story.gameObject.scene == gameObject.scene && story != null;

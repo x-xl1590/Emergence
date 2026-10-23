@@ -1,3 +1,5 @@
+> 2026-10-22 主工程已按用户选择接入HECAI-FINAL，但怪物与教学/计时例外以 [当前架构](CurrentArchitecture.md) 和 [接入说明](HecaiFinalIntegration.md) 为准。下文源分支历史验证不等于本次验收；CurrentArchitecture已整理，旧损坏说明仅指源快照。
+
 # 屏幕字幕
 
 ## 已实现规则
@@ -85,16 +87,3 @@
 - 编辑器接线入口：Perception/演出/接入感官觉醒文字与收尾；验证入口：Perception/验证/感官觉醒演出。现有场景已经接好，不需要重复运行接线工具。
 
 本次验证：Unity 编译与 Play Mode 四感官顺序、空文案、逐句等待、暂停伤害保护、真实声源/气味、取消回滚、重复拾取、存档恢复和 HUD/缩放恢复检查通过；已查看中央文字与视觉柔边揭幕画面。未执行发布构建。
-
-
-## 开场数据字音切片（2026-10-18）
-
-OpeningPrelude 的 Diagnostic Key Clip 已改为用户提供“搜寻 数据 高科技 音效 (HQ).m4a”的 1.234～1.284 秒切片，48kHz/16bit/单声道，50ms，首2ms/尾4ms淡化，峰值-3dBFS。资源为 Assets/Audio/OpeningDiagnostic20261018/DiagnosticDataTick.wav；来源由用户提供，未核实原录音许可。
-
-诊断的 ScreenTextPresenter 发出真实显字事件，OpeningPrelude 仅在诊断阶段让单一 AudioSource Stop/Play 重启；不循环、不叠音、不节流丢字。汉字/字母/数字逐字发声，空格、标点、换行停顿不发声。掉帧时仅诊断逐字减速，保证可见字和声音一致。AudioListener 暂停时暂停此字幕计时并停尾音；清除、禁用或结束立即停声。居中独白与普通字幕沿用原行为。
-
-没有新增全局管理器：OpeningPrelude 负责开场字音；ScreenTextPresenter 的 SetCharacterAudioSync 只控制该实例的显示节奏，不持有音频资源。OnEnable 绑定诊断事件并开启同步，OnDisable 退订并恢复，音量仍经过 AudioPreferences.EffectsVolume；原音乐入口不变。场景只替换一个音频引用，保留全部排版、文案与时间参数。
-
-修改音色：选择 Opening Prelude，在 Diagnostic Key Clip 拖入短 WAV；Diagnostic Key Volume 控制本段音量。修改节奏：选 Blackout/Diagnostics 的 Characters Per Second 和 Message Gap Seconds。建议短片段不超过默认单字间隔；超过时后字会切断上一字尾音，不叠加。
-
-2026-10-18验证：170个运行时脚本编译通过；Unity 2022.3.62f3隔离Play Mode加载当前场景的真实开场UI，42个有效字符触发42次，最大同时声部1；24/60字每秒、8FPS掉帧、换行停顿、清除/禁用重启、音效滑条静音及独白隔离通过。Unity实际音频输出非零。未做目标平台构建。

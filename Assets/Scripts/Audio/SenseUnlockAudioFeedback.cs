@@ -10,10 +10,6 @@ namespace Perception.Audio
     {
         [SerializeField] private SenseUnlockPresentation _presentation;
         [SerializeField] private SfxManager _sfx;
-        [SerializeField] private GameplayAudioDirector _musicDirector;
-        [Tooltip("复用第一关原视觉觉醒主题；只在正向符号阶段申请，不改解锁或暂停流程。")]
-        [SerializeField] private string _musicCue = "L01_VISION_ON_loop_file";
-        private GameplayAudioDirector _requestedMusicDirector;
         [Tooltip("符号开始绘制时播放；完整时停止尾音，不修改素材或演出时长。")]
         [SerializeField] private string _chargeCue = "SENSE_ACQUIRE_CHARGE";
         [Tooltip("符号第一次完整出现时播放，与充能声使用独立音效编号。")]
@@ -41,10 +37,6 @@ namespace Perception.Audio
         private void OnSymbolStarted(int index, float duration)
         {
             StopAudio();
-            // 充能和完成短音属于 SFX owner；停止短音不释放持续到演出结束的配乐 owner。
-            if (_requestedMusicDirector == null && _musicDirector != null &&
-                _musicDirector.RequestMusic(this, _musicCue, 90, false, true))
-                _requestedMusicDirector = _musicDirector;
             _senseIndex = index;
             CurrentDrawDuration = duration;
             ChargeRequestSucceeded = false;
@@ -87,7 +79,6 @@ namespace Perception.Audio
         private void OnPresentationCompleted()
         {
             StopAudio();
-            ReleaseMusic();
             // 正常结束的最终提交可能在另一个 Completed 监听器中；消费锁只释放一次。
             if (_presentation == null || !_presentation.FinishedNormally) _awaitingLegacyAcquire = false;
         }
@@ -95,7 +86,6 @@ namespace Perception.Audio
         private void ResetPresentation()
         {
             StopAudio();
-            ReleaseMusic();
             _senseIndex = -1;
             CurrentDrawDuration = 0f;
             ChargeRequestSucceeded = false;
@@ -107,15 +97,6 @@ namespace Perception.Audio
         {
             if (_sfx != null) _sfx.StopOwner(this);
         }
-
-        private void ReleaseMusic()
-        {
-            // 释放真正接受请求的 Director，即使 Inspector 引用中途被替换也不泄漏旧 owner。
-            if (_requestedMusicDirector != null) _requestedMusicDirector.ReleaseMusic(this);
-            _requestedMusicDirector = null;
-        }
-
-        private void OnDestroy() => ReleaseMusic();
 
         private void OnDisable()
         {

@@ -21,7 +21,7 @@
 | 原配置 | `RespawnTransition 819465820`，两段原文、字速与时长保持 |
 | 新表现组件 | 同目标点 `Level02SnowEntranceSequence 9180202601` |
 | 原字幕 | `CheckpointTransitionPresenter 1805690237`，Cover `1369972062` |
-| 风声 | 原 `SfxManager 554293389` 音量策略、专用 `L02_SNOW_CG_WIND_LOOP`，复用现有风雪呼啸循环 |
+| 风声 | 原 `SfxManager 554293389` 的 `WORLD_WIND_LOOP`，真实风雪循环音频 |
 | 第三关 | `Chapter03EntranceSequence 657280668` 的 `Play Snow Walk` 关闭；原入口引用保持 |
 
 `Assets/Scripts/Level02/Level02SnowEntranceSequence.cs` 继承已有 `CheckpointTransferSequence`，同时实现已有 `ICheckpointTransferStory`。它只负责结束语与 CG 的排列、原画取景、风声和后续字幕选择；不提交检查点，不控制全局暂停，不修改感官、音乐或存档。
@@ -55,13 +55,4 @@ flowchart LR
 
 结果和实际截图记录在本地 `output/Level01To02_SnowCg_20261018/Validation`。测试为隔离编辑器专项，并非从出生点完整步行通关；未执行手机实听、APK 或发布构建。
 
-架构补充：继续复用上面的组件关系与生命周期，无需增加玩家、感官或场景管理器；当前公共架构文档为正常 Markdown，本轮仅追加本 CG 的专用响度配置说明。
-
-
-## CG 寒风呼啸加强（2026-10-19）
-
-旧风声已连接，但WORLD_WIND_LOOP的0.35与局部0.7再次相乘，桌面默认音效滑条0.5下峰值约-31.5dBFS，容易听不清。本轮只为本CG新增L02_SNOW_CG_WIND_LOOP（Volume=1、Loop=true）并将原9180202601的Wind Cue指向它、Wind Gain设1；桌面较旧组合约提高12.2dB；手机沿用现有校准钳位，按当前配置约提高6.2dB，仍有充足峰值余量。
-
-专用cue复用原20秒48kHz双声道《3e2764d4_02_风雪呼啸_循环.wav》（GUID10512c8d090d56ab83de6a7017062943，目录来源为“截图15类程序音效”），不改原音频字节、音高、长度或WORLD_WIND_LOOP/SNOW_AIR_LOOP配置。其他关卡环境风声保持原音量。
-
-沿用原Level02SnowEntranceSequence的临时声部与AudioPreferences：CG出现时1.6秒渐入，脚下向上移动与后续冬天字幕保持风声，原最终黑幕揭开时同步淡出；暂停中可播，音效滑条为0及Sfx静音仍静音。完成/取消/禁用仍由原Clear停声、清clip，不加新管理器或状态。仅资产/场景配置变更，无运行时脚本改动，原台词、CG、检查点、镜头和传送规则不变。
+架构补充：将上面的组件关系与生命周期并入公共架构文档即可，无需增加玩家、感官或场景管理器。本次检查发现 `Docs/CurrentArchitecture.md` 当前内容为场景 YAML，因此没有覆盖该文件；本页保留本次可并入的说明。

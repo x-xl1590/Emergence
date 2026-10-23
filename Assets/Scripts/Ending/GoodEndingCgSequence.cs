@@ -170,15 +170,13 @@ namespace Perception.Ending
             }
         }
 
-        /// <summary>显现人物并停留；结果页可保留完整画面和呼吸，直到原 View 取消或卸载。</summary>
-        public IEnumerator EndSequence(bool keepVisible = false)
+        /// <summary>感官旁白全部结束后，最后显现指定人物层，再留出全画面停顿并淡回黑幕。</summary>
+        public IEnumerator EndSequence()
         {
             if (!IsPresenting) yield break;
             int generation = _generation;
             yield return RevealLayers(SenseKind.None, true, generation);
             if (!CanPresent(generation)) yield break;
-            // 完整人物显现便交给结果页叠加标题和返回；LateUpdate 继续原呼吸。
-            if (keepVisible) yield break;
             float elapsed = 0f;
             while (CanPresent(generation) && elapsed < _finalHoldSeconds)
             {
@@ -188,16 +186,6 @@ namespace Perception.Ending
             if (!CanPresent(generation)) yield break;
             yield return FadeRoot(0f, _fadeOutSeconds, generation);
             if (generation == _generation) Cancel();
-        }
-
-        /// <summary>仅用户返回标题时淡出当前画面；不重复显现人物或等待最终停留。</summary>
-        public IEnumerator FadeOutForReturn(float maximumSeconds = .8f)
-        {
-            if (!IsPresenting || !isActiveAndEnabled) yield break;
-            // 失效尚未结束的逐层演出，避免旧协程回写同一透明度。
-            int generation = ++_generation;
-            yield return FadeRoot(0f, Mathf.Clamp(_fadeOutSeconds, .01f, Mathf.Max(.01f, maximumSeconds)), generation);
-            // 原 View 在淡出完成后统一取消/释放，呼吸不在半途归零。
         }
 
         private IEnumerator FadeRoot(float target, float seconds, int generation)

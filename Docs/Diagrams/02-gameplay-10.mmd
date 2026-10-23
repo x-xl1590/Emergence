@@ -1,0 +1,39 @@
+classDiagram
+    class ScentTrailEmitter {
+        -ScentTrail _trail
+        -Rigidbody2D _body
+        -float _spacing
+        +BreakTrail()
+    }
+    class ScentTrail {
+        +Samples IReadOnlyList
+        +Lifetime float
+        +Capacity int
+        +Record(Vector2,Vector2)
+    }
+    class Sample {
+        <<readonly struct>>
+        +Position Vector2
+        +Direction Vector2
+        +CreatedAt float
+        +Id int
+    }
+    class ScentMarker {
+        +Active IReadOnlyList
+        +MarkerShape Shape
+        +Hint string
+        +HintRange float
+        +PointCount int
+        +GetPoint(int) Vector2
+        +ClosestPoint(Vector2) Vector2
+        +InView(Camera,Vector2,float) bool
+    }
+    class SmellPresenter {
+        +BecameVisible Action
+        +SetUnlockRadius(float)
+    }
+    ScentTrailEmitter --> ScentTrail : 按真实移动采样
+    ScentTrail *-- Sample
+    SmellPresenter --> ScentTrail : 读取未过期历史
+    SmellPresenter --> ScentMarker : 永久关卡线索优先
+    SmellPresenter --> SenseController : Smell 仅控制显示

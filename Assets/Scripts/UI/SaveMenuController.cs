@@ -24,14 +24,21 @@ namespace Perception.UI
         [SerializeField] private GameObject _confirmationRoot;
         [SerializeField] private TMP_Text _confirmationText;
         [SerializeField] private TMP_Text _status;
+        [Tooltip("存档等操作提示的显示秒数，暂停期间也正常计时；加载过程中保持显示。")]
+        [SerializeField, Min(0.1f)] private float _statusSeconds = 3f;
         [SerializeField] private Button _continueButton;
         private Mode _mode;
         private int _pendingSlot;
         private bool _busy;
+        private double _statusExpiresAt;
 
         private void Awake() => ClosePanels();
         private void OnEnable() { if (_saves != null) _saves.StatusChanged += ShowStatus; }
-        private void OnDisable() { if (_saves != null) _saves.StatusChanged -= ShowStatus; }
+        private void OnDisable()
+        {
+            if (_saves != null) _saves.StatusChanged -= ShowStatus;
+            ClearStatus();
+        }
         private void Start()
         {
             if (!_isTitle) return;
@@ -44,6 +51,9 @@ namespace Perception.UI
         }
         private void Update()
         {
+            // 暂停菜单会把 timeScale 设为 0，操作反馈使用独立实时时钟。
+            if (!_busy && _statusExpiresAt > 0d && Time.realtimeSinceStartupAsDouble >= _statusExpiresAt)
+                ClearStatus();
             if (_isTitle && Application.isFocused && Input.GetKeyDown(KeyCode.Escape)) HandleBack();
         }
         private bool CanUse => !_busy && (_isTitle || (_pause != null && _pause.IsOpen));
@@ -186,6 +196,18 @@ namespace Perception.UI
             Application.Quit();
 #endif
         }
-        private void ShowStatus(string message) { if (_status != null) _status.text = message; }
+        private void ShowStatus(string message)
+        {
+            if (_status != null) _status.text = message ?? "";
+            // 新提示重新计时，旧提示的到期时间不能提前清掉新反馈。
+            _statusExpiresAt = string.IsNullOrEmpty(message) ? 0d :
+                Time.realtimeSinceStartupAsDouble + Mathf.Max(.1f, _statusSeconds);
+        }
+
+        public void ClearStatus()
+        {
+            if (_status != null) _status.text = "";
+            _statusExpiresAt = 0d;
+        }
     }
 }

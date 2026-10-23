@@ -21,19 +21,9 @@ namespace Perception.Audio
             [Tooltip("同一关卡内的额外检查点，音乐归属通过明确引用确定。")]
             [SerializeField] private Transform[] _additionalCheckpoints = new Transform[0];
             [SerializeField] private string _normalCue;
-            [Tooltip("仅本房间基础配乐的独立混音增益；不改变 NPC/天气音效或临时演出 owner。")]
-            [SerializeField, Range(0f, 2f)] private float _musicGain = 1f;
             [SerializeField] private string _visionOffCue;
             [SerializeField] private string _smellCue;
             [SerializeField] private string _touchOffCue;
-            [Tooltip("可选：已有剧情记录完成后，本房间改用对应配乐；读档恢复同一记录，不另存音乐状态。")]
-            [SerializeField] private DialogueTrigger _storyMusicStarted;
-            [SerializeField] private string _storyMusicCue;
-            [Tooltip("只有这一首曲子可在原检查点过渡期间继续；普通用户暂停仍暂停。留空保持原行为。")]
-            [SerializeField] private string _transferContinuousCue;
-            [Tooltip("可选：成功完成的入场漫画。在检查点已经提交、揭幕仍进行时延续入场曲；普通读档/内部检查点不使用。")]
-            [SerializeField] private CheckpointTransferSequence _arrivalSequence;
-            [SerializeField] private string _arrivalTransferCue;
             [Tooltip("非定位的房间底噪；始终经过听觉门控，不作为机关或方向线索。")]
             [SerializeField] private string _ambientCue;
             [SerializeField] private string _secondaryAmbientCue;
@@ -46,10 +36,8 @@ namespace Perception.Audio
             [SerializeField] private bool _provisional;
             public Transform Checkpoint => _checkpoint;
             public string Label => _label;
-            public float MusicGain => _musicGain;
             public string AmbientCue => _ambientCue;
             public string SecondaryAmbientCue => _secondaryAmbientCue;
-            public bool ContinueDuringTransfer(string cue) => !string.IsNullOrEmpty(_transferContinuousCue) && cue == _transferContinuousCue;
             public bool Matches(Transform checkpoint)
             {
                 if (checkpoint == null) return false;
@@ -58,15 +46,11 @@ namespace Perception.Audio
                     if (anchor != null && (checkpoint == anchor || checkpoint.IsChildOf(anchor))) return true;
                 return false;
             }
-            public string Resolve(SenseController senses, bool isTransitioning = false)
+            public string Resolve(SenseController senses)
             {
                 if (senses == null || (_requireVisionUnlock && !senses.IsUnlocked(SenseKind.Vision)) ||
                     (_requireHearingUnlock && !senses.IsUnlocked(SenseKind.Hearing)) ||
                     (_gateWithHearing && !senses.IsEnabled(SenseKind.Hearing))) return string.Empty;
-                // 检查点在黑幕内提交。仅成功的入场漫画继续原曲，等原流程揭幕结束才切房间曲。
-                if (isTransitioning && _arrivalSequence != null && _arrivalSequence.isActiveAndEnabled &&
-                    _arrivalSequence.FinishedNormally && !string.IsNullOrEmpty(_arrivalTransferCue)) return _arrivalTransferCue;
-                if (_storyMusicStarted != null && _storyMusicStarted.IsCompleted && !string.IsNullOrEmpty(_storyMusicCue)) return _storyMusicCue;
                 if (!string.IsNullOrEmpty(_touchOffCue) && !senses.IsEnabled(SenseKind.Touch)) return _touchOffCue;
                 if (!string.IsNullOrEmpty(_smellCue) && !senses.IsEnabled(SenseKind.Vision) && senses.IsEnabled(SenseKind.Smell)) return _smellCue;
                 if (!string.IsNullOrEmpty(_visionOffCue) && !senses.IsEnabled(SenseKind.Vision)) return _visionOffCue;
@@ -83,18 +67,6 @@ namespace Perception.Audio
         [SerializeField] private PlayerRespawn _respawn;
         [SerializeField] private LevelFlow _flow;
         [SerializeField] private OpeningSequenceController _opening;
-        [SerializeField] private OpeningSymbolSequence _openingSymbols;
-        [SerializeField] private string _openingSymbolsMusicCue = "L01_VISION_ON_loop_file";
-        [Tooltip("可选的挣脱成功飞行曲；仅真实第四次断绳完成后起播。留空沿用旧四符号配乐。") ]
-        [SerializeField] private string _openingFlightMusicCue;
-        [Tooltip("只在此检查点及其子节点、尚未获得视觉时保留低心跳；空引用不启用探索心跳。")]
-        [SerializeField] private Transform _firstRoomCheckpoint;
-        [Tooltip("仅主游戏启用：尚未解锁听觉时原配乐小声播放，不改变音色或听觉开关门控。")]
-        [SerializeField] private bool _reduceMusicBeforeHearing;
-        [SerializeField, Range(0f, 1f)] private float _preHearingMusicGain = .25f;
-        [SerializeField, Min(.01f)] private float _hearingGainFadeSeconds = .8f;
-        private bool _openingSymbolsRequested;
-        private MusicManager _presentationGainMusic;
         [Tooltip("正式独立开场场景使用；没有玩家和 LevelFlow 时仍维持静默及柔光事件。")]
         [SerializeField] private bool _openingScene;
         [SerializeField] private InteractionController _interaction;
@@ -123,9 +95,10 @@ namespace Perception.Audio
         }
         private readonly List<MusicRequest> _requests = new List<MusicRequest>();
         private bool _hadOverride;
+        private bool _chapterAudioSuppressed;
         public bool RequestMusic(UnityEngine.Object owner, string cue, int priority = 20, bool requiresHearing = true, bool ignorePause = false)
         {
-            if (owner == null || _music == null || _music.Library == null || _music.Library.Resolve(cue)?.Clip == null) return false;
+            if (IsChapterAudioSuppressed || owner == null || _music == null || _music.Library == null || _music.Library.Resolve(cue)?.Clip == null) return false;
             ReleaseMusic(owner);
             _requests.Add(new MusicRequest { Owner = owner, Cue = cue, Priority = priority, RequiresHearing = requiresHearing, IgnorePause = ignorePause });
             return true;
@@ -146,18 +119,16 @@ namespace Perception.Audio
         [SerializeField] private string _deathFractureCue = "DEATH_FRACTURE_SHORT";
         [SerializeField] private string _snowBuryCue = "SNOW_BURY";
         [SerializeField] private string _openingHeartCue = "OPENING_CAGE_HEART_LOOP";
-        [SerializeField] private string _openingStruggleHeartCue = "OPENING_CAGE_HEART_ONESHOT";
         private readonly HashSet<string> _playedShortMusic = new HashSet<string>();
         private SenseKind _pendingAcquire;
         private SenseKind _presentedAcquire;
         private string _selectionKey;
-        private bool _roomMusicIgnoresPause;
         private string _endingCue;
         private double _nextTextCharacterTime;
         private bool _titleWasVisible;
         private string _musicBeforeTitle;
         private bool _automaticEndingStarted;
-        [Tooltip("保留旧场景静音开关；主游戏关闭时，仅前置文字揭幕后/第一关无视觉探索启用心跳。 ")]
+        [Tooltip("最前面的前置文字、挣脱与飞行动画全程静音。")]
         [SerializeField] private bool _muteOpeningSfx = true;
         private int _openingAttempts;
         private int _positionRevision = -1;
@@ -168,10 +139,47 @@ namespace Perception.Audio
         private string _secondaryAmbientCue;
         public bool IsOpening => _openingScene || (_flow != null && _flow.isActiveAndEnabled && _flow.CurrentPhase != LevelFlow.Phase.Playing);
         public bool CanPlayUi => !IsOpening && !_dead;
-        public bool CanHear => _senses != null && _senses.isActiveAndEnabled && _senses.IsEnabled(SenseKind.Hearing);
+        public bool CanHear => !IsChapterAudioSuppressed && _senses != null && _senses.isActiveAndEnabled && _senses.IsEnabled(SenseKind.Hearing);
+
+        /// <summary>开场及第一关无声；使用原房间检查点映射，不修改感官状态或用户音量。</summary>
+        public bool IsChapterAudioSuppressed
+        {
+            get
+            {
+                if (IsOpening) return true;
+                // 标题场景没有玩家重生流程；暂停层中的标题也保留自己的音乐。
+                if (_titleOverlay != null && _titleOverlay.activeInHierarchy) return false;
+                return _respawn != null && _rooms != null && _rooms.Length > 0 && ResolveRoomIndex() == 0;
+            }
+        }
+
+        private int ResolveRoomIndex()
+        {
+            Transform checkpoint = _respawn != null ? _respawn.CurrentRespawnPoint : null;
+            for (int i = 0; i < _rooms.Length; i++)
+                if (_rooms[i] != null && _rooms[i].Matches(checkpoint)) return i;
+            // 与原房间音乐默认选择一致，尚未登记检查点的新游戏属于第一关。
+            return 0;
+        }
+
+        private void ApplyChapterAudioPolicy()
+        {
+            bool suppressed = IsChapterAudioSuppressed;
+            if (_music != null) _music.PlaybackSuppressed = suppressed;
+            if (_sfx != null) _sfx.PlaybackSuppressed = suppressed;
+            if (_chapterAudioSuppressed == suppressed) return;
+            _chapterAudioSuppressed = suppressed;
+            _selectionKey = null;
+            if (!suppressed) return;
+            _requests.Clear();
+            _hadOverride = false;
+            _endingCue = null;
+        }
 
         private void OnEnable()
         {
+            if (_respawn != null) _respawn.CheckpointChanged += ApplyChapterAudioPolicy;
+            ApplyChapterAudioPolicy();
             if (_health != null) { _health.Died += OnDied; _health.Revived += OnRevived; }
             if (_senses != null) _senses.Changed += OnSenseChanged;
             if (_projectileReceiver != null) _projectileReceiver.ProjectileDamageApplied += OnProjectileDamage;
@@ -181,11 +189,14 @@ namespace Perception.Audio
                 presenter.CharacterRevealed += OnCharacterRevealed;
             }
             _selectionKey = null;
-            UpdatePresentationGain(true);
         }
 
         private void OnDisable()
         {
+            if (_respawn != null) _respawn.CheckpointChanged -= ApplyChapterAudioPolicy;
+            if (_music != null) _music.PlaybackSuppressed = false;
+            if (_sfx != null) _sfx.PlaybackSuppressed = false;
+            _chapterAudioSuppressed = false;
             if (_health != null) { _health.Died -= OnDied; _health.Revived -= OnRevived; }
             if (_senses != null) _senses.Changed -= OnSenseChanged;
             if (_projectileReceiver != null) _projectileReceiver.ProjectileDamageApplied -= OnProjectileDamage;
@@ -195,41 +206,42 @@ namespace Perception.Audio
                 presenter.CharacterRevealed -= OnCharacterRevealed;
             }
             if (_sfx != null) _sfx.StopOwner(this);
-            if (_music != null) { _music.Stop(0f); _music.MixGain = 1f; _music.RoomGain = 1f; }
+            if (_music != null) { _music.Stop(0f); _music.MixGain = 1f; }
             _titleWasVisible = false;
             _musicBeforeTitle = null;
             _automaticEndingStarted = false;
             _requests.Clear(); _hadOverride = false;
-            _openingSymbolsRequested = false;
-            _openingSilenced = false;
-            if (_presentationGainMusic != null) _presentationGainMusic.PresentationGain = 1f;
-            _presentationGainMusic = null;
         }
 
         private void LateUpdate()
         {
+            ApplyChapterAudioPolicy();
             if (_music == null || _sfx == null) return;
-            UpdatePresentationGain(false);
-            if (UpdateTitleMusic())
-            {
-                _sfx.StopLoop(_openingHeartCue, this);
-                return;
-            }
+            if (UpdateTitleMusic()) return;
+            if (_chapterAudioSuppressed) return;
             if (IsOpening)
             {
                 if (!_openingSilenced)
                 {
                     _music.Stop(0f);
-                    _sfx.StopOwner(this);
-                    _selectionKey = null;
-                    _hadOverride = false;
+                    _sfx.StopAll();
                     _openingSilenced = true;
                 }
-                UpdateOpeningMusic();
-                UpdateOpeningHeart();
+                if (_muteOpeningSfx) { _sfx.StopAll(); return; }
+                // 这是实际柔光闪现的演出事件，不能在 Awake 自动播放。
+                if (_opening != null && _opening.State != null && _opening.State.Attempts > _openingAttempts)
+                {
+                    _openingAttempts = _opening.State.Attempts;
+                    _sfx.PlayOneShot("FAINT_FLICKER", this, true);
+                }
+                // 初始仍静默；第一次真实挣脱/闪光后才出现牢笼脉动。
+                if (_opening != null && _opening.State != null && _opening.State.Attempts > 0 &&
+                    _opening.State.CurrentPhase != OpeningSequenceState.Phase.Settled)
+                    _sfx.PlayLoop(_openingHeartCue, this, true);
+                else _sfx.StopLoop(_openingHeartCue, this);
                 return;
             }
-            ReleaseOpeningMusic();
+            if (_openingSilenced) _sfx.StopLoop(_openingHeartCue, this);
             _openingSilenced = false;
             if (_respawn != null && _respawn.PositionRevision != _positionRevision)
             {
@@ -243,7 +255,6 @@ namespace Perception.Audio
                 _automaticEndingStarted = true;
                 PlayEnding(_automaticEndingMusicId);
             }
-            UpdateExplorationHeart();
             if (_dead)
             {
                 // 死亡只保留一次短碎裂，停留多久都不接背景音乐。
@@ -253,115 +264,11 @@ namespace Perception.Audio
             UpdateRoomMusic();
         }
 
-        private void UpdatePresentationGain(bool immediate)
-        {
-            if (_presentationGainMusic != _music)
-            {
-                if (_presentationGainMusic != null) _presentationGainMusic.PresentationGain = 1f;
-                _presentationGainMusic = _music;
-                immediate = true;
-            }
-            if (_music == null) return;
-            bool titleVisible = !IsOpening && _titleOverlay != null && _titleOverlay.activeInHierarchy;
-            float target = _reduceMusicBeforeHearing && !titleVisible && _senses != null &&
-                !_senses.IsUnlocked(SenseKind.Hearing) ? _preHearingMusicGain : 1f;
-            float step = (1f - _preHearingMusicGain) * Time.unscaledDeltaTime / Mathf.Max(.01f, _hearingGainFadeSeconds);
-            _music.PresentationGain = immediate || titleVisible ? target : Mathf.MoveTowards(_music.PresentationGain, target, step);
-        }
-
-        private void UpdateOpeningMusic()
-        {
-            _music.RoomGain = 1f;
-            bool flightConfigured = !string.IsNullOrEmpty(_openingFlightMusicCue);
-            bool ready = IsOpening && !_dead && _opening != null && _opening.isActiveAndEnabled && !_opening.PreludeBlocked;
-            var state = _opening != null ? _opening.State : null;
-            // 第四次尝试先进入 Breaking；只有断绳结束后的真实飞行状态才接受音乐请求。
-            bool released = state != null && state.Attempts >= 4 &&
-                (state.CurrentPhase == OpeningSequenceState.Phase.Ascending ||
-                 state.CurrentPhase == OpeningSequenceState.Phase.Returning ||
-                 state.CurrentPhase == OpeningSequenceState.Phase.Settled);
-            bool showing = ready && (flightConfigured ? released :
-                _opening.UsesReferenceFlight && _openingSymbols != null && _openingSymbols.IsShowingAt(_opening.ReferenceTime));
-            if (showing && !_openingSymbolsRequested)
-                _openingSymbolsRequested = RequestMusic(this,
-                    flightConfigured ? _openingFlightMusicCue : _openingSymbolsMusicCue, 80, false, !flightConfigured);
-            else if (!showing) ReleaseOpeningMusic();
-            _music.MixGain = 1f;
-            // 开场没有房间配乐；只响应明确申请的演出 owner，不逐帧全局 StopAll。
-            if (ApplyMusicRequest()) return;
-            if (_hadOverride)
-            {
-                _hadOverride = false;
-                _selectionKey = null;
-                _music.Stop();
-            }
-        }
-
-        private void ReleaseOpeningMusic()
-        {
-            if (!_openingSymbolsRequested) return;
-            ReleaseMusic(this);
-            _openingSymbolsRequested = false;
-        }
-
-        private void UpdateOpeningHeart()
-        {
-            bool ready = !_muteOpeningSfx && !_dead && _opening != null && _opening.isActiveAndEnabled &&
-                _opening.State != null && !_opening.PreludeBlocked && !AudioListener.pause;
-            if (_opening != null && _opening.State != null)
-            {
-                int attempts = _opening.State.Attempts;
-                if (ready && attempts > _openingAttempts)
-                    _sfx.PlayOneShot(_openingStruggleHeartCue, this, true);
-                _openingAttempts = attempts;
-            }
-            var request = ResolveMusicRequest();
-            bool ownFlightMusic = request != null && request.Owner == this &&
-                !string.IsNullOrEmpty(_openingFlightMusicCue) && request.Cue == _openingFlightMusicCue;
-            // 自身飞行背景与轻心跳并播；其它高优先演出仍让心跳让位。
-            if (ready && (request == null || ownFlightMusic)) _sfx.PlayLoop(_openingHeartCue, this, true);
-            else _sfx.StopLoop(_openingHeartCue, this);
-        }
-
-        private void UpdateExplorationHeart()
-        {
-            Transform checkpoint = _respawn != null ? _respawn.CurrentRespawnPoint : null;
-            bool firstRoom = checkpoint != null && _firstRoomCheckpoint != null &&
-                (checkpoint == _firstRoomCheckpoint || checkpoint.IsChildOf(_firstRoomCheckpoint));
-            bool allowed = !_muteOpeningSfx && !_dead && !AudioListener.pause && firstRoom &&
-                _flow != null && _flow.CurrentPhase == LevelFlow.Phase.Playing &&
-                !_respawn.IsTransitioning && _senses != null && !_senses.IsUnlocked(SenseKind.Vision) &&
-                string.IsNullOrEmpty(_endingCue) && ResolveMusicRequest() == null;
-            if (allowed) _sfx.PlayLoop(_openingHeartCue, this, true);
-            else _sfx.StopLoop(_openingHeartCue, this);
-        }
-
-        private bool ApplyMusicRequest()
-        {
-            var request = ResolveMusicRequest();
-            if (request == null) return false;
-            _music.RoomGain = 1f;
-            string overrideKey = "override:" + request.Cue;
-            if (_selectionKey == overrideKey && string.IsNullOrEmpty(_music.CurrentCueId))
-            {
-                _requests.RemoveAll(r => r.Cue == request.Cue);
-                return false;
-            }
-            if (_selectionKey != overrideKey)
-            {
-                _selectionKey = overrideKey;
-                _music.Play(request.Cue, .4f, request.IgnorePause);
-            }
-            _hadOverride = true;
-            return true;
-        }
-
         private bool UpdateTitleMusic()
         {
             bool visible = !IsOpening && _titleOverlay != null && _titleOverlay.activeInHierarchy;
             if (visible)
             {
-                _music.RoomGain = 1f;
                 if (!_titleWasVisible)
                 {
                     _musicBeforeTitle = _music.CurrentCueId;
@@ -388,40 +295,35 @@ namespace Perception.Audio
 
         private void UpdateRoomMusic()
         {
-            if (_rooms == null || _rooms.Length == 0) { _music.RoomGain = 1f; return; }
-            Transform checkpoint = _respawn != null ? _respawn.CurrentRespawnPoint : null;
-            RoomMusicBinding room = _rooms[0];
-            int index = 0;
-            for (int i = 0; i < _rooms.Length; i++)
-            {
-                if (_rooms[i].Matches(checkpoint))
-                { room = _rooms[i]; index = i; break; }
-            }
-            bool transitioning = _respawn != null && _respawn.IsTransitioning;
-            string id = room.Resolve(_senses, transitioning);
+            if (_rooms == null || _rooms.Length == 0) return;
+            int index = ResolveRoomIndex();
+            RoomMusicBinding room = _rooms[index];
+            string id = room.Resolve(_senses);
             UpdateAmbient(room.AmbientCue, ref _ambientCue);
             UpdateAmbient(room.SecondaryAmbientCue, ref _secondaryAmbientCue);
-            if (ApplyMusicRequest()) return;
-            _music.RoomGain = room.MusicGain;
-            string key = index + ":" + id;
-            bool continueDuringTransfer = transitioning && room.ContinueDuringTransfer(id);
-            if (_hadOverride) { _hadOverride = false; _selectionKey = null; _playedShortMusic.Remove(key); }
-            if (_selectionKey == key)
+            var request = ResolveMusicRequest();
+            if (request != null)
             {
-                // 同曲不重头；只在进入/离开原传送遮幕时更新该声部的暂停许可。
-                if (_roomMusicIgnoresPause != continueDuringTransfer && _music.CurrentCueId == id)
-                    _music.Play(id, -1f, continueDuringTransfer);
-                _roomMusicIgnoresPause = continueDuringTransfer;
-                return;
+                string overrideKey = "override:" + request.Cue;
+                if (_selectionKey == overrideKey && string.IsNullOrEmpty(_music.CurrentCueId))
+                    _requests.RemoveAll(r => r.Cue == request.Cue);
+                else
+                {
+                    if (_selectionKey != overrideKey) { _selectionKey = overrideKey; _music.Play(request.Cue, .4f, request.IgnorePause); }
+                    _hadOverride = true;
+                    return;
+                }
             }
+            string key = index + ":" + id;
+            if (_hadOverride) { _hadOverride = false; _selectionKey = null; _playedShortMusic.Remove(key); }
+            if (_selectionKey == key) return;
             _selectionKey = key;
-            _roomMusicIgnoresPause = continueDuringTransfer;
             if (string.IsNullOrEmpty(id)) { _music.Stop(); return; }
             AudioCue cue = _music.Library != null ? _music.Library.Resolve(id) : null;
             if (cue == null || cue.Clip == null) { _music.Stop(); return; }
             // 事件短句每个房间/版本本局只出现一次，快速切感官不会把旋律反复从头刷起。
             if (!cue.Loop && !_playedShortMusic.Add(key)) { _music.Stop(); return; }
-            _music.Play(id, -1f, continueDuringTransfer);
+            _music.Play(id);
         }
 
         private void UpdateAmbient(string id, ref string previous)
@@ -470,7 +372,6 @@ namespace Perception.Audio
             _dead = true;
             _endingCue = null;
             _requests.Clear(); _hadOverride = false;
-            _openingSymbolsRequested = false;
             if (_sfx != null)
             {
                 _sfx.StopAll();
@@ -518,9 +419,8 @@ namespace Perception.Audio
         public void PlaySilenceEnding() => PlayEnding(_silenceEndingMusicId);
         public void PlayEnding(string cueId)
         {
-            if (IsOpening || _music == null || _music.Library == null || _music.Library.Resolve(cueId) == null) return;
+            if (IsChapterAudioSuppressed || _music == null || _music.Library == null || _music.Library.Resolve(cueId) == null) return;
             _endingCue = cueId;
-            _music.RoomGain = 1f;
             if (_sfx != null) _sfx.StopAll();
             _music.MixGain = 1f;
             _music.Play(cueId);

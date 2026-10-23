@@ -11,14 +11,14 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c97a9a1a12ce493aaff6b23f81b69672, type: 3}
   m_Name: Level01CgTimeline
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
   _shots:
   - _enabled: 1
-    _name: "\u5F69\u8272\u89E6\u5149 CG"
+    _name: "\u5f69\u8272\u89e6\u5149 CG"
     _effect: 0
     _image: {fileID: 2800000, guid: 574e9562162969c48bb80f9d5868f427, type: 3}
     _secondaryImage: {fileID: 0}
-    _subtitle: "\u5979\u89E6\u78B0\u4E86\u5149\u70B9\uFF0C\u65F6\u95F4\u5728\u6B64\u523B\u4EFF\u4F5B\u505C\u6B62\u4E86\u3002"
+    _subtitle: "\u5979\u89e6\u78b0\u4e86\u5149\u70b9\uff0c\u65f6\u95f4\u5728\u6b64\u523b\u4eff\u4f5b\u505c\u6b62\u4e86\u3002"
     _quotes: 1
     _duration: 6.2
     _fadeIn: 0.65
@@ -30,11 +30,11 @@ MonoBehaviour:
     _panels: []
     _commitVision: 0
   - _enabled: 1
-    _name: "\u6F2B\u753B 1 \xB7 \u5DE6\u9875\u9010\u683C"
+    _name: "\u6f2b\u753b 1 \u00b7 \u5de6\u9875\u9010\u683c"
     _effect: 1
     _image: {fileID: 2800000, guid: d44e71ba20b54a79a5086cc7c6f82136, type: 3}
     _secondaryImage: {fileID: 0}
-    _subtitle: "\u90A3\u4E9B\u6697\u591C\u4E2D\u7684\u67D0\u79CD\u60C5\u612B\u5728\u7FFB\u6D8C\uFF0C\u4ECE\u90A3\u7ACB\u8DB3\u7684\u4E00\u5C0F\u7247\u5149\u70B9\u5F00\u59CB\uFF1B"
+    _subtitle: "\u90a3\u4e9b\u6697\u591c\u4e2d\u7684\u67d0\u79cd\u60c5\u612b\u5728\u7ffb\u6d8c\uff0c\u4ece\u90a3\u7acb\u8db3\u7684\u4e00\u5c0f\u7247\u5149\u70b9\u5f00\u59cb\uff1b"
     _quotes: 1
     _duration: 8.5
     _fadeIn: 0
@@ -43,34 +43,14 @@ MonoBehaviour:
     _panelFade: 0.3
     _blendStart: 0.7
     _blendSeconds: 1.8
-    _panels:
-    - serializedVersion: 2
-      x: 0
-      y: 0
-      width: 0.61167747
-      height: 0.30769232
-    - serializedVersion: 2
-      x: 0.61167747
-      y: 0
-      width: 0.38832253
-      height: 0.30769232
-    - serializedVersion: 2
-      x: 0
-      y: 0.30769232
-      width: 1
-      height: 0.41292307
-    - serializedVersion: 2
-      x: 0
-      y: 0.7206154
-      width: 1
-      height: 0.2793846
+    _panels: []
     _commitVision: 0
   - _enabled: 1
-    _name: "\u6F2B\u753B 2 \xB7 \u53F3\u9875\u9010\u683C"
+    _name: "\u6f2b\u753b 2 \u00b7 \u53f3\u9875\u9010\u683c"
     _effect: 2
     _image: {fileID: 2800000, guid: 7611697d48a54fe495dd5712f15c722d, type: 3}
     _secondaryImage: {fileID: 0}
-    _subtitle: "\u5149\u5F00\u59CB\u6495\u626F\u5E55\u5E18\uFF0C\u4E00\u77AC\u95F4\u5149\u6591\u6D8C\u73B0"
+    _subtitle: "\u6574\u4e2a\u4e16\u754c\u87ba\u65cb\u644a\u5f00\u6210\u4e86\u4e00\u526f\u9633\u5149\u660e\u5a9a\u7684\u5ead\u9662\u3002"
     _quotes: 1
     _duration: 6
     _fadeIn: 0
@@ -82,11 +62,11 @@ MonoBehaviour:
     _panels: []
     _commitVision: 0
   - _enabled: 1
-    _name: "\u6F2B\u753B 3 \xB7 \u4ECE\u4E0A\u5230\u4E0B"
+    _name: "\u6f2b\u753b 3 \u00b7 \u4ece\u4e0a\u5230\u4e0b"
     _effect: 3
     _image: {fileID: 2800000, guid: 9ddd12a979ab4273a090039eb5e301ad, type: 3}
     _secondaryImage: {fileID: 0}
-    _subtitle: "\u6574\u4E2A\u4E16\u754C\u87BA\u65CB\u644A\u5F00\u6210\u4E86\u4E00\u526F\u9633\u5149\u660E\u5A9A\u7684\u5EAD\u9662\u3002"
+    _subtitle: "\u5149\u5f00\u59cb\u6495\u626f\u5e55\u5e18\uff0c\u4e00\u77ac\u95f4\u5149\u6591\u6d8c\u73b0"
     _quotes: 1
     _duration: 10
     _fadeIn: 0.3
@@ -98,11 +78,11 @@ MonoBehaviour:
     _panels: []
     _commitVision: 0
   - _enabled: 1
-    _name: "\u624B \xB7 \u4ECE\u6697\u5230\u4EAE"
+    _name: "\u624b \u00b7 \u4ece\u6697\u5230\u4eae"
     _effect: 5
     _image: {fileID: 2800000, guid: 1962aff2cc3dfc649bc05cbfa82d9095, type: 3}
     _secondaryImage: {fileID: 2800000, guid: aa5201bd148bca54dbbf7fbcced42138, type: 3}
-    _subtitle: "\uFF08\u8FD9\u662F...\u6211\u7684\u624B\u3002\u6211\u80FD\u770B\u89C1\u4E86\uFF09"
+    _subtitle: "\uff08\u8fd9\u662f...\u6211\u7684\u624b\u3002\u6211\u80fd\u770b\u89c1\u4e86\uff09"
     _quotes: 1
     _duration: 7
     _fadeIn: 0.6
@@ -114,13 +94,13 @@ MonoBehaviour:
     _panels: []
     _commitVision: 1
   - _enabled: 1
-    _name: "CG \u540E\u65C1\u767D \xB7 \u53EF\u5220\u9664"
+    _name: "CG \u540e\u65c1\u767d \u00b7 \u53ef\u5220\u9664"
     _effect: 6
     _image: {fileID: 0}
     _secondaryImage: {fileID: 0}
-    _subtitle: "\u5979\u80FD\u770B\u89C1\u4E86\uFF0C\u4F46\u4E5F\u770B\u89C1\u4E86\u4E00\u4E9B\u4E0D\u8BE5\u770B\u89C1\u7684\u2014\u2014\u6697\u5F71\u5728\u5EAD\u9662\u4E2D\u6E38\u8361\u3002\n\u5B83\u6CA1\u6709\u773C\u775B\uFF0C\u5374\u4F3C\u4E4E\u201C\u611F\u89C9\u201D\u5F97\u5230\u5979\u7684\u5B58\u5728\u3002"
+    _subtitle: "\u5979\u80fd\u770b\u89c1\u4e86\uff0c\u4f46\u4e5f\u770b\u89c1\u4e86\u4e00\u4e9b\u4e0d\u8be5\u770b\u89c1\u7684\u2014\u2014\u6697\u5f71\u5728\u5ead\u9662\u4e2d\u6e38\u8361\u3002\u5b83\u6ca1\u6709\u773c\u775b\uff0c\u5374\u4f3c\u4e4e\u201c\u611f\u89c9\u201d\u5f97\u5230\u5979\u7684\u5b58\u5728\u3002"
     _quotes: 1
-    _duration: 7.883333
+    _duration: 7.883333333333333
     _fadeIn: 0.6
     _fadeOut: 0.6
     _panelInterval: 1.8
@@ -130,11 +110,11 @@ MonoBehaviour:
     _panels: []
     _commitVision: 0
   - _enabled: 1
-    _name: "\u63ED\u5F00\u5B9E\u9645\u5EAD\u9662"
+    _name: "\u63ed\u5f00\u5b9e\u9645\u5ead\u9662"
     _effect: 7
     _image: {fileID: 0}
     _secondaryImage: {fileID: 0}
-    _subtitle: 
+    _subtitle: ""
     _quotes: 1
     _duration: 2
     _fadeIn: 0

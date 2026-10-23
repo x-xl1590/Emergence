@@ -67,7 +67,7 @@ namespace Perception.UI
             _reverse = false;
             _symbolDrawCompleted = false;
             _cgRevealed = false;
-            // 有编排时仅播放列表字幕，防止旧黑场触光旁白重复插入。
+            // 可视编排默认只播放列表里的字幕，避免旧拾取黑场在 CG 之前再插一句。
             _messages = index == 0 && _visionCg != null && !_visionCg.PlayPickupPrelude ? null : messages;
             FinishedNormally = false;
             IsPlaying = true;
@@ -165,7 +165,7 @@ namespace Perception.UI
                     }
                     if (_index == 0 && _visionCg != null && _visionCg.UsesEditableTimeline)
                     {
-                        // 无效配置回滚待拾取物，不消费视觉能力。
+                        // 配置无效时回滚本次拾取，避免看不到 CG 却永久消耗视觉拾取物。
                         Finish(false);
                         return;
                     }

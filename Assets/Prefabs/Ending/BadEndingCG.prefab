@@ -64,8 +64,6 @@ MonoBehaviour:
   _farBackground: {fileID: 2800000, guid: abeb285a2f385aadbebd2e1a70dd4958, type: 3}
   _nearMountain: {fileID: 2800000, guid: 86dd90bad18351a7829ce22c15b50eed, type: 3}
   _character: {fileID: 2800000, guid: 1fc20240eaa95fcab6c9d95d4df9b58a, type: 3}
-  _wideFarBackground: {fileID: 2800000, guid: 41a5d781b4984b79bacb795ba6973bf5, type: 3}
-  _wideNearMountain: {fileID: 2800000, guid: b4610b12186b47f2869b735f4197282b, type: 3}
   _sourceSize: {x: 2101, y: 2040}
   _characterBounds:
     serializedVersion: 2
@@ -75,12 +73,8 @@ MonoBehaviour:
     height: 234
   _farShift: {x: -90, y: 65}
   _nearShift: {x: -28, y: 20}
-  _landscapeScale: 1.32
-  _farVelocity: {x: -148, y: 0}
-  _nearVelocity: {x: -222, y: 0}
   _fadeIn: 1
   _dayHold: 1.5
   _dayToNight: 7
   _nightHold: 3.5
-  _nightToDay: 7
   _fadeOut: 1

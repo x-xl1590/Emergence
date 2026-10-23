@@ -1,29 +1,18 @@
 {
-  "version": 5,
+  "version": 3,
   "source_canvas": [
-    2101,
-    3162
+    1079,
+    1625
   ],
-  "box_convention": "[left,top,right,bottom), original PSD pixels, top-left origin",
   "reading_order": "each row right to left, then downward",
-  "art_policy": "New supplied PSD embedded composites unchanged. Preserve all native lettering, speech bubbles, linework and additions. Nine original reveal times. Native bubble overhang masks extend two right panels; three adjacent opaque left panels overlap eight source pixels to cover filtering seams. No AI or repainting.",
-  "runtime_notes": [
-    "Set sequence _pageSize to (2101,3162).",
-    "Panel.Bounds = Rect(box[0],box[1],box[2]-box[0],box[3]-box[1]).",
-    "Keep current nine-panel order, fade, total duration and lifecycle.",
-    "P01 portrait and P02 call PNGs contain transparent left extensions; retain input alpha and Clamp. Current smooth import uses Trilinear with mipmaps and maxTextureSize 4096 on every platform.",
-    "P01 SeeFactory, P02 Echo and P02 Drips contain eight extra opaque source pixels on the right. Use their expanded Bounds to cover neighboring mipmap alpha seams."
-  ],
+  "art_policy": "Use latest two user JPEGs unchanged, baked original lettering and bubbles; panel fade only. No AI, repaint, separate lettering or new bubbles.",
   "pages": [
     {
       "page": 1,
       "name": "P01_RainEnd",
-      "source": "C:\\Users\\hecai65647\\Documents\\xwechat_files\\wxid_lhwn41f9nryt11_2997\\msg\\file\\2026-10\\未命名作品(14).psd",
-      "source_sha256": "12ca2c48629a878d209dbdb6b2a2604d8ed22f40712adaa797196d9e450d680f",
-      "canvas": [
-        2101,
-        3162
-      ],
+      "source": "C:\\Users\\HECAI6~1\\AppData\\Local\\Temp\\codex-clipboard-fc3d3f97-c5af-4243-8d7b-9bc7083a433e.jpg",
+      "source_copy": "OriginalPages\\P01_RainEnd.jpg",
+      "source_sha256": "ecb311160c2575384ee1f834a5f71b68bf8bb5a6f0e91012850b1e5a21729f78",
       "seconds": 12,
       "panels": [
         {
@@ -32,149 +21,78 @@
           "box": [
             0,
             0,
-            2101,
-            2040
+            1079,
+            1046
           ],
-          "normal_grid_box": [
-            0,
-            0,
-            2101,
-            2040
-          ],
-          "unity_bounds": {
-            "x": 0,
-            "y": 0,
-            "width": 2101,
-            "height": 2040
-          },
           "reveal_seconds": 0,
           "runtime_file": "UnityPanels/P01_RainEnd_01_WideRain.png",
+          "runtime_sha256": "613456222c329baf879d587c70eeef622697234957babac055706efab733f12c",
           "runtime_dimensions": [
-            2101,
-            2040
-          ],
-          "runtime_sha256": "e14674e9549ec4c8bcafaec615316e41409fb5ffbf953f1f45a39c64f4d42e73",
-          "has_transparent_bubble_overhang": false,
-          "opaque_right_overlap_pixels": 0
+            1079,
+            1046
+          ]
         },
         {
           "name": "P01_RainEnd_03_RainPortrait",
           "page": 1,
           "box": [
-            1288,
-            2040,
-            2101,
-            3162
+            693,
+            1046,
+            1079,
+            1625
           ],
-          "normal_grid_box": [
-            1348,
-            2040,
-            2101,
-            3162
-          ],
-          "unity_bounds": {
-            "x": 1288,
-            "y": 2040,
-            "width": 813,
-            "height": 1122
-          },
           "reveal_seconds": 4,
           "runtime_file": "UnityPanels/P01_RainEnd_03_RainPortrait.png",
+          "runtime_sha256": "d2fece541f7e9feae6e596afbb70b02f938de866985b2de946048cdd5e992a26",
           "runtime_dimensions": [
-            813,
-            1122
-          ],
-          "runtime_sha256": "5dd7e251fd1e9361f1ca3ecceb32dbf33514dfa6cc71552889575beaefc88d4f",
-          "has_transparent_bubble_overhang": true,
-          "opaque_right_overlap_pixels": 0
+            386,
+            579
+          ]
         },
         {
           "name": "P01_RainEnd_02_SeeFactory",
           "page": 1,
           "box": [
             0,
-            2040,
-            1356,
-            3162
+            1046,
+            693,
+            1625
           ],
-          "normal_grid_box": [
-            0,
-            2040,
-            1348,
-            3162
-          ],
-          "unity_bounds": {
-            "x": 0,
-            "y": 2040,
-            "width": 1356,
-            "height": 1122
-          },
           "reveal_seconds": 7.5,
           "runtime_file": "UnityPanels/P01_RainEnd_02_SeeFactory.png",
+          "runtime_sha256": "f4f79e2036291093cf87f4ef62100a06e8732c10ab13e6407098420ffaf8ca48",
           "runtime_dimensions": [
-            1356,
-            1122
-          ],
-          "runtime_sha256": "da7755400be900816ce826b03a9de364b3bb1dde4c746a678c52456367b60ee1",
-          "has_transparent_bubble_overhang": false,
-          "opaque_right_overlap_pixels": 8
+            693,
+            579
+          ]
         }
       ],
-      "bubble_source": {
-        "panel": "03_RainPortrait",
-        "crop": [
-          1288,
-          2148,
-          1482,
-          2424
-        ],
-        "layer_index": 2
-      },
-      "decoded_RGBA_reconstruction_exact": true,
-      "max_pixel_difference": 0,
-      "source_unchanged": true
+      "decoded_RGB_reconstruction_exact": true
     },
     {
       "page": 2,
       "name": "P02_FactoryEntry",
-      "source": "C:\\Users\\hecai65647\\Documents\\xwechat_files\\wxid_lhwn41f9nryt11_2997\\msg\\file\\2026-10\\未命名作品(15).psd",
-      "source_sha256": "5583968a2e1786d676f0b28d0fc217eb8234ed795acc630a4c5b20cf1c1bf193",
-      "canvas": [
-        2101,
-        3162
-      ],
+      "source": "C:\\Users\\HECAI6~1\\AppData\\Local\\Temp\\codex-clipboard-3e384453-e50c-4b76-9c35-ad54455ba524.jpg",
+      "source_copy": "OriginalPages\\P02_FactoryEntry.jpg",
+      "source_sha256": "fb0b1ab354bd452e358db2642ecfbb8578031746201d286fef609ec015a20753",
       "seconds": 19,
       "panels": [
         {
           "name": "P02_FactoryEntry_01_Call",
           "page": 2,
           "box": [
-            1192,
+            630,
             0,
-            2101,
-            1164
+            1079,
+            598
           ],
-          "normal_grid_box": [
-            1222,
-            0,
-            2101,
-            1164
-          ],
-          "unity_bounds": {
-            "x": 1192,
-            "y": 0,
-            "width": 909,
-            "height": 1164
-          },
           "reveal_seconds": 0,
           "runtime_file": "UnityPanels/P02_FactoryEntry_01_Call.png",
+          "runtime_sha256": "3d2a1d9e9cf40debe723f660032506591f334b66514c5acaf4e0f440cec1f605",
           "runtime_dimensions": [
-            909,
-            1164
-          ],
-          "runtime_sha256": "b6a6d6ad71ba5586095466ca5e23249f333cdf84b3cbaec83a084cd98696feab",
-          "has_transparent_bubble_overhang": true,
-          "opaque_right_overlap_pixels": 0
+            449,
+            598
+          ]
         },
         {
           "name": "P02_FactoryEntry_02_Echo",
@@ -182,169 +100,87 @@
           "box": [
             0,
             0,
-            1230,
-            808
+            630,
+            415
           ],
-          "normal_grid_box": [
-            0,
-            0,
-            1222,
-            808
-          ],
-          "unity_bounds": {
-            "x": 0,
-            "y": 0,
-            "width": 1230,
-            "height": 808
-          },
           "reveal_seconds": 3.5,
           "runtime_file": "UnityPanels/P02_FactoryEntry_02_Echo.png",
+          "runtime_sha256": "fc8c0c4b3169fd1e39dc27a6fcc94b2aa1d52815f2a13f4327e53f639b045399",
           "runtime_dimensions": [
-            1230,
-            808
-          ],
-          "runtime_sha256": "48fbadae4559ad2398136fba06842ce3722d6b65a86425b8e585159734907e3a",
-          "has_transparent_bubble_overhang": false,
-          "opaque_right_overlap_pixels": 8
+            630,
+            415
+          ]
         },
         {
           "name": "P02_FactoryEntry_03_Drips",
           "page": 2,
           "box": [
             0,
-            808,
-            1230,
-            1164
+            415,
+            630,
+            598
           ],
-          "normal_grid_box": [
-            0,
-            808,
-            1222,
-            1164
-          ],
-          "unity_bounds": {
-            "x": 0,
-            "y": 808,
-            "width": 1230,
-            "height": 356
-          },
           "reveal_seconds": 6.5,
           "runtime_file": "UnityPanels/P02_FactoryEntry_03_Drips.png",
+          "runtime_sha256": "d98f2016d5cda1165ea193836096a6dc22bb0d88e8db5a86175a40c86cafeb9f",
           "runtime_dimensions": [
-            1230,
-            356
-          ],
-          "runtime_sha256": "8513349a90b7d61acb2cc834698e807ce37c46e7fd73b4aa61e7b09451f045c3",
-          "has_transparent_bubble_overhang": false,
-          "opaque_right_overlap_pixels": 8
+            630,
+            183
+          ]
         },
         {
           "name": "P02_FactoryEntry_04_NoReply",
           "page": 2,
           "box": [
             0,
-            1164,
-            2101,
-            2050
+            598,
+            1079,
+            1056
           ],
-          "normal_grid_box": [
-            0,
-            1164,
-            2101,
-            2050
-          ],
-          "unity_bounds": {
-            "x": 0,
-            "y": 1164,
-            "width": 2101,
-            "height": 886
-          },
           "reveal_seconds": 9,
           "runtime_file": "UnityPanels/P02_FactoryEntry_04_NoReply.png",
+          "runtime_sha256": "981c902f44e7833ca082ca181dcf7afb54372b73309ddcf0a6b8d4d5c61de421",
           "runtime_dimensions": [
-            2101,
-            886
-          ],
-          "runtime_sha256": "d7172aa9ee392780320793178a3c658a11ca2e5845f16a9886f35d13757e4297",
-          "has_transparent_bubble_overhang": false,
-          "opaque_right_overlap_pixels": 0
+            1079,
+            458
+          ]
         },
         {
           "name": "P02_FactoryEntry_06_GoInside",
           "page": 2,
           "box": [
-            719,
-            2050,
-            2101,
-            3162
+            372,
+            1056,
+            1079,
+            1625
           ],
-          "normal_grid_box": [
-            719,
-            2050,
-            2101,
-            3162
-          ],
-          "unity_bounds": {
-            "x": 719,
-            "y": 2050,
-            "width": 1382,
-            "height": 1112
-          },
           "reveal_seconds": 13.5,
           "runtime_file": "UnityPanels/P02_FactoryEntry_06_GoInside.png",
+          "runtime_sha256": "fb4c186dda55e0253fae8b4a22cdb420fa3262d6b675c3707011333202e199db",
           "runtime_dimensions": [
-            1382,
-            1112
-          ],
-          "runtime_sha256": "77391c3709af4cfe524042421749ed561cb1996f851dffb07029bc0784528013",
-          "has_transparent_bubble_overhang": false,
-          "opaque_right_overlap_pixels": 0
+            707,
+            569
+          ]
         },
         {
           "name": "P02_FactoryEntry_05_Sigh",
           "page": 2,
           "box": [
             0,
-            2050,
-            719,
-            3162
+            1056,
+            372,
+            1625
           ],
-          "normal_grid_box": [
-            0,
-            2050,
-            719,
-            3162
-          ],
-          "unity_bounds": {
-            "x": 0,
-            "y": 2050,
-            "width": 719,
-            "height": 1112
-          },
           "reveal_seconds": 15.5,
           "runtime_file": "UnityPanels/P02_FactoryEntry_05_Sigh.png",
+          "runtime_sha256": "518fa79e9b0da533c4bd7a2154e176269b185f19bab45e2102941058fd4b3d0b",
           "runtime_dimensions": [
-            719,
-            1112
-          ],
-          "runtime_sha256": "f68fb9629d212a2c6ba8b98c1cc863ec2c3263adfa1fabbecd1f24ce8645d4e2",
-          "has_transparent_bubble_overhang": false,
-          "opaque_right_overlap_pixels": 0
+            372,
+            569
+          ]
         }
       ],
-      "bubble_source": {
-        "panel": "01_Call",
-        "crop": [
-          1192,
-          257,
-          1538,
-          818
-        ],
-        "layer_index": 8
-      },
-      "decoded_RGBA_reconstruction_exact": true,
-      "max_pixel_difference": 0,
-      "source_unchanged": true
+      "decoded_RGB_reconstruction_exact": true
     }
   ]
 }

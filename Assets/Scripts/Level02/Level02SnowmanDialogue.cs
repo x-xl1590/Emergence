@@ -12,9 +12,6 @@ namespace Perception.Level02
         [SerializeField] private SenseController _senses;
         [Tooltip("按首次、第二次、第三次排列；记录对象的 Collider 禁用，DialogueTrigger 和 SaveIdentity 保持启用。")]
         [SerializeField] private DialogueTrigger[] _completedConversations = new DialogueTrigger[3];
-        [SerializeField, TextArea(2, 6)] private string _firstHint = "寻着歌声的方向去。";
-        [SerializeField, TextArea(2, 6)] private string _secondHint = "不要过于深入山林";
-        [SerializeField, TextArea(2, 6)] private string _thirdHint = "不要相信门卫的谎言";
         private int _activeStage;
         private bool _heardWholeConversation;
 
@@ -72,8 +69,8 @@ namespace Perception.Level02
             lines = null;
             if (!isActiveAndEnabled || _npc == null) return false;
             // 未开启听觉仍由原 DialogueFlow 输出省略号，不消费本组件的完成记录。
-            string text = CompletedCount == 0 ? _firstHint :
-                CompletedCount == 1 ? _secondHint : _thirdHint;
+            string text = CompletedCount == 0 ? "寻着歌声的方向去。" :
+                CompletedCount == 1 ? "不要过于深入山林" : "不要相信门卫的谎言";
             lines = new[] { new DialogueLine(DialogueSpeaker.Npc, text) };
             return true;
         }

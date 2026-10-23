@@ -1,0 +1,11 @@
+flowchart TD
+  Read["读取CSV或XLSX匹配表头的工作表"] --> Diff["只选NewValue与CurrentValue不同的行"]
+  Diff --> Validate["路径 / fileID / 字段 / 类型 / 原值 / 范围 / 引用校验"]
+  Validate --> HasError{"存在错误？"}
+  HasError -->|是| Stop["报告具体行与目标，不写入"]
+  HasError -->|否| Preview["显示字段级差异"]
+  Preview --> Recheck["点击应用：核对文件指纹并重验Unity原值"]
+  Recheck --> Backup["备份本批次涉及的原资源"]
+  Backup --> Apply["Undo记录 + SerializedObject修改原字段"]
+  Apply --> Save["保存原场景 / Prefab / SO"]
+  Save --> Test["相关场景试玩与提交"]

@@ -1,0 +1,13 @@
+flowchart LR
+    Battle[EndingBattle.CanTakeHits] --> Schedule[EndingBarrage.Update]
+    Senses[SenseController.IsEnabled] --> Schedule
+    Pattern[Pattern及阶段配置] --> Schedule
+    Schedule --> Spawn[Instantiate EndingProjectile]
+    Spawn --> Launch[Launch共享Mesh与MaterialPropertyBlock]
+    Launch --> Warning[预警，无伤害且不前进]
+    Warning --> Flight[FixedUpdate运动与相对扫掠]
+    Flight --> Damage[Health.TryApplyDamage 1点]
+    Flight --> Life[超寿命或离场销毁]
+    Damage --> Impact[0.18秒无害消光后销毁]
+    Off[对应感官关闭] --> Impact
+    HE[AscendAll] --> Ascent[无害向上光流]

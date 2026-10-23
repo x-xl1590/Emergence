@@ -1,0 +1,44 @@
+erDiagram
+  SAVE_SLOT ||--o| SAVE_DATA : stores
+  SAVE_DATA ||--o{ SAVED_WORLD_OBJECT : contains
+  SAVE_DATA }o--|| CHECKPOINT_IDENTITY : identifies_current_checkpoint
+  SCENE ||--o{ SAVE_IDENTITY : owns
+  SAVE_IDENTITY ||--o{ SAVED_WORLD_OBJECT : matched_by_Id_across_slots
+  SAVE_DATA ||--|| SENSE_MASK : unlocked_progress
+  SAVE_IDENTITY ||--o| DOOR : optional_component
+  SAVE_IDENTITY ||--o| DUAL_PLATE_CHARGE : optional_component
+  SAVE_IDENTITY ||--o| SENSE_PICKUP : optional_component
+  SAVE_IDENTITY ||--o| RESPAWN_POINT_TRIGGER : optional_component
+  SAVE_IDENTITY ||--o| DIALOGUE_TRIGGER : optional_component
+  SAVE_SLOT {
+    int Slot "1..3"
+  }
+  SAVE_DATA {
+    int Version "currently 1"
+    int Slot
+    string ScenePath
+    string CheckpointId
+    string CheckpointName
+    string SavedUtc
+    int UnlockedSenses "bitmask 0..15"
+  }
+  SAVED_WORLD_OBJECT {
+    string Id
+    bool DoorUnlocked
+    bool ChargeCompleted
+    bool PickupCollected
+    bool CheckpointActivated
+    bool DialogueCompleted
+  }
+  SAVE_IDENTITY {
+    string Id "scene-unique stable ID"
+  }
+  CHECKPOINT_IDENTITY {
+    string Id
+  }
+  SENSE_MASK {
+    int Vision "1"
+    int Hearing "2"
+    int Touch "4"
+    int Smell "8"
+  }

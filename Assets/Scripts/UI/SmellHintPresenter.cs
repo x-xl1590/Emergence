@@ -13,7 +13,10 @@ namespace Perception.UI
         [SerializeField, Min(0.05f)] private float _fadeSeconds = 0.3f;
         [SerializeField, Range(0f, 1f)] private float _opacity = 0.65f;
         [SerializeField, Min(0f)] private float _bottomMargin = 105f;
+        [Tooltip("气味提示字号，默认接近交互按键提示的 24 号字。")]
+        [SerializeField, Min(1)] private int _fontSize = 24;
         private GUIStyle _style;
+        private readonly GUIContent _content = new GUIContent();
         private string _text = "";
         private float _alpha;
         public ScentMarker CurrentMarker { get; private set; }
@@ -51,11 +54,15 @@ namespace Perception.UI
         {
             if (_alpha <= 0f || string.IsNullOrEmpty(_text)) return;
             if (_style == null)
-                _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 17, wordWrap = true, richText = false };
+                _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = false };
+            _style.fontSize = Mathf.Max(1, _fontSize);
             Color previous = GUI.color;
             GUI.color = new Color(0.86f, 0.86f, 0.8f, _alpha * _opacity);
             float width = Mathf.Min(650f, Screen.width - 32f);
-            GUI.Label(new Rect((Screen.width - width) * 0.5f, Screen.height - _bottomMargin - 48f, width, 48f), _text, _style);
+            // 放大后按实际换行高度向上展开，保留原底部间距，避免多行被固定高度裁切。
+            _content.text = _text;
+            float height = Mathf.Max(48f, _style.CalcHeight(_content, width));
+            GUI.Label(new Rect((Screen.width - width) * 0.5f, Screen.height - _bottomMargin - height, width, height), _content, _style);
             GUI.color = previous;
         }
     }

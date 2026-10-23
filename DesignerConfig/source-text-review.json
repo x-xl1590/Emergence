@@ -1,0 +1,1040 @@
+[
+  {
+    "source": "Assets/Scripts/Audio/NpcDialogueAudioFeedback.cs",
+    "line": 16,
+    "text": "占位音色，入口/走廊角色用途待确认",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingEntrance.cs",
+    "line": 21,
+    "text": "还需要与世界建立更多联系。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingEntrance.cs",
+    "line": 22,
+    "text": "结局场景暂不可用。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 38,
+    "text": "每一种感知，都让世界与你产生联系。\\n在这里坚持三个阶段，每阶段60秒。\\n失败后，你可以选择继续，或放弃一种感官。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 39,
+    "text": "你还要继续感受这个世界吗？",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 39,
+    "text": "即使会受伤？",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 39,
+    "text": "即使无法理解？",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 39,
+    "text": "即使无法保证结果？",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 39,
+    "text": "那么，继续感受吧。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 40,
+    "text": "保留感官，重试当前阶段；或放弃一种感官，减少一种危险。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 42,
+    "text": "若你选择触碰，便要接受疼痛",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 43,
+    "text": "你愿意放弃什么？",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 44,
+    "text": "本次挑战中，放弃的感官无法恢复。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 45,
+    "text": "放弃{感官}？",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 46,
+    "text": "它将不再伤害你。你也将失去与世界的这一份联系。\\n本次挑战中无法恢复。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 47,
+    "text": "视觉",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 47,
+    "text": "听觉",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 47,
+    "text": "触觉",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 47,
+    "text": "嗅觉",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 48,
+    "text": "光会转向，声音会回响。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 48,
+    "text": "走过的路，也留下了你的气息。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 48,
+    "text": "带着全部的感受，坚持下去。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 49,
+    "text": "已经没有什么能够伤害你。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 50,
+    "text": "暂停",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 51,
+    "text": "重试会清零当前阶段的计时，保留已完成阶段与已经做出的选择。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 53,
+    "text": "生命 {生命}/{上限}    阶段 {阶段}/{总阶段} · 剩余 {剩余}秒    {感官}",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 55,
+    "text": "继续感受",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 56,
+    "text": "放弃一种感官",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 57,
+    "text": "返回",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 58,
+    "text": "确认放弃",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 59,
+    "text": "继续",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 60,
+    "text": "重试当前阶段",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 61,
+    "text": "返回标题",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 62,
+    "text": "暂停",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 64,
+    "text": "你好，世界",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 65,
+    "text": "普通结局",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 66,
+    "text": "行至无我",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 67,
+    "text": "你选择带着全部感知，来到这个世界。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 68,
+    "text": "你来到了世界。仍有一些联系，留在了来时的路上。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 69,
+    "text": "所有危险都已远去。所有联系，也随之消散。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 75,
+    "text": "你睁开眼。模糊的光，慢慢有了形状。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 76,
+    "text": "你听见医生说：欢迎来到这个世界。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 77,
+    "text": "空气里，有消毒水的气味。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 78,
+    "text": "你伸出手，抓住了妈妈的手指。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 173,
+    "text": "放弃精神力",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 190,
+    "text": "{感官}",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 196,
+    "text": "放弃精神力",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 197,
+    "text": "{感官}",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 197,
+    "text": "精神力",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 276,
+    "text": "星野",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 279,
+    "text": "星野",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 487,
+    "text": "BadEndingCG 夜海昼夜画面",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Ending/EndingView.cs",
+    "line": 512,
+    "text": "GoodEndingCG 好结局分层画面",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01CgTimeline.cs",
+    "line": 17,
+    "text": "新画面",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01CgTimeline.cs",
+    "line": 82,
+    "text": "至少启用一项画面。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01CgTimeline.cs",
+    "line": 87,
+    "text": "第 ",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01CgTimeline.cs",
+    "line": 87,
+    "text": " 项缺少图片。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01CgTimeline.cs",
+    "line": 89,
+    "text": "第 ",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01CgTimeline.cs",
+    "line": 89,
+    "text": " 项缺少渐变后的图片。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01CgTimeline.cs",
+    "line": 93,
+    "text": "第 ",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01CgTimeline.cs",
+    "line": 93,
+    "text": " 项分格必须在原图 0~1 范围内且宽高大于零。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01VisionCgSequence.cs",
+    "line": 36,
+    "text": "她触碰了光点，时间在此刻仿佛停止了。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01VisionCgSequence.cs",
+    "line": 39,
+    "text": "那些暗夜中的某种情愫在翻涌，从那立足的一小片光点开始；",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01VisionCgSequence.cs",
+    "line": 41,
+    "text": "整个世界螺旋摊开成了一副阳光明媚的庭院。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01VisionCgSequence.cs",
+    "line": 43,
+    "text": "光开始撕扯幕帘，一瞬间光斑涌现",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level01/Level01VisionCgSequence.cs",
+    "line": 44,
+    "text": "（这是...我的手。我能看见了！）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level02/Level02HearingMonologue.cs",
+    "line": 42,
+    "text": "（刚才那个，是声音的碎片吧。\\n远处\\n好像有人在唱歌\\n歌声在唱着什么呢？）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level02/Level02SnowmanDialogue.cs",
+    "line": 72,
+    "text": "寻着歌声的方向去。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level02/Level02SnowmanDialogue.cs",
+    "line": 73,
+    "text": "不要过于深入山林",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level02/Level02SnowmanDialogue.cs",
+    "line": 73,
+    "text": "不要相信门卫的谎言",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level02/Level02SnowOwlDialogueAudioFeedback.cs",
+    "line": 14,
+    "text": "（那个就是守卫吗，好吵，这里的噪声就是他发出来的。得想办法绕开他才行）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Chapter03EntranceSequence.cs",
+    "line": 37,
+    "text": "它落在凶手的手上，和孩子金色的头上",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Chapter03EntranceSequence.cs",
+    "line": 38,
+    "text": "它落在爱人的床上，和孤独的面包上。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Chapter03EntranceSequence.cs",
+    "line": 39,
+    "text": "而那雪，那白色、那沉默、那柔软、那致命的雪",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Chapter03EntranceSequence.cs",
+    "line": 40,
+    "text": "用遗忘与睡眠的裹尸布覆盖了整个世界。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxChant.cs",
+    "line": 45,
+    "text": "它落在凶手的手上，和孩子金色的头上",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxChant.cs",
+    "line": 46,
+    "text": "它落在爱人的床上，和孤独的面包上。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxChant.cs",
+    "line": 47,
+    "text": "而那雪，那白色、那沉默、那柔软、那致命的雪",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxChant.cs",
+    "line": 48,
+    "text": "用遗忘与睡眠的裹尸布覆盖了整个世界。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 177,
+    "text": "你去哪，这边才是正确的路哦，桀桀桀",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 178,
+    "text": "我不会再相信你了",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 179,
+    "text": "去了那边你就再也回不来了。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 181,
+    "text": "（还是不要相信他了）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 190,
+    "text": "哦，你来过这里。我认识你。老朋友了",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 191,
+    "text": "这片山林太像了，回廊重重，你自然辨不清方向",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 192,
+    "text": "你想知道真相？去中间那条路后面看看吧",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 193,
+    "text": "我记住了。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 199,
+    "text": "哦呀，你怎么还能回来",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 200,
+    "text": "你这个骗子",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 201,
+    "text": "哦呵呵，抱歉抱歉，我刚才记错了，是右边那扇门才对（奸笑）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 207,
+    "text": "你果然又在骗人！你这奸诈的怪狐狸，这次怎么解释！！！",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 208,
+    "text": "桀桀桀，哎呀哎呀，实在是太——抱歉了，我这脑子，上了年纪总是记不住事，在这守着山林时间长了难免会忘记。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 209,
+    "text": "去左边的门看看吧，只剩这一个门了，这次绝对绝对不会再出错了",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 210,
+    "text": "哼！这次再骗我我就把你做成狐狸地毯！！",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 216,
+    "text": "emm，没想到你真的又信了，我已经笑累了，你回去吧。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 217,
+    "text": "这里没有出口，只有无限的回廊，我负责守卫的是一片没有出路的山林。你也看到了，三个门都是假的，你还是不要白费力气了。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 218,
+    "text": "开什么玩笑，你这个只会骗人的坏狐狸，居然耍了我三次！！！",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 219,
+    "text": "我再也不会相信你了！",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 253,
+    "text": "（可恶，又掉下来了，那个狐狸精果然在骗我！）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 254,
+    "text": "（不会吧，又要走一次迷宫了吗！）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 258,
+    "text": "（呃呃啊啊啊啊！我怎么会在同一个地方摔三次啊！！！）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 259,
+    "text": "（这个该死的狐狸我出去扒了他的皮！）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 260,
+    "text": "（不会吧，又又又要走一遍！）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 261,
+    "text": "（饶了我吧！）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level03/Level03FoxStory.cs",
+    "line": 306,
+    "text": "（是和刚才一样的脚印，并且通向了远处的围墙，这只狐狸又在骗我。）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level04/FactoryArrivalStory.cs",
+    "line": 25,
+    "text": "有人吗",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level04/FactoryArrivalStory.cs",
+    "line": 25,
+    "text": "（好像没人回话呢）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level04/FactoryArrivalStory.cs",
+    "line": 25,
+    "text": "（唉，还是要自己寻找离开这里的方法）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level04/FactoryArrivalStory.cs",
+    "line": 26,
+    "text": "雨幕如帘，檐下幽暗",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Level04/FactoryArrivalStory.cs",
+    "line": 107,
+    "text": "雨幕如帘，檐下幽暗",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Opening/OpeningPrelude.cs",
+    "line": 25,
+    "text": "神经匹配率：200%\\n个体生命形体：不稳定\\n螺旋曲线：构成完了\\n心理曲线：平直\\n次元测定值：反转，变为负值",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Opening/OpeningPrelude.cs",
+    "line": 26,
+    "text": "没有声音，没有方向，仿佛宇宙初开之前的混沌",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Opening/OpeningPrelude.cs",
+    "line": 31,
+    "text": "按 W",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Opening/OpeningPrelude.cs",
+    "line": 32,
+    "text": "按 1 关闭视觉",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Opening/OpeningPrelude.cs",
+    "line": 33,
+    "text": "按 1 开启视觉",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Opening/OpeningPrelude.cs",
+    "line": 124,
+    "text": "按住屏幕",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Opening/OpeningSequenceController.cs",
+    "line": 53,
+    "text": "开场尚未到达交接点，不能移交控制。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Opening/OpeningSequenceController.cs",
+    "line": 189,
+    "text": "松开屏幕  /  ",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Opening/OpeningSequenceController.cs",
+    "line": 189,
+    "text": "按住屏幕  /  ",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Player/HearingNoisePresenter.cs",
+    "line": 149,
+    "text": "噪声过载 · 按 2 关闭听觉",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Player/HearingNoisePresenter.cs",
+    "line": 149,
+    "text": "噪声负荷正在恢复",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Player/InteractionController.cs",
+    "line": 34,
+    "text": "E · 继续",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Player/InteractionController.cs",
+    "line": 34,
+    "text": "E · 继续    Esc · 结束",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Player/InteractionController.cs",
+    "line": 35,
+    "text": "已解锁",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Player/InteractionController.cs",
+    "line": 35,
+    "text": "按 E 输入密码",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Player/InteractionController.cs",
+    "line": 36,
+    "text": "E · 与",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Player/InteractionController.cs",
+    "line": 36,
+    "text": "交流",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Player/PlayerHealthPresenter.cs",
+    "line": 20,
+    "text": " · 保护中",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Player/PlayerHealthPresenter.cs",
+    "line": 21,
+    "text": "生命 ",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/Senses/SenseState.cs",
+    "line": 50,
+    "text": "此操作只接受一种有效感官。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/ChargeProgressPresenter.cs",
+    "line": 38,
+    "text": "已完成",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/CreditsPanel.cs",
+    "line": 20,
+    "text": "程序｜尊下一式\\n\\n美术｜芥岛、飞机、热风、阿妍\\n\\nUI｜阿妍\\n\\n文案｜热风\\n\\n策划｜喝彩",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/CreditsPanel.cs",
+    "line": 91,
+    "text": "Credits Icon 制作名单",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/DeathTextRelay.cs",
+    "line": 17,
+    "text": "小心躲避那些雨滴，它会浇透你的心神",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/DeathTextRelay.cs",
+    "line": 18,
+    "text": "“绝不哀悼，直至造就人性\\n孕育鸟兽花朵\\n令万物卑微的黑暗\\n以沉默告知最后一束光的出现”",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/DeathTextRelay.cs",
+    "line": 22,
+    "text": "风雪吞没一切，灰色的雪覆盖了霁的整个身躯。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/DeathTextRelay.cs",
+    "line": 23,
+    "text": "不要过分深入禁地",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/DeathTextRelay.cs",
+    "line": 24,
+    "text": "寻着歌声的方向走，如果听不到同伴的声音就不要贸然前进了",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/MobileContextActionButton.cs",
+    "line": 61,
+    "text": "交互",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/MobileContextActionButton.cs",
+    "line": 61,
+    "text": "疾跑",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/NpcDialogueView.cs",
+    "line": 212,
+    "text": "E / 点击 · 显示完整句子",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/NpcDialogueView.cs",
+    "line": 212,
+    "text": "E / 点击 · 继续",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/PasswordPanel.cs",
+    "line": 91,
+    "text": "密码错误，请重试",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 70,
+    "text": "保存游戏 · 选择存档",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 70,
+    "text": "继续游戏 · 选择存档",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 82,
+    "text": "存档 ",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 82,
+    "text": " · 当前",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 91,
+    "text": "覆盖存档 ",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 91,
+    "text": "？\\n该槽位原有进度将被替换。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 113,
+    "text": "无法读取该存档，或存档场景不匹配。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 121,
+    "text": "正在载入游戏…",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 130,
+    "text": "载入失败，请重试。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 138,
+    "text": "载入失败，请检查游戏场景配置。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 145,
+    "text": "正在载入游戏… ",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/UI/SaveMenuController.cs",
+    "line": 148,
+    "text": "正在进入游戏…",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/DialogueFlow.cs",
+    "line": 21,
+    "text": "我",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/GameSaveController.cs",
+    "line": 86,
+    "text": "保存失败：检查点或存档标识未配置",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/GameSaveController.cs",
+    "line": 115,
+    "text": "无法载入：存档中的场景或检查点已改变，请选择其他存档。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/NpcSmellDialogue.cs",
+    "line": 10,
+    "text": "Perception/对话/NPC 嗅觉解锁对话",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/SaveRepository.cs",
+    "line": 34,
+    "text": "空存档",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/SaveRepository.cs",
+    "line": 35,
+    "text": "无效存档槽",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/SaveRepository.cs",
+    "line": 37,
+    "text": "已恢复备份",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/SaveRepository.cs",
+    "line": 38,
+    "text": "存档损坏或版本不兼容",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/SaveRepository.cs",
+    "line": 65,
+    "text": "尚未找到有效检查点",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/SaveRepository.cs",
+    "line": 72,
+    "text": "存档校验失败",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/SaveRepository.cs",
+    "line": 75,
+    "text": "已保存到存档 ",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/ScentMarker.cs",
+    "line": 22,
+    "text": "空气中有一丝铁锈般的腥味。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/SingingNpc.cs",
+    "line": 13,
+    "text": "歌者",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/SingingNpc.cs",
+    "line": 21,
+    "text": "闭上眼睛，也可以循着歌声找到我。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/SingingNpc.cs",
+    "line": 22,
+    "text": "踩住压力板，门就会打开。留意机关和门传来的声音。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/StarWeatherCenterHint.cs",
+    "line": 16,
+    "text": "星光亮了。\\n走进中央光框，开启触觉。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/StoneAngelEncounterHint.cs",
+    "line": 18,
+    "text": "（咦～好恶心，这多眼的怪物是什么东西！得快点找到密码逃出去！）",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  },
+  {
+    "source": "Assets/Scripts/World/WallOutline.cs",
+    "line": 72,
+    "text": "轮廓输出缓冲区不足，请先读取 RequiredPointCapacity。",
+    "status": "源码字符串审查清单；可能为序列化默认/错误提示/运行时固定文案，非可直接导入字段"
+  }
+]

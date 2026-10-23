@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Perception.World
@@ -8,10 +9,22 @@ namespace Perception.World
     {
         [Tooltip("最大移动速度，单位为世界单位每秒。移动意图长度限制为 1，避免斜向加速。")]
         [SerializeField, Min(0f)] private float _moveSpeed = 4f;
+        [Tooltip("启用后仅为此角色创建零摩擦运行时材质，避免向墙挤压时抵消沿墙移动；不改变速度、弹性、碰撞或正面推箱。")]
+        [SerializeField] private bool _preventWallSticking = true;
 
         private Rigidbody2D _body;
         private Vector2 _moveIntent;
         private float _speedMultiplier = 1f;
+        private PhysicsMaterial2D _originalBodyMaterial;
+        private PhysicsMaterial2D _movementMaterial;
+        private readonly List<ColliderMaterialOverride> _colliderMaterials = new List<ColliderMaterialOverride>();
+
+        private struct ColliderMaterialOverride
+        {
+            public Collider2D Collider;
+            public PhysicsMaterial2D Original;
+            public PhysicsMaterial2D Runtime;
+        }
         public float MoveSpeed => _moveSpeed;
         public float SpeedMultiplier => _speedMultiplier;
         public float EffectiveMoveSpeed => _moveSpeed * _speedMultiplier;
@@ -39,6 +52,57 @@ namespace Perception.World
             }
             _body.gravityScale = 0f;
             _body.freezeRotation = true;
+        }
+
+        private void OnEnable()
+        {
+            if (_body == null || _body.bodyType != RigidbodyType2D.Dynamic || !_preventWallSticking) return;
+            // 默认材质也有摩擦。速度驱动持续顶墙会产生法向冲量，摩擦会吃掉沿墙速度。
+            // 只覆盖角色端；不投影/归一化速度，保留摇杆小幅输入、疾跑和推箱的法向作用力。
+            _originalBodyMaterial = _body.sharedMaterial;
+            _movementMaterial = CreateMovementMaterial(_originalBodyMaterial);
+            _body.sharedMaterial = _movementMaterial;
+
+            // Collider 自己的材质优先于 Rigidbody；子刚体、Trigger 和共用资产不作修改。
+            foreach (var collider in GetComponentsInChildren<Collider2D>(true))
+            {
+                if (collider.attachedRigidbody != _body || collider.isTrigger || collider.sharedMaterial == null) continue;
+                var entry = new ColliderMaterialOverride
+                {
+                    Collider = collider,
+                    Original = collider.sharedMaterial,
+                    Runtime = CreateMovementMaterial(collider.sharedMaterial)
+                };
+                _colliderMaterials.Add(entry);
+                collider.sharedMaterial = entry.Runtime;
+            }
+        }
+
+        private static PhysicsMaterial2D CreateMovementMaterial(PhysicsMaterial2D original)
+        {
+            // 当前项目未指定全局物理材质，空引用沿用 Unity 默认零弹性。
+            var material = original != null ? Instantiate(original) : new PhysicsMaterial2D();
+            material.name = "Actor Movement (Runtime)";
+            material.hideFlags = HideFlags.HideAndDontSave;
+            material.friction = 0f;
+            return material;
+        }
+
+        private void RestoreMaterials()
+        {
+            foreach (var entry in _colliderMaterials)
+            {
+                if (entry.Collider != null && entry.Collider.sharedMaterial == entry.Runtime)
+                    entry.Collider.sharedMaterial = entry.Original;
+                Destroy(entry.Runtime);
+            }
+            _colliderMaterials.Clear();
+            if (_movementMaterial == null) return;
+            if (_body != null && _body.sharedMaterial == _movementMaterial)
+                _body.sharedMaterial = _originalBodyMaterial;
+            Destroy(_movementMaterial);
+            _movementMaterial = null;
+            _originalBodyMaterial = null;
         }
 
         public void SetMoveIntent(Vector2 direction)
@@ -83,6 +147,7 @@ namespace Perception.World
         private void OnDisable()
         {
             Stop();
+            RestoreMaterials();
         }
     }
 }

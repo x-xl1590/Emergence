@@ -45,13 +45,12 @@ namespace Perception.Level01
             _safe = Rect("Safe Area", go.transform);
             _safe.anchorMin = Vector2.zero; _safe.anchorMax = Vector2.one;
             _safe.offsetMin = _safe.offsetMax = Vector2.zero;
-            RectTransform caption = Rect("CG Subtitle", _safe);
+            RectTransform caption = Rect("Whole Sentence Caption", _safe);
             _caption = caption.gameObject.AddComponent<TextMeshProUGUI>();
             _caption.font = style.font; _caption.fontSharedMaterial = style.fontSharedMaterial;
             _caption.fontStyle = style.fontStyle;
             _caption.alignment = TextAlignmentOptions.Center;
             _caption.enableWordWrapping = true;
-            _caption.useMaxVisibleDescender = false;
             _caption.overflowMode = TextOverflowModes.Overflow;
             _caption.raycastTarget = false;
             _caption.color = timeline.SubtitleColor;
@@ -67,7 +66,7 @@ namespace Perception.Level01
             Elapsed += Mathf.Max(0f, delta);
             if (Elapsed >= _timeline.Shots[Index].Duration)
             {
-                // 每帧最多推进一项；即使帧率骤降，下一张的字幕仍从零开始得到真实一帧。
+                // 每帧最多推进一项；即使帧率骤降，下一张及其整句字幕仍会得到真实一帧。
                 Enter(_timeline.NextEnabled(Index));
             }
             Render();
@@ -118,7 +117,6 @@ namespace Perception.Level01
                 ? new Rect(screen.width * .12f, screen.height * .35f, screen.width * .76f, screen.height * .3f)
                 : Level01CgLayout.CaptionRect(screen);
             Position(_caption.rectTransform, caption);
-            _caption.maxVisibleCharacters = Level01CgSubtitleReveal.VisibleCharacters(_timeline, shot, Elapsed, _caption.textInfo.characterCount);
             _caption.alpha = Level01CgLayout.Alpha(shot, Elapsed);
             _caption.transform.SetAsLastSibling();
         }

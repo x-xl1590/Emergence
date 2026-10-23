@@ -454,8 +454,8 @@ MonoBehaviour:
     _minimumInterval: 0
     _priority: 128
   - _id: RAIN_VEIL_LOOP
-    _clip: {fileID: 8300000, guid: a555dabbb2df289438558e130ff3c63c, type: 3}
-    _volume: 1
+    _clip: {fileID: 8300000, guid: dfe9d037435a5ac79c1fd17023449561, type: 3}
+    _volume: 0.16
     _loop: 1
     _startSeconds: 0
     _endSeconds: 0
@@ -841,7 +841,7 @@ MonoBehaviour:
     _priority: 128
   - _id: OPENING_CAGE_HEART_LOOP
     _clip: {fileID: 8300000, guid: 7c9ad30267015f1dbdfd787f62f38298, type: 3}
-    _volume: 0.14
+    _volume: 0.45
     _loop: 1
     _startSeconds: 0
     _endSeconds: 0
@@ -849,7 +849,7 @@ MonoBehaviour:
     _priority: 128
   - _id: OPENING_CAGE_HEART_ONESHOT
     _clip: {fileID: 8300000, guid: 9a838ba085885f0290b2b350ca4f7aba, type: 3}
-    _volume: 0.32
+    _volume: 0.45
     _loop: 0
     _startSeconds: 0
     _endSeconds: 0
@@ -1068,15 +1068,7 @@ MonoBehaviour:
     _volume: 0.6
     _loop: 1
     _startSeconds: 0
-    _endSeconds: 2
-    _minimumInterval: 0
-    _priority: 100
-  - _id: FOX_DIALOGUE_LAUGH_ONCE
-    _clip: {fileID: 8300000, guid: 4ad8d2b93bc4456c964b2937923c9815, type: 3}
-    _volume: 0.6
-    _loop: 0
-    _startSeconds: 0
-    _endSeconds: 2
+    _endSeconds: 0
     _minimumInterval: 0
     _priority: 100
   - _id: SENSE_ACQUIRE_CHARGE
@@ -1111,35 +1103,3 @@ MonoBehaviour:
     _endSeconds: 0
     _minimumInterval: 0.1
     _priority: 24
-  - _id: L05_INTRO_DRUM_FIRST
-    _clip: {fileID: 8300000, guid: 3a6f4367376944c2aeb67329ed4acae0, type: 3}
-    _volume: 0.25
-    _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
-    _priority: 8
-  - _id: L05_INTRO_DRUM_SECOND
-    _clip: {fileID: 8300000, guid: b7dbfa9ddead49c0ae97b1011ebac36a, type: 3}
-    _volume: 0.15
-    _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
-    _priority: 8
-  - _id: L02_OWL_GUIDE_CALL
-    _clip: {fileID: 8300000, guid: a92513faf0c54bf09b5e36d4a47d8a6d, type: 3}
-    _volume: 0.9
-    _loop: 0
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0.1
-    _priority: 24
-  - _id: L02_SNOW_CG_WIND_LOOP
-    _clip: {fileID: 8300000, guid: 10512c8d090d56ab83de6a7017062943, type: 3}
-    _volume: 1
-    _loop: 1
-    _startSeconds: 0
-    _endSeconds: 0
-    _minimumInterval: 0
-    _priority: 180

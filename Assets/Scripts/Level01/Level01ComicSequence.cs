@@ -4,10 +4,12 @@ using UnityEngine.UI;
 
 namespace Perception.Level01
 {
-    /// <summary>按 hecai 拆层逐格呈现左页、右页和完整庭院；唯一时钟仍由原视觉觉醒流程提供。</summary>
+    /// <summary>按原漫画逐格呈现左右页，再由上至下浏览庭院；唯一时钟仍由原视觉觉醒流程提供。</summary>
     [DisallowMultipleComponent]
     public sealed class Level01ComicSequence : MonoBehaviour
     {
+        [Tooltip("优先使用三张完整原稿：左页4格、右页上下2格、庭院纵向平移。只用原图UV，不叠加旧拆层。留空兼容原拆层资源。")]
+        [SerializeField] private Texture2D[] _pages = new Texture2D[0];
         [Tooltip("左页4格、右页上格背景及下格8片、庭院背景；必须按原拆层顺序配置。")]
         [SerializeField] private Texture2D[] _panels = new Texture2D[14];
         [Tooltip("原完整人物：左页站立、光圈内人物、跨格前景人物、庭院人物。")]
@@ -43,6 +45,7 @@ namespace Perception.Level01
         public int CurrentPanel { get; private set; }
         public float PageElapsed => _pageTime;
         public float Progress => FinishedNormally ? 1f : Mathf.Clamp01(_totalTime / TotalDuration);
+        private bool UsesOriginalPages => _pages != null && _pages.Length > 0;
         private float FirstDuration => Mathf.Max(7f, _firstPageSeconds);
         private float SecondDuration => Mathf.Max(5f, _secondPageSeconds);
         private float ThirdDuration => Mathf.Max(2f, _thirdPageSeconds);
@@ -63,7 +66,7 @@ namespace Perception.Level01
         }
 
         /// <summary>仅由 Level01VisionCgSequence 传入非缩放时间，不新增输入、音频或暂停管理。</summary>
-        public void Tick(float deltaTime)
+        public void Tick(float deltaTime, bool waitForPageText = false)
         {
             if (!IsPlaying)
             {
@@ -74,8 +77,15 @@ namespace Perception.Level01
             if (float.IsNaN(deltaTime) || float.IsInfinity(deltaTime)) return;
             float step = Mathf.Max(0f, deltaTime);
             _pageTime += step; _totalTime += step;
-            while (IsPlaying && _pageTime >= PageDuration)
+            if (IsPlaying && _pageTime >= PageDuration)
             {
+                // 字幕仍由原 Presenter 更新；这里只停在页末，避免文字被下一画页截断。
+                if (waitForPageText)
+                {
+                    _pageTime = PageDuration;
+                    Render();
+                    return;
+                }
                 if (CurrentPage == 3)
                 {
                     _pageTime = PageDuration;
@@ -83,7 +93,8 @@ namespace Perception.Level01
                     IsPlaying = false; IsComplete = FinishedNormally = true;
                     return;
                 }
-                _pageTime -= PageDuration;
+                // 每帧最多进入下一页，卡顿时也给上层机会发出该页字幕。
+                _pageTime = 0f;
                 CurrentPage++;
             }
             Render();
@@ -107,7 +118,9 @@ namespace Perception.Level01
 
         private bool AssetsReady()
         {
-            return HasTextures(_panels, 14) && HasTextures(_characters, 4) && HasTextures(_slabs, 3);
+            // 配了原稿就必须三张齐全，不悄悄混回旧人物或碎片。
+            return UsesOriginalPages ? HasTextures(_pages, 3)
+                : HasTextures(_panels, 14) && HasTextures(_characters, 4) && HasTextures(_slabs, 3);
         }
 
         private static bool HasTextures(Texture2D[] textures, int count)
@@ -134,6 +147,12 @@ namespace Perception.Level01
             _safe = Rect("Safe Area", _root);
             _viewport = Rect("Comic Area With Margins", _safe); _viewport.gameObject.AddComponent<RectMask2D>();
             _pageOne = Page("Page 1 Left", _viewport); _pageTwo = Page("Page 2 Right", _viewport); _pageThree = Page("Page 3 Courtyard", _viewport);
+            if (UsesOriginalPages)
+            {
+                BuildOriginalPages();
+                go.SetActive(false);
+                return;
+            }
             for (int i = 0; i < 4; i++) _images[i] = TexturePanel(_panels[i], _pageOne, FirstRects[i]);
             _images[4] = TexturePanel(_panels[4], _pageTwo, new Rect(0, 0, 1080, 1068));
             float[] tileX = { 150, 470, 667 }, tileW = { 320, 197, 410 };
@@ -159,6 +178,11 @@ namespace Perception.Level01
             float width = Mathf.Max(1f, _root.rect.width * (_safe.anchorMax.x - _safe.anchorMin.x) * fraction);
             float height = Mathf.Max(1f, _root.rect.height * (_safe.anchorMax.y - _safe.anchorMin.y) * fraction);
             _viewport.sizeDelta = new Vector2(width, height);
+            if (UsesOriginalPages)
+            {
+                RenderOriginalPages(width, height);
+                return;
+            }
             float spreadFit = Mathf.Min(width / (PageWidth * 2f + PageGap), height / PageHeight);
             float center = (PageWidth + PageGap) * spreadFit * .5f;
             SetPage(_pageOne, CurrentPage <= 2, spreadFit, new Vector2(-center, 0));
@@ -191,6 +215,84 @@ namespace Perception.Level01
                 CurrentPanel = 0;
                 SetOpacity(_images[13], 0f); SetOpacity(_people[3], 0f);
             }
+        }
+
+        private void BuildOriginalPages()
+        {
+            // 分界以用户1079×1625原稿的实际像素位置为准；UV相接，最终完整还原原页。
+            float firstWidth = _pages[0].width, firstHeight = _pages[0].height;
+            float sx = firstWidth / 1079f, sy = firstHeight / 1625f;
+            _pageOne.sizeDelta = new Vector2(firstWidth, firstHeight);
+            Rect[] first =
+            {
+                new Rect(0, 0, 660 * sx, 500 * sy),
+                new Rect(660 * sx, 0, firstWidth - 660 * sx, 500 * sy),
+                new Rect(0, 500 * sy, firstWidth, 671 * sy),
+                new Rect(0, 1171 * sy, firstWidth, firstHeight - 1171 * sy)
+            };
+            for (int i = 0; i < 4; i++) _images[i] = OriginalPanel(_pages[0], _pageOne, first[i], "Page1 Panel " + (i + 1));
+            float secondWidth = _pages[1].width, secondHeight = _pages[1].height;
+            float split = secondHeight * (1068f / 1625f);
+            _pageTwo.sizeDelta = new Vector2(secondWidth, secondHeight);
+            _images[4] = OriginalPanel(_pages[1], _pageTwo, new Rect(0, 0, secondWidth, split), "Page2 Upper");
+            _images[5] = OriginalPanel(_pages[1], _pageTwo, new Rect(0, split, secondWidth, secondHeight - split), "Page2 Lower");
+            _pageThree.sizeDelta = new Vector2(_pages[2].width, _pages[2].height);
+            _images[13] = OriginalPanel(_pages[2], _pageThree, new Rect(0, 0, _pages[2].width, _pages[2].height), "Page3 Courtyard Full");
+        }
+
+        private void RenderOriginalPages(float width, float height)
+        {
+            float spreadWidth = _pages[0].width + PageGap + _pages[1].width;
+            float spreadHeight = Mathf.Max(_pages[0].height, _pages[1].height);
+            float spreadFit = Mathf.Min(width / spreadWidth, height / spreadHeight);
+            // 从第一页开始就固定双页布局，第二页出现时左页不跳位置或尺度。
+            float leftX = (-spreadWidth + _pages[0].width) * spreadFit * .5f;
+            float rightX = (spreadWidth - _pages[1].width) * spreadFit * .5f;
+            SetPage(_pageOne, CurrentPage <= 2, spreadFit, new Vector2(leftX, 0));
+            SetPage(_pageTwo, CurrentPage == 2, spreadFit, new Vector2(rightX, 0));
+            _pageThree.gameObject.SetActive(CurrentPage == 3);
+            if (CurrentPage == 1)
+            {
+                CurrentPanel = 0;
+                for (int i = 0; i < 4; i++)
+                {
+                    SetOpacity(_images[i], FirstReveal[i]);
+                    if (_pageTime >= FirstReveal[i]) CurrentPanel = i;
+                }
+            }
+            else if (CurrentPage == 2)
+            {
+                CurrentPanel = _pageTime < 2.5f ? 0 : 1;
+                for (int i = 0; i < 4; i++) _images[i].color = Color.white;
+                SetOpacity(_images[4], 0f); SetOpacity(_images[5], 2.5f);
+            }
+            else
+            {
+                CurrentPanel = 0;
+                // 安全区黑边内固定横屏窗口。原图按窗口宽度等比取景，不横向拉伸。
+                float viewWidth = Mathf.Min(width, height * (16f / 9f));
+                float viewHeight = viewWidth * (9f / 16f);
+                _viewport.sizeDelta = new Vector2(viewWidth, viewHeight);
+                float fit = viewWidth / Mathf.Max(1f, _pages[2].width);
+                float overflow = Mathf.Max(0f, _pages[2].height * fit - viewHeight);
+                // 图像从顶对齐向上移动，镜头视野因此从原稿上方走向下方。
+                // 页末等待字幕时_pageTime已钳制，停在底端，不重复平移。
+                float pan = Ease(_pageTime / ThirdDuration);
+                SetPage(_pageThree, true, fit, new Vector2(0f, Mathf.Lerp(-overflow * .5f, overflow * .5f, pan)));
+                SetOpacity(_images[13], 0f);
+            }
+        }
+
+        private static RawImage OriginalPanel(Texture2D texture, RectTransform parent, Rect crop, string name)
+        {
+            var rect = Rect(name, parent); rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+            rect.sizeDelta = crop.size;
+            rect.anchoredPosition = new Vector2(crop.center.x, -crop.center.y);
+            var image = rect.gameObject.AddComponent<RawImage>(); image.texture = texture; image.raycastTarget = false;
+            // 原稿坐标左上为原点；UI UV左下为原点，仅转换矩形坐标，不镜像/反色。
+            image.uvRect = new Rect(crop.x / texture.width, 1f - crop.yMax / texture.height,
+                crop.width / texture.width, crop.height / texture.height);
+            return image;
         }
 
         private void SetOpacity(RawImage image, float reveal)

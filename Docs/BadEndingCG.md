@@ -1,70 +1,54 @@
-> 当前参数与流程以文末“首句配乐与单向循环山景”章节为准，旧往返/夜海首句记录为历史。
+# 坏结局：原画昼夜、山体视差与动态雨丝
 
-# 坏结局 CG：原曲、昼夜循环与提前返回
+按2026-10-18用户要求，夜海BE先在原黑场完整播放以下四段原文，再播放14秒动态CG，最后进入原结果界面。文字与CG不交错，CG内没有原“哗啦啦”文字、气泡或新字幕。
 
-2026-10-18 用户最新要求：使用《坏结局.mp3》，背景白昼和黑夜平滑往返，直到歌曲播完；CG 期间允许提前返回标题。本说明取代此前固定 14 秒单向演出的正式流程，14 秒仅保留为音频配置缺失时的有限回退。
+> 你迷失在布满夜色的海洋
+>
+> 等待她下一次的召唤
+>
+> 奔腾的泰晤士河水无悲痛的祷告着。
+>
+> 有了第一次死之后，就不会再有。
 
-## 播放顺序
+## 原画与资源
 
-原 EndingBattle 完成坏结局判定后，EndingView 仍先完整播放四段原文。文字完成才创建 BadEndingCG 并请求 BAD_END_CG，从原曲开头播放一遍。前置 EmptyWalk 与原文阶段不提前播放同一首歌。歌曲约 162 秒，实际结束由 MusicManager 的音源状态决定，不用写死的 162 秒计时器。静音或音乐滑条调至零不会提前完成演出。
+来源为用户的`雨结束.psd`上方大格。原PSD只读；保留原人物与线稿，不用生图重画。原生图层1作为远处工厂/岩壁，2作为近处山体/树木，3（图层10）独立导出原黑色斜雨线，10中人物原像素独立裁出，画布2101×2040、人物框(1072,1067,195,234)。文字、边框、下方两格与含静态雨的合并层不导出。四张透明PNG共310911字节，原PSD不进入游戏包。
 
-画面淡入 1 秒后循环：白昼停留 1.5 秒 → 7 秒逐渐入夜 → 夜景停留 3.5 秒 → 7 秒回到白昼。每轮 19 秒，颜色 SmoothStep、山体余弦往返，周期边缘连续。远景最大源像素位移 (-90,65)，近景 (-28,20)；原人物位置、缩放与方向固定。雨沿连续时钟运动，不随昼夜重置。歌曲自然结束后画面淡出 1 秒，进入原结果页，不自动重播。
+`Tools/Art/BadEndingCG/export_layers.py`可从原PSD重新导出，不依赖本机历史输出目录：安装Pillow和psd-tools后，指定`--source 雨结束.psd --out 导出目录`。可选`--deps`用于本地依赖目录。`layers.json`记录源文件及四张图的导出哈希；雨线PNG原像素与PSD独立层一致，远景与人物图保持不变。
 
-CG 始终显示原“返回标题”按钮，复用原 UGUI EventSystem 和场景返回流程。点击先取消 View 演出、停止本次歌曲，再交 EndingBattle.ReturnToTitle 恢复暂停状态并切换原 Start Scene。按钮是本段唯一功能文案，共 4 字；原四段剧情文字完整保留。
+## 类的职责与接线
 
-## 资源与 Inspector
+`Assets/Scripts/Ending/BadEndingCgSequence.cs`是纯表现组件。按2026-10-18用户最新要求，撤回1.65倍局部放大和大幅跟拍，恢复原整幅等比构图与轻微山体视差：远景向左90、向上65源像素，近景向左28、向上20源像素。人物原位置、缩放和朝向固定。环境统一1.06倍留边，原构图在安全区内按0.94倍适配；昼夜变色与14秒总演出保持原样。
 
-- MusicLibrary 增加 BAD_END_CG，直接引用既有 Assets/Audio/AudioCatalog_20261015/Music/667643db_坏结局.mp3；与用户桌面原文件 SHA256 相同：667643db461879526d176e0524b7903d8c2abd54e14654157e693ded3a8d08fc。原声未裁剪、未变速、非循环，无重复导入。
-- EndingScene 中原 EndingView._endingAudio 指向本场原 EndingAudioDirector（fileID 88000000000000015）。Director._badEndingCgMusic=BAD_END_CG。
-- BadEndingCG.prefab 的 Sequence 增加 Night To Day=7；原图、宽图、Rain 与人物参数保持原值。没有新增场景、音源或运行时管理器。
-- 保留原 MusicManager 音乐滑条与设置；CG 音源允许在世界暂停时播放。没有写全局音量、PlayerPrefs 或存档格式。
+`Assets/Scripts/Ending/BadEndingRainGraphic.cs`恢复旧版170条程序化雨丝，以确定性种子生成长度、速度和初始位置，每条四顶点，不使用黑雨PNG或纹理滚动。雨丝使用Sequence的未缩放时钟，世界暂停时仍下落，白昼为低透明深色、夜晚为低透明浅色。只绘制装饰，不生成弹幕、碰撞、伤害或声音。Cancel归零，实例随原CG销毁；没有独立协程或暂停控制。此前黑雨PNG保留在资源目录但不再由Prefab引用，原人物/远近景PNG与GUID保持不变。
 
-## 类职责与生命周期
+Inspector复用原BadEndingCG.prefab和组件，无需新增接线；当前只依赖三张原画、人物裁切尺寸、far/near位移及原五段时长。已移除本轮撤回的局部取景、坡线跟随和黑雨纹理序列化配置。
 
-EndingBattle 仍拥有结果判定、流程阶段、暂停和返回标题。EndingView 在原文结束后申请一次音乐、播放 CG，并配置原透明菜单及返回按钮；CancelEndingPresentation 使播放代次失效、清理字幕订阅、释放所属音乐并销毁临时图层，禁用和提前返回复用此入口。保留 HE 最终 CG、呼吸和“你好世界”结果布局。
-
-EndingAudioDirector 只读阶段/结果，通过 BeginBadEndingCgMusic(owner)、IsBadEndingCgMusicPlaying(owner)、BadEndingCgElapsed(owner)、StopBadEndingCgMusic(owner) 管理原 MusicManager 的单次请求。重复申请不重头，其他 owner 不能抢占或停止；曲终保留 ownership 到 View 收尾，不由 LateUpdate 重新请求。取消仅停止该曲，避免迟到清理误停后续音乐。
-
-BadEndingCgSequence 是纯视觉组件，PlayLoop 接收两个只读委托，使用实际播放进度驱动颜色、山体和雨；不决定音乐或结局。歌曲结束后淡出，取消/禁用/销毁令代次失效。缺少音频配置时保留有限 PlaySequence 回退；缺少 CG 时仅完成原文，不留下整曲音源。
-
-BadEndingLandscapeGraphic 是被动 RawImage 网格：宽屏使用两张扩绘侧翼，中央 1717 源像素保留原画，左右各 192 源像素羽化。宽图齐全时按 Canvas 高度等比铺满；缺任一宽图则回原安全区构图。BadEndingRainGraphic 保留当前 170 条程序雨，以原连续未缩放时钟绘制，不影响碰撞、伤害或玩法。
+原`EndingView`只增加BE预制体入口、黑场原文完成后的播放分支及统一实例清理。`Assets/Prefabs/Ending/BadEndingCG.prefab`挂上述表现组件并引用四张PNG；`Assets/Scenes/EndingScene.unity`的原EndingView引用该预制体。本次恢复程序雨复用现有场景引用，不修改场景或EndingView。
 
 ```mermaid
 flowchart LR
-  Battle[EndingBattle 原结果与暂停] --> View[EndingView 原文完整结束]
-  View --> Director[EndingAudioDirector 单次 owner 请求]
-  Director --> Music[原 MusicManager / BAD_END_CG]
-  Music -->|状态与播放位置| CG[BadEndingCgSequence 昼夜循环]
-  CG -->|曲终淡出| Result[原结果页]
-  View -->|原返回按钮 / 取消清理| Title[原 Start Scene]
+  Battle[原 EndingBattle] --> View[原 EndingView]
+  View --> Text[原黑场全文完成]
+  Text --> CG[BadEndingCgSequence]
+  CG --> Art[远景 / 山体 / 静止人物]
+  CG --> Rain[BadEndingRainGraphic]
+  CG --> Result[原结果页]
 ```
 
-## 验证
+默认顺序：1秒淡入、1.5秒白昼停留、7秒昼夜渐变、3.5秒夜景、1秒淡出。播放使用嵌套IEnumerator，不创建独立自动播放协程。取消、禁用或场景卸载会使代次失效并销毁实例；销毁后的旧协程不再访问Unity对象。
 
-正式资源沿用原 GUID。隔离 Unity GPU Play 验证报告放在本次工作区 output/BadEndingMusicLoop_20261018/Play/verified.json；只有该报告结果为 PASS 才作为本版本完成证据。测试使用真实 EndingScene View/Director、原曲原速完整播放、实际按钮射线和切回原标题场景，并覆盖 HE 与配置缺失回退。测试不替代完整三阶段结局战斗验收，也不代表重新构建安装包或已刷新共享编辑器。
+实际夜海结果为Partial，包括用户确认的四感官全失后额外放弃精神力路线。旧None枚举和媒体回退保留；HE预制体、结局判定、死亡/感官诗顺序、三阶段180秒、音频、暂停所有权与存档均不改。
 
-原 PSD 导出来源见 Tools/Art/BadEndingCG/export_psd_layers.py、layers.json；宽屏侧翼来源见 Tools/Art/BadEndingCG/wide-prompts.md。此前 14 秒验收仅对应旧演出，不用于证明当前整曲循环。
+## 实际验证
 
+Unity2022.3.62f3隔离Play：50项通过、运行时错误0，16:9和4:3共12张真实GameView截图。检查四段原文各自完整打字/停留/淡出后才创建CG、保留感官出生原文、昼夜变化、山体左上移动、人物位置不变、动态雨的实际顶点、结果不重复原文、文字和CG中途取消清理、原HE引用及暂停保持。证据位于工作区`output/BadEndingRainCG_20261018/Play/verified.json`；未打包或操作共享主编辑器窗口。
 
-## 坏结局黑场正文配乐补齐（2026-10-19最新反馈）
+上述为原CG接入验收。本次黑雨替换另在同版本Unity隔离Play验证：38项通过、运行时错误0，生成5张16:9真实GameView截图。检查原雨PNG只有中性黑色和透明背景、Prefab四层引用、Repeat导入、裁切与层级、4顶点原色纹理、暂停时持续向右下落、昼暮夜状态、人物固定、完整14秒结束及取消/禁用/销毁清理。已查看白昼和夜景截图；雨保持原笔触黑色，未添加蓝色雨。原图边缘保留原有断笔，不宣称无缝纹理。证据位于工作区`output/EndingBlackRain_20261018/PreviewPlay/verified.json`，本轮未重测完整结局触发链，未写场景或存档、未打包。
 
-本节取代此前“夜海四段文字静默、CG才起播”的规则。截图“奔腾的泰晤士河水无悲痛的祷告着。”是原_partialDescription第三段；缺BGM源于旧起播点，不是原音轨丢失。现在第一段“你迷失在布满夜色的海洋”真实MessageBegan时由原EndingView owner申请BAD_END_CG一次，四段正文及CG保持同一首用户《坏结局.mp3》连续播放、不重头。原.birth保留感官段/选择/EmptyWalk不提前申请，原文字速度/时长/顺序不改。只修改现有View及Director说明，原曲、.45音量、MusicManager、场景接线、滑条、判定和存档保持。
+2026-10-18局部放大与下山调整在Unity2022.3.62f3隔离GPU Play通过42项检查、运行时错误0。16:9及4:3均实播完整14秒；近景屏幕位移约202/207像素，远景约71像素，人物位置、缩放与旋转误差均为0。以原近景PNG墨线核对脚底，最大偏差2.42/3.21源像素；覆盖余量、雨线UV、暂停、结束复位、取消、禁用、销毁及重新播放检查通过。另检查21:9与竖屏静态布局，共导出12张GPU截图；静态布局不作为完整播放证据。
 
-View新增一个起句订阅与本演出是否成功申请音乐的bool；实际起句立即退订，取消/禁用/销毁经CancelGoodEndingCg对称清理并StopBadEndingCgMusic(this)。CG不重复申请已有歌曲；视觉委托使用“当前曲目进度减去CG开始时进度”，让原1秒淡入和昼夜动画从0开始，音轨自身不跳转，真实曲终后仍原1秒收束。配置缺失才有限回退，曾成功起播而已曲终不能误播14秒回退或重播原曲。没有新增类、AudioSource、全局状态、Inspector接线或音乐设置。
-
-本轮实际证据在output/BadEndingNarrativeMusic_20261019。旧“CG才响”测试作历史，不能用作本次黑场配乐修复证据。星野开场v08并播/正常字幕、原HE演出与其他关卡保持。
-
-
-## 坏结局首句配乐与单向循环山景（2026-10-19最新用户要求）
-
-本节替代旧轻微往返/原构图限制，也替代此前只在夜海四段首句起播的规则。BAD_END_CG从整个坏结局文字演出的第一条非空实际MessageBegan起播：有保留感官出生片段时从它的首句起，没有则从“你迷失在布满夜色的海洋”起。原文/速度/停留不改，同owner连续进CG、不重头、真实曲终收束；选择/EmptyWalk/淡黑等待不提前，HE保持。起句订阅和取消生命周期继续原View实现，没有第二音频管理器。
-
-山景改为放大且恒定水平向左移动的无限循环，原画不重新生成。原BadEndingLandscapeGraphic负责有界镜像周期网格采样，原BadEndingCgSequence只提供当前原CG时钟、放大与速度；原中心与宽图翼在同一格同步、保留羽化衔接，不逐帧生成对象或无限累积副本。人物仍固定，雨与昼夜保持原时间、返回按钮仍可用。具体最终Inspector参数及跨周期画面验证见本轮output/BadEndingMountainLoop_20261019实际报告；没有改机关、结局判定、存档或其他关卡。
+证据位于工作区`工作材料/20261018_结尾CG局部下山/Validation/descent-report.json`。预览`结尾CG_局部放大与下山_30fps.mp4`由329张真实GPU帧按实际序列时间编码，完整解码验证通过；预览静音，项目音频保持原样。`production-source-check.json`确认两个表现脚本和Prefab与实测副本一致，四张原PNG哈希未变。本轮未重测完整结局触发链、未打包，未确认共享主编辑器热刷新。
 
 
-本轮最终山景参数：Landscape Scale=1.32，Far Velocity=(-148,0)、Near Velocity=(-222,0)原构图单位/秒；中心与宽图共用每格8078.4×2692.8源构图尺寸（16:9），固定4个Graphic、当前水平模式最多2个可见格，无新增GameObject池或贴图。近景横向回收约18.19/54.58/90.97秒，远景约27.29/81.88/136.46秒；Y偏移为0，不产生上下倒置的山或树，原画/GUID不改。属性只读输出Offset/TileSize/回收计数用于专项验收，原曲终/雨/人物与返回生命周期保持。
-
-
-## 2026-10-19：提前返回时的画面收束
-
-自然曲终仍使用原1秒淡出。用户提前点击返回时，EndingView改为最多.8个未缩放秒的FadeOutForReturn；BadEndingCgSequence递增原generation，阻止PlayLoop旧帧及finally回写或提前取消新淡出，继续原山景/雨时钟到尾帧后统一清理。原BGM保持到既有取消路径，无新音乐时钟或判定。隔离Play在原四段文字正常结束后，经真实按钮和原Battle加载标题一次，检查了原歌曲不提前中断、旧循环不覆盖透明度、取消/禁用/重复点击与无残留。该专项不重跑完整162秒歌曲或战斗通关，证据output/CgFadeAudit_20261019/Play01。
+最新恢复版验收（2026-10-18）：Unity2022.3.62f3隔离GPU Play通过43项检查，运行时错误0。16:9与4:3真实播完原14秒；人物位置/缩放/旋转误差0，近景约11.4屏幕像素、远景约36.8像素。确认170条程序雨的680顶点、1020索引、细长斜线形状、持续下落、昼夜颜色、暂停期间时钟、结束复位和取消/禁用/销毁/重播。21:9与竖屏另有静态布局检查，共12张GPU截图。证据：工作材料/20261018_坏结局恢复程序雨/Validation/descent-report.json；production-source-check.json确认生产两脚本和Prefab与实测副本一致。上一轮局部放大42项报告仅代表已撤回版本，不用于当前版本验收。

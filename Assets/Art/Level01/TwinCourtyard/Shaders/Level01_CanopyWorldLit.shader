@@ -295,7 +295,7 @@ Shader "Perception/Level01/Canopy World Lit"
                 o.positionCS = TransformObjectToHClip(attributes.positionOS);
                 o.worldXY = TransformObjectToWorld(attributes.positionOS).xy;
                 #if defined(DEBUG_DISPLAY)
-                o.positionWS = TransformObjectToWorld(attributes.positionOS);
+                o.positionWS = TransformObjectToWorld(v.positionOS);
                 #endif
                 o.uv = TRANSFORM_TEX(attributes.uv, _MainTex);
                 o.color = attributes.color * _Color * _RendererColor;

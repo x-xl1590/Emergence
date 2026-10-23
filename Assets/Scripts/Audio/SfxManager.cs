@@ -24,7 +24,6 @@ namespace Perception.Audio
             public bool HasOwner;
             public bool Loop;
             public double Started;
-            public float Gain = 1f;
         }
 
         private readonly struct PlaybackKey : IEquatable<PlaybackKey>
@@ -41,7 +40,19 @@ namespace Perception.Audio
         private readonly Dictionary<PlaybackKey, double> _lastPlayed = new Dictionary<PlaybackKey, double>();
         private readonly List<PlaybackKey> _expiredKeys = new List<PlaybackKey>();
         private double _nextPrune;
+        private bool _playbackSuppressed;
 
+        /// <summary>章节临时静音：终止旧声部并拒绝新请求，不覆盖用户静音或音量。</summary>
+        public bool PlaybackSuppressed
+        {
+            get => _playbackSuppressed;
+            set
+            {
+                if (_playbackSuppressed == value) return;
+                _playbackSuppressed = value;
+                if (value) StopAll();
+            }
+        }
         public SfxLibrary Library => _library;
         public float Volume { get => _volume; set { _volume = Mathf.Clamp01(value); ApplyVolumes(); } }
         public bool Muted { get => _muted; set { _muted = value; ApplyVolumes(); } }
@@ -69,20 +80,9 @@ namespace Perception.Audio
             return Play(id, owner, true, true, ignoreListenerPause);
         }
 
-        /// <summary>只调已有 owner 循环声部的最终增益，不重启音频、不改共享 cue 或用户滑条。</summary>
-        public bool SetLoopGain(string id, Object owner, float gain)
-        {
-            if (!isActiveAndEnabled || owner == null || float.IsNaN(gain) || float.IsInfinity(gain)) return false;
-            Voice voice = FindLoop(id, owner.GetInstanceID());
-            if (voice == null) return false;
-            voice.Gain = Mathf.Clamp01(gain);
-            ApplyVolumes();
-            return true;
-        }
-
         private bool Play(string id, Object owner, bool loop, bool hearingAllowed, bool ignoreListenerPause)
         {
-            if (!isActiveAndEnabled || !hearingAllowed || _library == null) return false;
+            if (!isActiveAndEnabled || _playbackSuppressed || !hearingAllowed || _library == null) return false;
             var cue = _library.Resolve(id);
             if (cue == null || cue.Clip == null || (loop && !cue.Loop)) return false;
             var ownerId = owner == null ? 0 : owner.GetInstanceID();
@@ -97,7 +97,6 @@ namespace Perception.Audio
             voice.HasOwner = owner != null;
             voice.Loop = loop;
             voice.Started = now;
-            voice.Gain = 1f;
             voice.Source.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * cue.Volume);
             voice.Source.mute = _muted;
             AudioCuePlayback.Begin(voice.Source, cue, loop, ignoreListenerPause);
@@ -127,20 +126,6 @@ namespace Perception.Audio
             if (victim == null || incomingPriority > victim.Cue.Priority) return null;
             Release(victim);
             return victim;
-        }
-
-        /// <summary>只读指定 owner 的原声采样位置；只供字幕/标题卡点，不重启或改变音量。</summary>
-        public bool TryGetPlaybackTime(string id, Object owner, out float elapsed)
-        {
-            elapsed = 0f;
-            if (owner == null) return false;
-            foreach (var voice in _voices)
-                if (voice.Cue != null && voice.Cue.Id == id && voice.OwnerId == owner.GetInstanceID() && voice.Source != null && voice.Source.clip != null)
-                {
-                    elapsed = Mathf.Max(0f, (float)voice.Source.timeSamples / voice.Source.clip.frequency - voice.Cue.StartSeconds);
-                    return voice.Source.isPlaying || (AudioListener.pause && !voice.Source.ignoreListenerPause);
-                }
-            return false;
         }
 
         public bool IsLoopPlaying(string id, Object owner) => owner != null && FindLoop(id, owner.GetInstanceID()) != null;
@@ -196,7 +181,6 @@ namespace Perception.Audio
             voice.HasOwner = false;
             voice.OwnerId = 0;
             voice.Loop = false;
-            voice.Gain = 1f;
         }
 
         private void Update()
@@ -226,7 +210,7 @@ namespace Perception.Audio
             for (var i = 0; i < _voices.Count; i++)
             {
                 var voice = _voices[i];
-                voice.Source.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * (voice.Cue?.Volume ?? 0f)) * voice.Gain;
+                voice.Source.volume = Perception.UI.AudioPreferences.EffectsVolume(_volume * (voice.Cue?.Volume ?? 0f));
                 voice.Source.mute = _muted;
             }
         }
