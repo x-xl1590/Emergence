@@ -18,7 +18,13 @@ def require(ok, message):
 
 
 def command(arguments):
+    if arguments[0] == 'codesign':
+        print('Signature check operation: ' + arguments[1], flush=True)
     result = subprocess.run(arguments, capture_output=True)
+    if result.returncode and arguments[0] == 'codesign':
+        # codesign receives no password or private-key data. Preserve its reason
+        # so a failed post-export check is distinguishable from archive failure.
+        print(result.stderr.decode('utf-8', errors='replace')[-8192:], file=sys.stderr, flush=True)
     require(result.returncode == 0, "Validation command failed: " + arguments[0])
     return result.stdout
 
@@ -150,7 +156,7 @@ def validate(app, mode, directory, output):
                 entitlements.get("com.apple.developer.team-identifier") == settings["team"], "Signature application/Team entitlement differs.")
         require(entitlements.get("get-task-allow", False) is False and entitlements.get("beta-reports-active") is True, "Signature is not suitable for TestFlight.")
         prefix = str(directory / "export-certificate-")
-        command(["codesign", "-d", "--extract-certificates", prefix, str(app)])
+        command(["codesign", "-d", "--extract-certificates=" + prefix, str(app)])
         require(hashlib.sha1(Path(prefix + "0").read_bytes()).hexdigest().upper() == settings["certificate_sha1"], "Different signing certificate used.")
         result.update({"signature": "PASS", "profile_type": "App Store Connect", "profile_expires_utc": settings["profile_expires_utc"],
                        "signed_ipa_produced": True, "ready_for_upload_validation": True})

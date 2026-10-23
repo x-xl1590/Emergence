@@ -84,3 +84,12 @@ jobs:
             ${{ runner.temp }}/apriori-output/validation.json
           if-no-files-found: ignore
           retention-days: 7
+      - name: Preserve failed-validation IPA for private diagnosis
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: A-priori-iOS-unverified-IPA-${{ github.run_number }}
+          path: ${{ runner.temp }}/apriori-output/*.ipa
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 7

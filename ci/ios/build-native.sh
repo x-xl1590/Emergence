@@ -106,7 +106,7 @@ assert len(apps)==1, 'Exactly one built app required'
 print(apps[0])
 PY
 )"
-python3 "$script_dir/ios-checks.py" validate "$app" "$mode" "$task_dir" "$output"
+python3 "$script_dir/ios-checks.py" validate "$app" "$mode" "$task_dir" "$output" 2>&1 | tee "$output/validation.log"
 ditto -c -k --keepParent "$output/A-priori.xcarchive" "$output/A-priori.xcarchive.zip"
 if [ "$mode" = unsigned ]; then
   cat > "$output/README.txt" <<'EOF'
